@@ -148,17 +148,22 @@
 
     var booking = bookings[nextEvtId];
     var diff = nextMs - now.getTime();
-    var hours = Math.floor(diff / 3600000);
-    var mins = Math.floor((diff % 3600000) / 60000);
+    // Rounded ONCE on the total, through app.js's _hoursMinsLeft, as on the
+    // card's countdown chip under this pill ("In 2h 15m", "In 2h"): floored
+    // apart, the pill read "2h 14m" and "2h 0m" beside it. The fallback is the
+    // same arithmetic, for settings.js run without app.js.
+    var left = typeof _hoursMinsLeft === 'function'
+      ? _hoursMinsLeft(diff / 3600000)
+      : (function (total) { return { hrs: Math.floor(total / 60), mins: total % 60 }; })(Math.max(0, Math.round(diff / 60000)));
 
     var countdown;
-    if (hours >= 24) {
-      var days = Math.floor(hours / 24);
-      countdown = days + 'd ' + (hours % 24) + 'h';
-    } else if (hours > 0) {
-      countdown = hours + 'h ' + mins + 'm';
+    if (left.hrs >= 24) {
+      var days = Math.floor(left.hrs / 24);
+      countdown = days + 'd ' + (left.hrs % 24) + 'h';
+    } else if (left.hrs > 0) {
+      countdown = left.mins ? left.hrs + 'h ' + left.mins + 'm' : left.hrs + 'h'; // no "2h 0m", as on the chip
     } else {
-      countdown = mins + 'm';
+      countdown = Math.max(1, left.mins) + 'm'; // never "0m": the last half minute reads "1m"
     }
 
     var _slPill = (typeof slotLabelForEvent === 'function') ? slotLabelForEvent(nextEvtId) : 'Bike';

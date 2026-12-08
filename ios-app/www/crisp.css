@@ -2092,6 +2092,10 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-float);
 }
+/* Handheld: --bg-panel is the card's own fill and the float shadow only a hard
+   drop, so the edgeless popup merged with the card under it. The next-class
+   pill's hairline ring (9d). */
+html[data-theme="gameboy"] .find-similar-popup { box-shadow: 0 0 0 var(--hairline) var(--border-light), var(--shadow-float); }
 .find-similar-title {
   padding: var(--space-2) var(--space-4) var(--space-1);
   font-size: var(--type-label);
@@ -2700,6 +2704,16 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   box-shadow: var(--shadow-float);
 }
 #tab-bookings .my-booking-card .mb-more-btn[aria-expanded="true"] + .mb-more-menu { display: grid; }
+/* Handheld has no soft shadow and its cards ARE the surface: the open menu (and
+   the open button) had the card's own fill and no edge, and read as a hole cut
+   in the card, its text sliced off under it. The pill's hairline ring (below,
+   .next-class-pill) tells them apart. Phones only: at 1024px and up the menu is
+   the inline row, whose box-shadow: none this selector would outrank. (After
+   the base menu rule: 9d-bookings.js finds that rule by its selector text.) */
+@media (max-width: 1023px) {
+  html[data-theme="gameboy"] #tab-bookings .my-booking-card .mb-more-btn[aria-expanded="true"],
+  html[data-theme="gameboy"] #tab-bookings .my-booking-card .mb-more-menu { box-shadow: 0 0 0 var(--hairline) var(--border-light), var(--shadow-float); }
+}
 #tab-bookings .my-booking-card .mb-more-menu .booking-action-btn {
   --pill-ink: var(--text);
   justify-content: flex-start;

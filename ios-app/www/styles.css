@@ -1391,11 +1391,14 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
   margin-bottom: var(--space-3);
 }
 
+/* The bars wear each theme's --skeleton-base / --skeleton-shine, as Discover's
+   .skeleton-bar does (fixed near-blacks were off-palette on Handheld and all
+   but invisible on Graphite); theme.css's reduced-motion block stops the sweep. */
 .mb-skeleton-time {
   width: 54px;
   height: 28px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, #1a1a1a 25%, #252525 50%, #1a1a1a 75%);
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
   background-size: 400px 100%;
   animation: mb-shimmer 1.4s ease infinite;
   flex-shrink: 0;
@@ -1411,7 +1414,7 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
 .mb-skeleton-line {
   height: var(--space-5);
   border-radius: var(--radius-xs);
-  background: linear-gradient(90deg, #1a1a1a 25%, #252525 50%, #1a1a1a 75%);
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
   background-size: 400px 100%;
   animation: mb-shimmer 1.4s ease infinite;
 }

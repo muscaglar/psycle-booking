@@ -28,6 +28,26 @@ module.exports = function (t) {
   t.eq(predict([row('2026-09-08 07:00:00', 'RIDE 45', 'Alice'), row('2026-09-15 07:00:00', 'RIDE 45', 'Alice', { cancelledAt: '2026-09-14T09:00:00Z' })]), null,
     'a cancelled class never counted, as before');
   t.eq(predict(TUE).instructorId, null, 'a name /instructors does not list resolves to null (bookPrediction then narrows by class type)');
+  {
+    // 30 Tuesday rides with Alice, the last on 26 May 2026: more than 12 weeks before NOW.
+    const ymdhms = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-') + ' 07:00:00';
+    const OLD = [];
+    for (let i = 0; i < 30; i++) OLD.push(row(ymdhms(new Date(2026, 4, 26 - 7 * i, 7, 0)), 'RIDE 45', 'Alice'));
+    t.eq(predict(OLD.concat(THU)).label, 'STRENGTH: Full Body · Bob',
+      'a habit left months ago no longer outscores the current weekly class (each old visit added 2, recency at most 3)');
+    t.eq(predict(OLD), null, 'only attendance older than 12 weeks: no "You usually go…"');
+    t.eq(predict(OLD.concat(TUE)).count, 2, '…and an old slot taken up again counts only its visits of the last 12 weeks');
+  }
+
+  t.section('Book again: a habit whose day is today');
+  {
+    const at = (h, m) => new Date(2026, 8, 17, h, m, 0).getTime(); // Thursday 17 Sept, on the device
+    t.eq(predict(THU).daysUntil, 0, "Thursday 10:00, a Thursday 18:00 habit: tonight's class, not next week's (it opened Thu 24 Sept)");
+    t.eq([P._predictFrom(THU, [], at(16, 59)).daysUntil, P._predictFrom(THU, [], at(17, 0)).daysUntil], [0, 0], '…while its start is an hour or more away');
+    t.eq([P._predictFrom(THU, [], at(17, 30)).daysUntil, P._predictFrom(THU, [], at(19, 0)).daysUntil], [7, 7], 'inside the hour, or once it has gone: next week');
+    t.eq(predict(THU, [held('2026-09-17 18:00:00', 'STRENGTH: Full Body', 'Bob')]), null, "tonight's class is held: no hint (it sat above that booking all day)");
+    t.ok(P._predictFrom(THU, [], at(10, 0)).score > P._predictFrom(THU, [], at(17, 30)).score, "today's class ranks as the soonest occurrence (timing 8/7), not the furthest");
+  }
 
   t.section('Book again: a booking is not attendance');
   {

@@ -317,8 +317,8 @@ module.exports = async function (t) {
 
     // 15:00Z = 16:00 in London, two hours before class: the list says "In 2h".
     let v = surfaces('2026-09-18T15:00:00Z', '');
-    eq([v.badge, v.upcoming, v.pill], ['1', '1', '2h 0m'], 'two hours before an 18:00 London class: badge 1, Stats 1, pill "2h 0m" — on a device in ANY zone (the runner is in New York, where the device reading said 7h)');
-    ok(/^Next class in 2h 0m: Ride 45/.test(v.label || ''), '…and the pill says the same to a screen reader');
+    eq([v.badge, v.upcoming, v.pill], ['1', '1', '2h'], 'two hours before an 18:00 London class: badge 1, Stats 1, pill "2h" — on a device in ANY zone (the runner is in New York, where the device reading said 7h)');
+    ok(/^Next class in 2h: Ride 45/.test(v.label || ''), '…and the pill says the same to a screen reader');
     // 17:30Z: the class began half an hour ago; the list has filed it under past.
     v = surfaces('2026-09-18T17:30:00Z', '');
     eq([v.badge, v.upcoming, v.pill], ['', '0', null], 'half an hour in: no badge, Stats 0, no pill (device-locally in New York all three still counted it, and the pill read "4h 30m")');
@@ -331,7 +331,7 @@ module.exports = async function (t) {
     eq([v.badge, v.upcoming, v.pill], ['1', '1', null], 'a time nothing can place still counts as upcoming (as in the list) — but the pill has nothing to count down to, and never prints "NaNm"');
     // tabs.js / settings.js without app.js's helpers (the launch-order harness): the old parse.
     v = surfaces('2026-09-18T15:00:00Z', null);
-    eq([v.badge, v.upcoming, v.pill], ['1', '1', '7h 0m'], 'without app.js the device-local parse is the fallback, not a ReferenceError');
+    eq([v.badge, v.upcoming, v.pill], ['1', '1', '7h'], 'without app.js the device-local parse is the fallback, not a ReferenceError');
     ok(!/new Date\(evt\.start_at\) > now/.test(inner(tabsSrc, '  function updateTabBadge(') + inner(tabsSrc, '  function renderQuickStats(')) &&
       !/dt <= now/.test(inner(settingsSrc, '  function updatePill(')), 'no device-local "has it started?" is left in the three');
   }

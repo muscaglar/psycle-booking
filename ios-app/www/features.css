@@ -85,6 +85,17 @@
   margin-top: 2px;
 }
 
+/* The seat ("Bike 3", "Beds 4 & 5") moves to the next line as ONE unit, so no
+   digit is left alone; it breaks inside only once wider than the column (an
+   imported history can hold any slot text). The "·" before it rides a no-break
+   space on the word before it (js/features.js openHistoryModal), so no line
+   starts on a bare dot. The same rule as the My Bookings card's place
+   (.mb-meta / .cc-loc, crisp.css 9d). */
+.history-seat {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .history-cancelled-tag {
   font-size: var(--text-2xs);
   text-transform: uppercase;

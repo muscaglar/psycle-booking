@@ -397,8 +397,8 @@ module.exports = function (t) {
     const from = sl.findIndex((l) => l.startsWith('  function updatePill('));
     const to = sl.findIndex((l, i) => i > from && l === '  }');
     ok(from !== -1 && to > from, 'updatePill can be sliced');
-    const run = (withHelpers) => {
-      const NOWMS = new Date('2026-09-21T13:00:00').getTime();
+    const run = (withHelpers, at, extra) => {
+      const NOWMS = at || new Date('2026-09-21T13:00:00').getTime();
       const pill = { innerHTML: '', hidden: true, classList: { add() { pill.hidden = true; }, remove() { pill.hidden = false; } } };
       const ctx = t.vm.createContext({
         Date: pinnedDate(NOWMS), Object, Math, isNaN, console,
@@ -407,6 +407,7 @@ module.exports = function (t) {
         escapeHTML: esc, formatSlots: (l, n) => l + 's ' + n.join(' & '), slotLabelForEvent: () => 'Bike',
         _pillEl: pill, _pillA11y: (label) => { pill.label = label; },
       });
+      Object.assign(ctx, extra || {});
       if (withHelpers) t.vm.runInContext('var window = {};\n' + region(appSrc, 'core') + '\n' + region(appSrc, 'class-type'), ctx);
       t.vm.runInContext(sl.slice(from, to + 1).join('\n'), ctx, { filename: 'js/settings.js[updatePill]' });
       ctx.updatePill();
@@ -415,12 +416,21 @@ module.exports = function (t) {
     const pill = run(true);
     ok(!pill.hidden && /^<div class="ncp-body" data-ct="ride"><span class="ct-tile is-sm" aria-hidden="true"><svg class="ct-pic" width="15"/.test(pill.innerHTML),
       'data-ct rides on an inner wrapper (the pill itself is only ever handed markup), with the small class tile');
-    ok(/<div class="ncp-countdown">5h 0m<\/div>/.test(pill.innerHTML), 'the countdown keeps class="ncp-countdown" exactly (tests/suites/3d-leftovers.js reads it)');
+    ok(/<div class="ncp-countdown">5h<\/div>/.test(pill.innerHTML), 'the countdown keeps class="ncp-countdown" exactly (tests/suites/3d-leftovers.js reads it), with no "0m" part, as on the card\'s chip ("In 5h")');
     ok(/<div class="ct-badge is-seat ncp-seat">Bikes 12 &amp; 15<\/div>/.test(pill.innerHTML), 'the seat is the class-colour badge — and is escaped now (it went in raw)');
     ok(pill.innerHTML.indexOf('RIDE: 45 &lt;x&gt; · Al &amp; Bo') !== -1, 'class and instructor escaped, as before');
-    eq(pill.label, 'Next class in 5h 0m: RIDE: 45 <x> with Al & Bo, Bikes 12 & 15. View my bookings', 'its spoken name is unchanged (an attribute: plain text)');
+    eq(pill.label, 'Next class in 5h: RIDE: 45 <x> with Al & Bo, Bikes 12 & 15. View my bookings', 'its spoken name says the same (an attribute: plain text)');
     const bare = run(false);
     ok(/^<div class="ncp-body" data-ct="other"><div class="ncp-countdown">/.test(bare.innerHTML), 'settings.js without app.js: neutral, no tile, no ReferenceError');
+    // The card's chip (getCountdownText, through _hoursMinsLeft) rounds ONCE on the total and drops a zero
+    // minute part; the pill floating over that card counted floored parts, so the two disagreed on one screen.
+    const START = new Date('2026-09-21T18:00:00').getTime();
+    const shown = (msLeft, extra) => (/ncp-countdown">([^<]*)</.exec(run(true, START - msLeft, extra).innerHTML) || [])[1];
+    const chipMath = { _hoursMinsLeft: t.loadPure('js/app.js', 'bookings-card')._hoursMinsLeft };
+    const LEFT = [8080000, 7200000, 7180000, 35980000, 1800000, 20000, 90000000];
+    const WANT = ['2h 15m', '2h', '2h', '10h', '30m', '1m', '1d 1h'];
+    eq(LEFT.map((ms) => shown(ms, chipMath)), WANT, 'the pill rounds as the chip does: 2h 14m 40s → "2h 15m" ("In 2h 15m"), 2h → "2h", never "0m" (the last half minute reads "1m")');
+    eq(LEFT.map((ms) => shown(ms)), WANT, '…and the same through its inline fallback, for settings.js run without app.js');
   }
 
   // ════════════════════════════════════════════════════════════════════
@@ -600,6 +610,9 @@ module.exports = function (t) {
     // Handheld: no soft shadow, and its cards ARE the surface — at rest over a card the pill had the card's
     // fill and no edge, and read as that card's last row. A ring (its box does not grow), over the float shadow.
     ok(/html\[data-theme="gameboy"\] \.next-class-pill \{ box-shadow: 0 0 0 var\(--hairline\) var\(--border-light\), var\(--shadow-float\); \}/.test(css), 'Handheld: the pill wears a hairline ring, so it no longer merges with the card under it');
+    ok(/@media \(max-width: 1023px\) \{\s*html\[data-theme="gameboy"\] #tab-bookings \.my-booking-card \.mb-more-btn\[aria-expanded="true"\],\s*html\[data-theme="gameboy"\] #tab-bookings \.my-booking-card \.mb-more-menu \{ box-shadow: 0 0 0 var\(--hairline\) var\(--border-light\), var\(--shadow-float\); \}\s*\}/.test(css) &&
+      /html\[data-theme="gameboy"\] \.find-similar-popup \{ box-shadow: 0 0 0 var\(--hairline\) var\(--border-light\), var\(--shadow-float\); \}/.test(crispCss),
+      '…and so do the open More menu, its button and the Find similar popup (they had the card\'s own fill and read as a hole cut in it); the menu\'s ring on phones only, where it floats');
     ok(!/\.class-card(?![\w-])/.test(css) && !/\.book-btn(?![\w-])/.test(css), '…and none names the shared .class-card / .book-btn at all (9b\'s to style)');
 
     const rule = (sel) => { const i = css.indexOf(sel + ' {'); return i === -1 ? '' : css.slice(i, css.indexOf('}', i)); };
@@ -670,11 +683,26 @@ module.exports = function (t) {
       'no second copy of the dashed place or the glow (shared: crisp 9b.7), and no grade badge');
   }
 
+  t.section("9d: the loading skeleton wears the theme's skeleton tokens and holds still under reduced motion");
+  {
+    const stylesCss = t.readSource('css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const bar = (sel) => (new RegExp('\\n\\' + sel + ' \\{([^}]*)\\}').exec(stylesCss) || [])[1] || '';
+    const tokens = /background: linear-gradient\(90deg, var\(--skeleton-base\) 25%, var\(--skeleton-shine\) 50%, var\(--skeleton-base\) 75%\);/;
+    ok(tokens.test(bar('.mb-skeleton-time')) && tokens.test(bar('.mb-skeleton-line')) && !/#[0-9a-f]{3,6}\b/i.test(bar('.mb-skeleton-time') + bar('.mb-skeleton-line')),
+      'the bars are painted from --skeleton-base / --skeleton-shine, as Discover\'s are (fixed near-blacks: off-palette on Handheld, near-invisible on Graphite)');
+    ok(!/\.mb-skeleton-(time|line)[^{]*\{[^}]*linear-gradient/.test(themeCss.replace(/\/\*[\s\S]*?\*\//g, '')), '…and no theme repaints them with literals of its own (Cloud had warm greys beside Discover\'s cool ones)');
+    const motion = (/── Reduced motion: hold a steady sheen, no movement[^\n]*\n@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(themeCss) || [])[1] || '';
+    ok(/\.skeleton-bar \{/.test(motion) && /\.mb-skeleton-time,\s*\.mb-skeleton-line \{\s*animation: none;\s*background-position: 50% 0;\s*\}/.test(motion),
+      'reduced motion stops the My Bookings shimmer in the same block as Discover\'s skeleton, on the same centred sheen (it swept on while every other skeleton held still)');
+  }
+
   t.section('9d: the calendar row carries no emoji');
   {
     const cal = t.readSource('js/calendar.js');
     const rowSrc = cal.slice(cal.indexOf('function renderCalendarActions()'), cal.indexOf('// Inject styles'));
-    ok(/>Add to Calendar<\/button>/.test(rowSrc) && />Calendar sync settings<\/button>/.test(rowSrc) && !/[\u{1F300}-\u{1FAFF}]/u.test(rowSrc), '"Add to Calendar" / "Calendar sync settings", in words');
+    ok(/>Add to calendar<\/button>/.test(rowSrc) && />Calendar sync settings<\/button>/.test(rowSrc) && !/[\u{1F300}-\u{1FAFF}]/u.test(rowSrc), '"Add to calendar" / "Calendar sync settings", in words');
+    ok(/onclick="event\.stopPropagation\(\);openSettings\('calendar'\)" title="Native calendar sync">Calendar sync settings<\/button>/.test(rowSrc),
+      'the app\'s "Calendar sync settings" opens Settings AT Calendar sync (it landed on Reminders, the section below the fold), as Membership\'s row does');
 
     // The owner's screenshot (iPhone): "Calendar sync settings" alone on the left, "View full history" centred on a
     // row of its own under the panel — two stray pills. They are ONE footer row now, in the app and on the web.
@@ -690,7 +718,7 @@ module.exports = function (t) {
     eq((app.html.match(/class="mb-list-footer"/g) || []).length, 1, 'one footer');
     ok(app.html.trim().endsWith(footer(app.html).trim()) && footer(app.html).length > 0, '…and it is the LAST thing in the list: under both billing periods, folded or not');
     eq(names(footer(app.html)), ['Calendar sync settings', 'View full history'], 'in the app: the one calendar button and the way into history, side by side');
-    eq(names(footer(world({ bookings: BOOKINGS, events: EVENTS, cal: () => realRow(false) }).html)), ['Add to Calendar', 'Google Cal', 'Download', 'View full history'], 'on the web: the three calendar buttons, then history');
+    eq(names(footer(world({ bookings: BOOKINGS, events: EVENTS, cal: () => realRow(false) }).html)), ['Add to calendar', 'Google Calendar', 'Download .ics', 'View full history'], 'on the web: the three calendar buttons, then history, all in sentence case (it read "Add to Calendar" · "Google Cal" · "Download")');
     ok(/<button type="button" class="cal-btn mb-history-btn" onclick="event\.stopPropagation\(\);openHistoryModal\(\)">View full history<\/button>/.test(footer(app.html)),
       'the history button wears the calendar buttons\' own pill (.cal-btn) and opens the same modal');
     eq(names(footer(world({ bookings: { 70: place(900) }, events: EVENTS, cal: () => realRow(true) }).html)), ['View full history'], 'a waitlist place alone: nothing to export, so the row is history by itself');

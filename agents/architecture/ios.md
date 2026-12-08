@@ -294,7 +294,7 @@ Any change to HOW a fire time is computed must also change the map entry (store 
 
   `_ensureCalendarPermission()` REQUESTS iOS calendar access, so `psycleListCalendars`, `psycleCountForeignEvents`, the reconcile and merely opening Settings → Calendar Sync can raise the system prompt; a check-only read is `Calendar.checkAllPermissions()`.
 
-  `openSettings('calendar')` opens the panel at that section. No booking flow offers calendar sync today — Settings is the only entry point.
+  `openSettings('calendar')` opens the panel at that section; Membership's Calendar sync row and My Bookings' "Calendar sync settings" footer button (js/calendar.js `renderCalendarActions`, apps only) both call it. No booking flow offers calendar sync today — Settings is the only entry point.
 
 ## Self-opening asks (iOS)
 

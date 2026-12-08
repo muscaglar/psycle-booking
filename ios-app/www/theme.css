@@ -855,6 +855,13 @@ select:focus, input:focus { border-color: var(--accent); }
     animation: none;
     opacity: 0.5;
   }
+  /* My Bookings' loading cards (styles.css mb-shimmer) hold still too: the
+     same steady sheen as .skeleton-bar above. */
+  .mb-skeleton-time,
+  .mb-skeleton-line {
+    animation: none;
+    background-position: 50% 0;
+  }
 }
 
 /* ── Empty state ──────────────────────────────────────────────── */
@@ -1116,11 +1123,8 @@ select:focus, input:focus { border-color: var(--accent); }
   border-color: var(--border);
   border-left-color: var(--border);
 }
-:is([data-theme="light"], [data-theme="cloud"]) .mb-skeleton-time,
-:is([data-theme="light"], [data-theme="cloud"]) .mb-skeleton-line {
-  background: linear-gradient(90deg, #e0e0e0 25%, #f0f0f0 50%, #e0e0e0 75%);
-  background-size: 400px 100%;
-}
+/* (The bars' own warm-grey literals for Cloud are gone: styles.css paints them
+   from --skeleton-base / --skeleton-shine, each theme's own, as Discover's.) */
 
 /* ── explore.css: Explore Tab ──────────────────────────────────────── */
 

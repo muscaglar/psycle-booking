@@ -37,6 +37,8 @@ One capture-phase click listener closes the menu BEFORE the chosen item's handle
 
 `_bookingsListBusy` and `_bookingsRepaintSafe` treat an open menu like the Similar popup.
 
+On Handheld (no soft shadow, and the card IS the surface) the open menu, its open button and the Find similar popup wear the next-class pill's hairline ring (`0 0 0 var(--hairline) var(--border-light)` over `--shadow-float`): without it they had the card's own fill and read as a hole cut in it. The menu's ring is for phones only (`max-width: 1023px`), where it floats; at 1024px and up it is the inline row and keeps `box-shadow: none`.
+
 `.mb-more` comes LAST in the card's markup (pinned to the corner by CSS on a phone) so desktop reading order = focus order, and is a `.booking-actions` block so a touch on it never starts a swipe.
 
 ### Find similar popup
@@ -49,7 +51,7 @@ One capture-phase click listener closes the menu BEFORE the chosen item's handle
 
 ### Next-class pill: updatePill, hidden and emptied
 
-The next-class pill (settings.js `updatePill`) carries the class tile + seat badge. With no next class it is `.hidden` (a fade — it stays in the page), and a hidden pill is emptied: at once on `auth:changed` (it held the previous member's class), otherwise on the `updatePill` pass after the one that hid it (the 30 s tick at the latest), so the words are never seen to go.
+The next-class pill (settings.js `updatePill`) carries the class tile + seat badge. Its countdown is rounded ONCE on the total, through app.js's `_hoursMinsLeft` (the same arithmetic inline when app.js is absent), as the card's countdown chip under it is: "2h 15m", "2h" (never "2h 0m"), "45m", "1d 3h", and never "0m" (the last half minute reads "1m"). With no next class it is `.hidden` (a fade — it stays in the page), and a hidden pill is emptied: at once on `auth:changed` (it held the previous member's class), otherwise on the `updatePill` pass after the one that hid it (the 30 s tick at the latest), so the words are never seen to go.
 
 ### Next-class pill scroll tuck
 
@@ -63,7 +65,7 @@ Tucked it is still the same button — role, tabindex and name are `_pillA11y`'s
 
 **At rest it never sits on a Book button either**: on a phone the top of a Discover day put the fourth card's Book under the pill's seat badge, and a tap there opened My Bookings (handing the tap on was rejected — the badge is what is drawn there, and a tap on it would have started a booking).
 
-Where the scroll always shows it (`dir` 0: the top, the end, a short list) `_pillRestCheck` measures the pill's resting box (`_pillBox`: layout size about the used `left` / `top`, so a tucked or hovered pill measures the same) against every enabled `.book-btn`, and while a button's CENTRE lies under it (`_pillCoversBook`, `pure:pill-rest`; an edge is left alone) it is drawn tucked — `_pillDraw`: scroll-tucked OR at rest on a button.
+Where the scroll always shows it (`dir` 0: the top, the end, a short list) `_pillRestCheck` measures the pill's resting box (`_pillBox`: layout size about the used `left` / `top`, so a tucked or hovered pill measures the same) against every enabled `.book-btn`, and while a button really OVERLAPS it, by more than `PILL_OVERLAP_MIN` (8px) on both axes (`_pillCoversBook`, `pure:pill-rest`; a centre-only test left up to half a button under the pill, and a sliver of an edge is left alone), it is drawn tucked — `_pillDraw`: scroll-tucked OR at rest on a button.
 
 ### Next-class pill rest timing
 

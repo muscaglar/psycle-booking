@@ -413,6 +413,19 @@ module.exports = function (t) {
     try { w.open(); } catch (e) { threw = e; }
     eq([threw, rowsIn(w.overlay.html), w.timers.length], [null, 40, 0], 'one unreadable date does not stop the modal opening (Intl format() throws on an Invalid Date)');
     ok(w.overlay.html.indexOf('Date unknown') > w.overlay.html.indexOf('September 2026'), '…it is listed last, under "Date unknown"');
+
+    // Stored in BOOKING order (addHistoryEntry unshifts each new booking): Tue 22 was booked after Fri 25.
+    w = world([
+      { eventId: 'a', typeName: 'Tue ride', instrName: 'Ana', locName: 'Bank', slots: [3], date: '2026-09-22 18:30:00' },
+      { eventId: 'b', typeName: 'Fri ride', instrName: 'Ana', locName: 'Bank', slots: [4, 5], date: '2026-09-25 07:30:00' },
+      { eventId: 'c', typeName: 'Old ride', instrName: 'Ana', locName: 'Bank', slots: [], date: '2026-09-18 07:30:00' },
+    ]);
+    w.open();
+    const order = ['Fri ride', 'Tue ride', 'Old ride'].map((n) => w.overlay.html.indexOf(n));
+    ok(order[0] !== -1 && order[0] < order[1] && order[1] < order[2], 'inside a month the rows run newest class first, whatever order they were booked in');
+    ok(/Ana&nbsp;&middot; Bank&nbsp;&middot; <span class="history-seat">Bike 4 &amp; 5<\/span><\/div>/.test(w.overlay.html),
+      'the "·" rides a no-break space on the words before it, and the seat is one unit (.history-seat): no line starts on a bare dot, no "Bike" over a lone "3"');
+    ok(/Ana&nbsp;&middot; Bank<\/div>/.test(w.overlay.html), '…and a row with no seat ends at its studio');
     ok(!/new Intl\.DateTimeFormat/.test(featSrc.slice(0, featSrc.indexOf('  function openHistoryModal('))), 'no formatter is built at module load (booking-extras.js runs this file in a bare sandbox)');
     ok(!/toLocaleDateString/.test(noComments(grab(featSrc, '  function openHistoryModal(', '  }'))), 'no per-row toLocaleDateString left in the modal');
   }

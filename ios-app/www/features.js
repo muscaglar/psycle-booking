@@ -266,6 +266,10 @@
       const sortedKeys = Object.keys(byMonth).sort().reverse();
       for (const key of sortedKeys) {
         const group = byMonth[key];
+        // Newest class first inside the month too: history is stored in booking
+        // order (addHistoryEntry / _historyReconcile unshift). A stable sort, so a
+        // cancelled row and its rebooking keep their order.
+        group.items.sort((a, b) => (b.d ? b.d.getTime() : 0) - (a.d ? a.d.getTime() : 0));
         let lead = `<div class="history-month-header">${group.label}</div>`;
         for (const { entry, d } of group.items) {
           const dayStr = d ? _histDayFmt.format(d) : '—';
@@ -284,7 +288,7 @@
               <div class="history-date">${dayStr.replace(' ', '<br>')}</div>
               <div class="history-details">
                 <div class="history-class-name">${escapeHtml(entry.typeName)}</div>
-                <div class="history-sub">${escapeHtml(entry.instrName)}${entry.locName ? ' &middot; ' + escapeHtml(entry.locName) : ''}${slotsStr ? ' &middot; ' + slotsStr : ''}</div>
+                <div class="history-sub">${escapeHtml(entry.instrName)}${entry.locName ? '&nbsp;&middot; ' + escapeHtml(entry.locName) : ''}${slotsStr ? '&nbsp;&middot; <span class="history-seat">' + slotsStr + '</span>' : ''}</div>
               </div>
               ${timeStr ? '<div class="history-time">' + timeStr + '</div>' : ''}
               ${isCancelled ? '<span class="history-cancelled-tag">Cancelled</span>' : ''}

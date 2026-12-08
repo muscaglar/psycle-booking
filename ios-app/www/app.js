@@ -13713,6 +13713,10 @@ function _predictFrom(history, heldEvents, nowMs, typeByName, instrByName) {
     // A class still ahead is a booking, not attendance: two of them alone
     // used to read "You usually go…".
     if (dt.getTime() > nowMs) return;
+    // A habit is what the member does now: attendance older than 12 weeks
+    // outscored this term's weekly class for good (recency adds at most 3,
+    // each visit 2), and the hint said "You usually go…" of a slot long left.
+    if (nowMs - dt.getTime() > 84 * 86400000) return;
     const dow = dt.getDay();
     const mins = dt.getHours() * 60 + dt.getMinutes();
     const halfHour = Math.round(mins / 30) * 30;
@@ -13733,10 +13737,13 @@ function _predictFrom(history, heldEvents, nowMs, typeByName, instrByName) {
     const avg = Math.round(b.mins.reduce((a, c) => a + c, 0) / b.mins.length);
     const hour = Math.floor(avg / 60), minute = avg % 60;
 
-    // Days until the next occurrence of this weekday (1..7).
-    const todayDow = new Date(nowMs).getDay();
+    // Days until the next occurrence of this weekday (0..7): today's own class
+    // while it is still over an hour away (read device-locally, like the
+    // history above), next week's once it is closer or gone.
+    const nowD = new Date(nowMs);
+    const todayDow = nowD.getDay();
     let daysUntil = (b.dow - todayDow + 7) % 7;
-    if (daysUntil === 0) daysUntil = 7; // it's today but likely already passed → next week
+    if (daysUntil === 0 && nowD.getHours() * 60 + nowD.getMinutes() > avg - 60) daysUntil = 7;
 
     // That occurrence is already booked: nothing to "book again" — the next
     // best habit gets the hint instead. Minutes are compared with the bucket's
