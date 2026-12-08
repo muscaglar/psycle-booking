@@ -50,6 +50,12 @@ do {
     check(next.palette == PsycleClassType.ride.fallbackPalette(intensity: .soft), "…and drawn in the app's default colours at \"soft\"")
     check(hex(next.palette.light.tint) == "#E9F0FF" && hex(next.palette.light.base) == "#2D5FD6" && hex(next.palette.dark.tint) == "#1F2C4A", "ride = cobalt: light tint #E9F0FF, base #2D5FD6, dark tint #1F2C4A")
     check(next.slotSummary == "Bike 12", "the seat label is unchanged")
+    let twoBikes = #"{"eventId":"124","startAt":"2026-09-24T18:30:00","instrName":"Maya","typeName":"RIDE: 45","studioName":"Studio 1","locName":"Shoreditch","slots":[12,14]}"#
+    let twoBenches = #"{"eventId":"125","startAt":"2026-09-24T18:30:00","instrName":"Maya","typeName":"STRENGTH: Full Body","studioName":"Studio 1","locName":"Shoreditch","slots":[3,4]}"#
+    let bikes = try JSONDecoder().decode(PsycleNextClass.self, from: data(twoBikes)).slotSummary
+    let benches = try JSONDecoder().decode(PsycleNextClass.self, from: data(twoBenches)).slotSummary
+    check(bikes == "Bikes 12 & 14" && benches == "Benches 3 & 4",
+          "two seats: \"Bikes 12 & 14\", \"Benches 3 & 4\" (pluralizeSlotLabel in js/app.js, PsyncSnapshot.plural on Android), never \"Benchs\" → \"\(benches ?? "nil")\"")
 
     let list = try JSONDecoder().decode([PsycleNextClass].self, from: data("[\(old),\(old)]"))
     check(list.count == 2, "the upcoming list of old entries decodes")
@@ -196,6 +202,14 @@ do {
 
     let week = try JSONDecoder().decode([PsycleWeekDay].self, from: data(#"[{"day":"2026-09-24","count":2,"firstStart":"2026-09-24T18:30:00"}]"#))
     check(stamp(week[0].date) == "2026-09-24 00:00", "a week bucket's day is 24 September 2026 on the device's clock → \(stamp(week[0].date))")
+
+    // "N this week" counts from the entry's own day on: PsyncSnapshot.weekCount's
+    // rule, held on Android by the JVM test theWeekCountsFromTodayOn.
+    let three = try JSONDecoder().decode([PsycleWeekDay].self, from: data(#"[{"day":"2026-09-23","count":1,"firstStart":"2026-09-23T07:00:00"},{"day":"2026-09-24","count":2,"firstStart":"2026-09-24T18:30:00"},{"day":"2026-09-25","count":2,"firstStart":"2026-09-25T07:00:00"}]"#))
+    func weekFrom(_ wall: String) -> Int? { PsycleDateParser.parse(wall).map { PsycleWeekDay.count(three, from: $0) } }
+    check(weekFrom("2026-09-23T00:00:00") == 5, "this week, from Wednesday: all five → \(weekFrom("2026-09-23T00:00:00").map(String.init) ?? "nil")")
+    check(weekFrom("2026-09-24T12:00:00") == 4 && weekFrom("2026-09-24T23:59:00") == 4, "from Thursday (noon or 23:59): Wednesday's one has passed, four left → \(weekFrom("2026-09-24T12:00:00").map(String.init) ?? "nil")")
+    check(weekFrom("2026-09-26T00:30:00") == 0, "from Saturday: none left, though the buckets still hold five → \(weekFrom("2026-09-26T00:30:00").map(String.init) ?? "nil")")
 } catch {
     check(false, "the snapshot must decode — threw \(error)")
 }

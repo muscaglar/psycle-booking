@@ -48,12 +48,15 @@ device yet** (checklist in IMPROVEMENTS-2026-09.md):
 - **Live Activity retirement (2026-09-22)**: the card goes about five minutes after the class's scheduled start.
   `PsycleLiveActivityRetirement` (PsycleLiveActivityAttributes.swift — the one Live Activity source BOTH targets
   compile; its pure `verdict(start:now:)` / `nextCheck(starts:now:)` run on a Mac in ios-app/native-checks) is applied
-  by three callers, none guaranteed to the minute: the `la-end` BGAppRefreshTask (`retireStartedAndWait`), the widget
-  extension's `getTimeline` (it asks to be reloaded just after start + 5 min, and retires BEFORE it completes), and
-  `refreshFromSnapshot` on a foreground. Inside the five minutes a caller ENDS the activity with
-  `dismissalPolicy: .after(start + 5 min)`, so the system removes it on time with nothing of ours running; later, at
-  once. Only `refreshFromSnapshot` passes `endUnstarted: true` (nothing should be showing): the other two must never
-  take down a countdown that is still due. Seen compiled, never seen on a phone.
+  by four callers, none guaranteed to the minute: the `la-end` BGAppRefreshTask (`retireStartedAndWait`), the widget
+  extension's `getTimeline` (it asks to be reloaded just after start + 5 min, and retires BEFORE it completes),
+  `AppDelegate.appDidEnterBackground` (`retireStartedAndWait` inside a `beginBackgroundTask`, BEFORE
+  `scheduleLiveActivityEndTask` re-aims `la-end` at the NEXT class: without it, a class that started while the app was
+  open lost its task the moment the app went to the background), and `refreshFromSnapshot` on a foreground. Inside the
+  five minutes a caller ENDS the activity with `dismissalPolicy: .after(start + 5 min)`, so the system removes it on
+  time with nothing of ours running; later, at once. Only `refreshFromSnapshot` passes `endUnstarted: true` (nothing
+  should be showing): the other three must never take down a countdown that is still due. Seen compiled, never seen
+  on a phone (the background retire: compiled, not yet seen on a device).
 
 ### Crisp Colour widgets
 
@@ -163,7 +166,7 @@ restore, no receipt validation and no server, and nothing about a tip is stored.
 
 - **Scene life cycle (required by the iOS 27 SDK — an app without it is killed at launch).** `Info.plist` carries `UIApplicationSceneManifest` (one scene, storyboard `Main`, delegate `SceneDelegate`).
 
-  `SceneDelegate` lives at the bottom of `App/AppDelegate.swift` (no project surgery): it forwards URL contexts and user activities — cold launch (`willConnectTo`) and warm — to Capacitor's `ApplicationDelegateProxy`, which is what `PsycleDeepLinkPlugin` reads (`lastURL`, `.capacitorOpenURL`), and calls `AppDelegate.appDidBecomeActive()` / `appDidEnterBackground()` (Live Activity reconcile, class-start background task).
+  `SceneDelegate` lives at the bottom of `App/AppDelegate.swift` (no project surgery): it forwards URL contexts and user activities — cold launch (`willConnectTo`) and warm — to Capacitor's `ApplicationDelegateProxy`, which is what `PsycleDeepLinkPlugin` reads (`lastURL`, `.capacitorOpenURL`), and calls `AppDelegate.appDidBecomeActive()` / `appDidEnterBackground()` (Live Activity reconcile, the retire of a card whose class has started, class-start background task).
 
   UIKit no longer calls `applicationDidBecomeActive` / `applicationDidEnterBackground` / `application(_:open:)` — put new life-cycle work in those shared handlers, never only in the `application…` callbacks.
 
@@ -258,7 +261,7 @@ restore, no receipt validation and no server, and nothing about a tip is stored.
 
 Swift READS and PRINTS through the one zone of `PsycleFixedFormat.formatter` (the device's), so the digits always print as written ("18:30") but the INSTANT is the device's 18:30 — and every countdown is instant-based (`Text(_, style: .relative)`, `Text(timerInterval:)`, `PsycleTimelinePlan.steps`, the Live Activity's 90-minute lead window via `PsycleSnapshotStore.firstClass(startingAfter:)`, Siri's "in about N hours"), so abroad they are off by the zone offset.
 
-The string becomes a `Date` in exactly two places: `PsycleNextClass.startDate` and `PsycleWeekDay.date`.
+The string becomes a `Date` in exactly two places: `PsycleNextClass.startDate` and `PsycleWeekDay.date`. `PsycleWeekDay.count(_:from:)` goes the other way: it prints a timeline entry's date through the same `dayFormat` and keeps the buckets whose `day` is not before it, so the medium widget's "N this week" counts from each entry's own day on (Android's `PsyncSnapshot.weekCount` rule) and drops as days pass with the app closed.
 
 ### Device-local reads in updateWidgetSnapshot
 

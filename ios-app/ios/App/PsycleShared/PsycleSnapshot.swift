@@ -116,13 +116,15 @@ public struct PsycleNextClass: Codable, Equatable {
         PsycleDateParser.parse(startAt)
     }
 
-    /// "Bike 12 & 14" / "Bed 3" — label depends on class type, matching the
-    /// web app's slotLabel() logic.
+    /// "Bike 12 & 14" / "Bed 3" / "Benches 3 & 4" — label depends on class
+    /// type, matching the web app's slotLabel() logic.
     public var slotSummary: String? {
         guard !slots.isEmpty else { return nil }
         let label = PsycleSlotLabel.label(for: typeName)
         let nums = slots.map(String.init).joined(separator: " & ")
-        return slots.count == 1 ? "\(label) \(nums)" : "\(label)s \(nums)"
+        // Bench -> Benches, else an s: pluralizeSlotLabel in js/app.js, PsyncSnapshot.plural in the Android twin.
+        let plural = label == "Bench" ? "Benches" : label + "s"
+        return slots.count == 1 ? "\(label) \(nums)" : "\(plural) \(nums)"
     }
 }
 
@@ -168,6 +170,15 @@ public struct PsycleWeekDay: Codable, Equatable {
     private static let dayFormat = PsycleFixedFormat.formatter("yyyy-MM-dd")
 
     public var date: Date? { PsycleWeekDay.dayFormat.date(from: day) }
+
+    /// Bookings in the stored buckets from `date`'s own (device-local) day on:
+    /// PsyncSnapshot.weekCount's rule on Android. The buckets are written only
+    /// when the app runs; the widget's timeline outlives them, so each entry
+    /// counts from its own day and never counts a day that has passed.
+    public static func count(_ days: [PsycleWeekDay], from date: Date) -> Int {
+        let today = dayFormat.string(from: date)
+        return days.filter { $0.day >= today }.reduce(0) { $0 + $1.count }
+    }
 }
 
 /// Class-type → slot label, mirroring native-bridge.js `_nativeSlotLabel`.

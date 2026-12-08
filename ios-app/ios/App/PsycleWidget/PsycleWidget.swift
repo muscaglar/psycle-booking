@@ -56,7 +56,9 @@ struct PsycleProvider: TimelineProvider {
         // snapshot data itself still only changes when the app runs; the app
         // nudges WidgetCenter.reloadAllTimelines() on booking changes.)
         let now = Date()
-        let week = PsycleSnapshotStore.week().reduce(0) { $0 + $1.count }
+        // The buckets as the app last wrote them; each entry counts from its
+        // own day on (PsycleWeekDay.count), so "N this week" drops as days pass.
+        let week = PsycleSnapshotStore.week()
 
         let upcoming = PsycleSnapshotStore.upcoming()
             .compactMap { c in c.startDate.map { (c, $0) } }
@@ -68,7 +70,7 @@ struct PsycleProvider: TimelineProvider {
         // the countdown into "Now" instead of letting it count up — and the
         // empty state once the last known class has started.
         let entries = PsycleTimelinePlan.steps(starts: upcoming.map { $0.1 }, now: now).map { step in
-            PsycleEntry(date: step.date, nextClass: step.index.map { upcoming[$0].0 }, weekCount: week)
+            PsycleEntry(date: step.date, nextClass: step.index.map { upcoming[$0].0 }, weekCount: PsycleWeekDay.count(week, from: step.date))
         }
 
         // Periodic refresh keeps the data honest even without app nudges —
@@ -102,7 +104,7 @@ struct PsycleProvider: TimelineProvider {
         // Stale-tolerant (same reasoning as the timeline): don't show a
         // passed class in the gallery/transient snapshot.
         let next = PsycleSnapshotStore.firstClass(startingAfter: Date())?.klass
-        let week = PsycleSnapshotStore.week().reduce(0) { $0 + $1.count }
+        let week = PsycleWeekDay.count(PsycleSnapshotStore.week(), from: Date())
         return PsycleEntry(date: Date(), nextClass: next, weekCount: week)
     }
 }

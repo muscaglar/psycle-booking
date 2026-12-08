@@ -138,8 +138,9 @@ extension PsycleLiveActivityRetirement {
     /// `endUnstarted`: true only where the caller has just established that
     /// NOTHING should be showing (the app's own reconcile: the booking went,
     /// or the class moved out of the lead window) — then a card whose class
-    /// has not started goes at once too. The background task and the widget
-    /// pass false: they must never take down a countdown that is still due.
+    /// has not started goes at once too. The background task, the app going
+    /// to the background and the widget pass false: they must never take down
+    /// a countdown that is still due.
     @discardableResult
     public static func retire(now: Date = Date(), endUnstarted: Bool) async -> Int {
         var acted = 0

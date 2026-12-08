@@ -55,10 +55,40 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         appDidEnterBackground()
     }
 
-    /// (Re)arm the class-start cleanup task with the freshest snapshot —
-    /// backgrounding is the last moment we're guaranteed to run.
+    /// Keeps the process alive while the background retire's end IPC lands.
+    private var laRetireBgTask: UIBackgroundTaskIdentifier = .invalid
+
+    /// Retire the cards whose class has already started, then (re)arm the
+    /// class-start cleanup task with the freshest snapshot — backgrounding is
+    /// the last moment we're guaranteed to run.
     func appDidEnterBackground() {
+        // A class that started while the app was open has its card up and no
+        // caller left: the end task below is re-aimed at the NEXT class. Apply
+        // the five-minute rule now, while we still run (never touches a
+        // countdown still due: endUnstarted is false there).
+        if #available(iOS 16.1, *) {
+            if laRetireBgTask == .invalid {
+                // Expiry ends the stored task: it is this one, since a new
+                // task is begun only once the previous one has ended.
+                let id = UIApplication.shared.beginBackgroundTask(withName: "la-retire") { [weak self] in
+                    self?.finishLaRetireBgTask()
+                }
+                laRetireBgTask = id
+                Task { @MainActor [weak self] in
+                    await PsycleLiveActivityController.shared.retireStartedAndWait()
+                    // Only its OWN task: if it expired meanwhile and a later
+                    // backgrounding began another, that one is not ours to end.
+                    if self?.laRetireBgTask == id { self?.finishLaRetireBgTask() }
+                }
+            }
+        }
         scheduleLiveActivityEndTask()
+    }
+
+    private func finishLaRetireBgTask() {
+        guard laRetireBgTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(laRetireBgTask)
+        laRetireBgTask = .invalid
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {

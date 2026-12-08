@@ -57,7 +57,9 @@ public final class PsycleLiveActivityController {
     ///     (PsycleLiveActivityRetirement, in PsycleLiveActivityAttributes.swift
     ///     — the owner's rule). Whoever runs first once the class has started
     ///     applies it: the BGAppRefreshTask scheduled for classStart, the
-    ///     widget extension's timeline reload, or this method on a foreground.
+    ///     widget extension's timeline reload, the app going to the background
+    ///     (AppDelegate.appDidEnterBackground → retireStartedAndWait), or this
+    ///     method on a foreground.
     ///     A run inside the five minutes ENDS the activity with
     ///     dismissalPolicy .after(start + 5 min), so the system removes it on
     ///     time by itself; a later run removes it at once.
@@ -169,7 +171,8 @@ public final class PsycleLiveActivityController {
         }
     }
 
-    /// For the background end-task: retire the cards whose class has started
+    /// For the background end-task and the app going to the background
+    /// (AppDelegate.appDidEnterBackground): retire the cards whose class has started
     /// (never one still counting down), and return only once the end IPC has
     /// landed — a BGTask marked complete first is suspended mid-flight and
     /// the card stays up.

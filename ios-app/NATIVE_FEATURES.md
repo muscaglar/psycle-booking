@@ -59,12 +59,17 @@
 > whoever runs first once the class has started applies it: the
 > BGAppRefreshTask (com.psyclefinder.app.la-end, registered in AppDelegate),
 > the widget extension's timeline reload (it asks to be reloaded just after
-> start + 5 min), or the app coming to the foreground. A run inside the five
-> minutes ENDS the activity with `dismissalPolicy: .after(start + 5 min)`,
-> which hands the removal to the system; a later run removes it at once.
-> None of the three is guaranteed to the minute: with background refresh off
-> and no widget placed, the card stays "In class" until the app is opened
-> (iOS itself retires it after some hours). The widget self-advances via
+> start + 5 min), the app going to the background
+> (`AppDelegate.appDidEnterBackground` → `retireStartedAndWait`, inside a
+> `beginBackgroundTask`, before `la-end` is re-aimed at the NEXT class — a
+> class that started while the app was open would otherwise lose its task;
+> added 2026-12, compiled, not yet seen on a device), or the app coming to
+> the foreground. A run inside the five minutes ENDS the activity with
+> `dismissalPolicy: .after(start + 5 min)`, which hands the removal to the
+> system; a later run removes it at once. None of them is guaranteed to the
+> minute: with background refresh off and no widget placed, a card whose
+> class starts while the app is closed stays "In class" until the app is
+> opened (iOS itself retires it after some hours). The widget self-advances via
 > a multi-entry timeline built from `widget_upcoming` (next 5 classes).
 >
 > **Verification honesty:** what has been OBSERVED working (simulator,
@@ -204,7 +209,7 @@ class colours. It writes three keys:
 |-----|-------|-------|
 | `widget_next_class` | `{eventId, startAt, instrName, typeName, studioName, locName, slots}` + the optional colour fields **or** the literal `null` | `startAt` is an ISO-8601 string; `slots` is `[Int]` |
 | `widget_upcoming` | `[` the same shape `]`, soonest first, up to 5 | what the widget timeline and the Live Activity really read (stale-tolerant) |
-| `widget_week` | `[{day, count, firstStart}]` + the optional colour fields of the day's first class | `day` = local `"YYYY-MM-DD"`; `firstStart` ISO string; one entry per booked day in the next 7 days |
+| `widget_week` | `[{day, count, firstStart}]` + the optional colour fields of the day's first class | `day` = local `"YYYY-MM-DD"`; `firstStart` ISO string; one entry per booked day in the next 7 days, as of the write; the medium widget's "N this week" sums the buckets from each timeline entry's own day on (`PsycleWeekDay.count`, Android's `weekCount` rule) |
 
 Optional colour fields (since 2026-09-19; absent in older snapshots, and whenever
 the web layer's `classTypeKey` / `PsycleClassColours` are not there): `ct`,
@@ -546,6 +551,11 @@ is not WidgetKit. On a signed build, with at least one class booked:
    or, only where even that cannot fit (small widget, 4.7-inch phone or larger
    text), its head "REFORMER PILATES". With two seats on a 4.7-inch phone the
    medium card drops "12 this week" rather than squeeze "Beds 12 & 14".
+   Leave the app closed for a day or two: the medium card's "N this week"
+   drops as the booked days pass (it counts from today on), never stays at the
+   number it had when the app was last opened. Two benches in one booking
+   (a STRENGTH class) read "Benches 3 & 4" on the widget chip, the Lock Screen
+   rectangle, the Live Activity chip and Siri, never "Benchs".
 2. **Settings → General → Date & Time → 24-Hour Time OFF**, then look again:
    the widgets must still SHOW your class (this setting used to make the
    snapshot's times unreadable — every widget "No upcoming class", no Live
@@ -578,6 +588,10 @@ is not WidgetKit. On a signed build, with at least one class booked:
    chip follows. At class start it reads "In class"; about five minutes later it
    goes by itself, phone untouched (if it is still there after ten, note whether a
    Psync widget is on the Home or Lock Screen and whether Background App Refresh is on).
+   Then the case the app itself must cover: open the app a minute before a class
+   (in a debug build, `-PSYCLE_LA_TEST 1 -PSYCLE_LA_TEST_LEAD 60` seeds one), keep it
+   open past the start, lock the phone — the card must still go at start + 5 min,
+   with no Psync widget placed.
 7a. **Support Psync (the optional tips)** — needs the three products in App Store Connect and a sandbox tester
    (`APP_STORE_LISTING.md` → "In-app purchases"). Before the products exist, Membership shows NO such section.
    With them: three rows, cheapest first, with the App Store's own prices; a tap opens Apple's payment sheet

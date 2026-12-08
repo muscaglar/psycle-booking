@@ -173,7 +173,7 @@ From IMPROVEMENTS-2026-09.md → "Deliberately NOT changed — owner decisions".
   live activity is great but it should dissapear autoamtically ~5 mins after the scheduled class start time
   please". Held by `PsycleLiveActivityRetirement` (ios-app/ios/App/PsycleLiveActivity/PsycleLiveActivityAttributes.swift)
   and its checks in ios-app/native-checks/decode/main.swift. iOS cannot schedule the removal up front, so the
-  background task, the widget's timeline reload and a foreground each apply it (ios-app/NATIVE_FEATURES.md, the
+  background task, the app going to the background, the widget's timeline reload and a foreground each apply it (ios-app/NATIVE_FEATURES.md, the
   status block). The Android countdown still ends AT the start, where the system's own timeout removes it to the
   second; its chronometer would read negative if it were kept longer. CLOSED unless the owner says otherwise.
 
