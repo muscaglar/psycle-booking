@@ -884,6 +884,27 @@ header .theme-toggle:focus-visible { outline: var(--focus-ring); outline-offset:
 }
 .loc-chip.active .chip-count,
 .cat-pill.active .pill-count { background: var(--surface); color: inherit; }
+/* The instructor list's match count wears the same badge as the studio and class-type counts
+   above it (styles.css still gives .instr-count 9px, opacity 0.65 and the faint ink). */
+.instr-option .instr-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 1.5em;
+  height: 1.5em;
+  margin: 0 var(--space-2) 0 0;
+  padding: 0 0.35em;
+  border-radius: var(--radius-full);
+  background: var(--sunken);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-extrabold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 1;
+}
 .loc-chip:focus-visible,
 .cat-pill:focus-visible,
 .sub-pill:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -2); }

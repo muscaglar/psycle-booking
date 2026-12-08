@@ -496,7 +496,13 @@
         keywords.map(k => `<span class="instructor-keyword">${escapeHtml(k)}</span>`).join('') +
         '</div>';
     }
-    profileHtml += `<div class="modal-subtitle">${upcoming.length} upcoming class${upcoming.length !== 1 ? 'es' : ''}</div>`;
+    // The list below shows at most LIST_MAX rows: the count says so when there
+    // are more, instead of a total the list then stops short of.
+    const LIST_MAX = 20;
+    const countLine = upcoming.length > LIST_MAX
+      ? `Next ${LIST_MAX} of ${upcoming.length} upcoming classes`
+      : `${upcoming.length} upcoming class${upcoming.length !== 1 ? 'es' : ''}`;
+    profileHtml += `<div class="modal-subtitle">${countLine}</div>`;
     if (instagram) {
       profileHtml += `<a class="instructor-ig" href="https://instagram.com/${escapeHtml(instagram)}" target="_blank" rel="noopener">@${escapeHtml(instagram)}</a>`;
     }
@@ -519,7 +525,7 @@
       listHtml = '<div class="instructor-empty">No upcoming classes in the dates you\'ve searched.</div>';
     } else {
       listHtml = '<div class="instructor-class-list">';
-      for (const evt of upcoming.slice(0, 20)) {
+      for (const evt of upcoming.slice(0, LIST_MAX)) {
         const dt = new Date(evt.start_at);
         const dayStr = dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
         const chip = classStatusChip(evt);

@@ -44,6 +44,8 @@ ONE formatter decides it: `_clock24(hours, mins)` and `_clockOf(startAt)` (the t
 
 The formatter parses nothing and never asks the device zone: each caller passes the digits it already read, exactly as before (a class's wall-clock digits; the getters of a Date it already holds — see Gym time for which is which).
 
+A short month is spelled as `toLocaleDateString('en-GB', { month: 'short' })` prints it on current engines: "Sept", never "Sep". The four hand-written arrays in js/app.js follow it — `showBikePicker`'s header, `_waitlistClassLine`, `showBookingConfirmation` and `renderCalendar`'s legend (`MON_SHORT`); tests/suites/wave7-leftovers.js holds them. Only the Stats variety chart's column ticks (`renderVarietyTrend`, js/tabs.js) keep three letters, as an axis.
+
 The block sits at the head of `pure:clash` (several suites cut that block by its FIRST marker) and also answers to `pure:class-type`, `pure:bookings-card`, `pure:day-pager` and `pure:offline` through the markers around it, so each of those can still be evaluated alone; function declarations only, because a suite may evaluate two of them in one context.
 
 ### Time row and countdowns

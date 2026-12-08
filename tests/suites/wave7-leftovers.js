@@ -233,9 +233,14 @@ module.exports = async function (t) {
       return ctx._waitlistClassLine(77);
     };
     eq([line('2026-09-18 11:33:00'), line('2026-09-24 11:33:00')], ['Ride · Alex · Fri 18, 11:33', 'Ride · Alex · Thu 24, 11:33'], 'today, and up to 6 days off: as before — the day names it');
-    eq([line('2026-09-25 11:33:00'), line('2026-10-16 18:00:00')], ['Ride · Alex · Fri 25 Sep, 11:33', 'Ride · Alex · Fri 16 Oct, 18:00'], 'further ahead: the month is said (it read "Fri 16" for a class four weeks away)');
-    eq(line('2026-09-04 07:15:00'), 'Ride · Alex · Fri 4 Sep, 07:15', 'an ENDED place read about later: the month too');
-    eq([line('soon'), line('2026-09-25T11:33:00', { _instrName: '' })], ['Ride · Alex', 'Ride · Fri 25 Sep, 11:33'], 'an unreadable time is left out, as before; a missing name too');
+    eq([line('2026-09-25 11:33:00'), line('2026-10-16 18:00:00')], ['Ride · Alex · Fri 25 Sept, 11:33', 'Ride · Alex · Fri 16 Oct, 18:00'], 'further ahead: the month is said (it read "Fri 16" for a class four weeks away)');
+    eq(line('2026-09-04 07:15:00'), 'Ride · Alex · Fri 4 Sept, 07:15', 'an ENDED place read about later: the month too');
+    eq([line('soon'), line('2026-09-25T11:33:00', { _instrName: '' })], ['Ride · Alex', 'Ride · Fri 25 Sept, 11:33'], 'an unreadable time is left out, as before; a missing name too');
+    // The seat picker printed "Thu 24 Sep" over a pager heading of "Thursday 24 September", and
+    // My Bookings, history and the usual week then said "Sept" (what Intl's en-GB short month prints).
+    const shortMonths = appSrc.match(/\['Jan',\s*'Feb',[^\]]*\]/g) || [];
+    ok(shortMonths.length === 4 && shortMonths.every((a) => /'Aug',\s*'Sept',\s*'Oct'/.test(a)),
+      'every hand-written short-month array in js/app.js (picker header, waitlist line, Booked sheet, calendar legend) spells September "Sept", as the rest of the app does');
   }
 
   // ── i. The Monday-reminder tap ───────────────────────────────────────────

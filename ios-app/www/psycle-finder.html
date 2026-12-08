@@ -288,13 +288,14 @@ catch (e) { document.documentElement.style.display = 'none'; }
   </div>
 
   <div class="control-group" style="position:relative">
-    <label>Instructor <button class="fav-btn" id="favBtn" onclick="applyFavouritesAsFilter()" title="Filter by starred instructors" aria-label="Filter by starred instructors">★ Favs</button></label>
+    <label for="instrSearch">Instructor <button class="fav-btn" id="favBtn" onclick="applyFavouritesAsFilter()" title="Filter by starred instructors" aria-label="Filter by starred instructors">★ Favs</button></label>
     <div id="instrBox" class="instr-box" onclick="focusInstrSearch(event)">
       <div id="instrChips"></div>
-      <input id="instrSearch" class="instr-search" placeholder="Add an instructor" autocomplete="off"
+      <input id="instrSearch" class="instr-search" placeholder="Add an instructor" aria-label="Add an instructor" autocomplete="off"
+        role="combobox" aria-autocomplete="list" aria-controls="instrDropdown" aria-expanded="false"
         oninput="filterInstrDropdown()" onfocus="showInstrDropdown()" onblur="hideInstrDropdown()" onkeydown="instrKeydown(event)">
     </div>
-    <div id="instrDropdown" class="instr-dropdown" style="display:none"></div>
+    <div id="instrDropdown" class="instr-dropdown" role="listbox" aria-label="Instructors" aria-multiselectable="true" style="display:none"></div>
   </div>
 
   </div>

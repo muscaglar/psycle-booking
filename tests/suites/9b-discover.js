@@ -224,6 +224,10 @@ module.exports = function (t) {
     ok(/\.filter-chip\[data-ct\] \{ background: var\(--ct-wash\); color: var\(--ct-deep\); \}/.test(mine) && /background:\s*var\(--sunken\)/.test(rule(mine, '.filter-chip')), 'summary chips: neutral = the sunken well; a class type = its wash with the deep ink');
     ok(/\.cat-pill\[data-ct\]\.active,\s*\.sub-pill\.active \{[^}]*background:\s*var\(--ct-tint\);[^}]*color:\s*var\(--ct-deep\);[^}]*var\(--ct-base\)/.test(mine), 'a lit class-type pill: its tint, deep ink and a base ring');
     ok(/\.loc-chip\.active,\s*\.cat-pill\.active \{[^}]*background:\s*var\(--sunken\);[^}]*color:\s*var\(--ink\);/.test(mine), 'a lit neutral pill sinks into the well with an ink ring — no accent fill, no class colour');
+    const instrCount = rule(mine, '.instr-option .instr-count');
+    ok(/background:\s*var\(--sunken\)/.test(instrCount) && /color:\s*var\(--ink-2\)/.test(instrCount) && /font-size:\s*var\(--type-caption\)/.test(instrCount) &&
+      /opacity:\s*1;/.test(instrCount) && /border-radius:\s*var\(--radius-full\)/.test(instrCount) && /<span class="instr-count">\$\{n\}<\/span>/.test(fnSrc(app, 'function renderInstrDropdown() {')),
+    'the instructor list\'s counts wear the studio and class-type badge (styles.css alone left them 9px at 0.65 opacity, about 3:1)');
   }
 
   // ── Header + tab bar ─────────────────────────────────────────────────────

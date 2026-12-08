@@ -392,6 +392,46 @@ module.exports = async function (t) {
     ok(/_inTimeBands\(c\.start_at, selectedTimeBands\)/.test(facets) && /_availableOnly && c\.full && !_myBookings\[c\.id\]/.test(facets),
       'the chip counts follow the Time row by the same two tests as render()');
     ok(/id: String\(e\.id\), full: !!e\.is_fully_booked/.test(slice('function _buildFacetClasses(', 'function _setWindow(')), '…and the lite facet view carries what those tests read');
+    ok(/type: \(typeMap\[e\.event_type_id\] \|\| \{\}\)\.name \|\| ''/.test(slice('function _buildFacetClasses(', 'function _setWindow(')),
+      '…and the type name the Strength / Reformer sub-pills match on');
+  }
+  {
+    // The shipped discoverFacets, run against PsycleFacets: the sub-pills narrow
+    // the counts exactly as render() narrows the list (Strength on, Full Body off
+    // used to leave "Shoreditch 3" over an empty list).
+    const ctx = t.vm.createContext({});
+    t.vm.runInContext(t.readSource('js/facets.js'), ctx, { filename: 'js/facets.js' });
+    ctx.window = {
+      _facetClasses: [
+        { instr: '1', loc: 'L1', cat: 'STRENGTH', type: 'STRENGTH: Upper Body', start_at: '2026-09-18 07:00:00', id: 'a', full: false },
+        { instr: '1', loc: 'L2', cat: 'STRENGTH', type: 'STRENGTH: Full Body', start_at: '2026-09-18 08:00:00', id: 'b', full: false },
+        { instr: '2', loc: 'L2', cat: 'STRENGTH', type: 'STRENGTH: Full Body', start_at: '2026-09-18 09:00:00', id: 'c', full: false },
+        { instr: '2', loc: 'L2', cat: 'STRENGTH', type: 'STRENGTH: Mobility', start_at: '2026-09-18 10:00:00', id: 'd', full: false },
+        { instr: '2', loc: 'L1', cat: 'PILATES', type: 'REFORMER: Signature 55', start_at: '2026-09-18 11:00:00', id: 'e', full: false },
+        { instr: '3', loc: 'L1', cat: 'PILATES', type: 'REFORMER: Strength 50', start_at: '2026-09-18 12:00:00', id: 'f', full: false },
+        { instr: '3', loc: 'L1', cat: 'RIDE', type: 'RIDE: 45', start_at: '2026-09-18 13:00:00', id: 'g', full: false },
+      ],
+    };
+    Object.assign(ctx, {
+      currentWindowDates: () => ({ startDate: '2026-09-18', endDateStr: '2026-09-18' }),
+      _dayInRange: () => true, _inTimeBands: () => true, selectedTimeBands: new Set(), _availableOnly: false, _myBookings: {},
+      selectedInstructors: new Set(), selectedLocations: new Set(), selectedCategories: new Set(),
+      selectedStrengthSubs: new Set(['UPPER', 'LOWER', 'FULL']), selectedReformerSubs: new Set(['SIGNATURE', 'STRENGTH']),
+    });
+    t.vm.runInContext(slice('const STRENGTH_SUBS = [', '// selectedStrengthSubs is managed') + slice('const REFORMER_SUBS = [', '// selectedReformerSubs is managed') +
+      slice('function discoverFacets() {', 'function refreshFacetCounts() {') + '\nthis.discoverFacets = discoverFacets;', ctx, { filename: 'discoverFacets (sliced)' });
+    const counts = (dim) => { const m = {}; ctx.discoverFacets().facets[dim].forEach((o) => { m[o.value] = o.count; }); return m; };
+    eq(counts('location'), { L1: 4, L2: 3 }, 'no class type selected: an old sub-pill choice narrows nothing');
+    ctx.selectedCategories.add('STRENGTH');
+    ctx.selectedStrengthSubs.delete('FULL');
+    eq([counts('location'), counts('category').STRENGTH, counts('instructor')], [{ L1: 1, L2: 1 }, 2, { 1: 1, 2: 1, 3: 0 }],
+      'Strength with Full Body off: the studios, the Strength pill and the instructors count only Upper / Lower, and a type no sub-pill names still counts');
+    ctx.selectedCategories.add('PILATES');
+    ctx.selectedReformerSubs.delete('STRENGTH');
+    eq(counts('location'), { L1: 2, L2: 1 }, 'Pilates narrowed to Signature drops REFORMER: Strength 50 from the counts too');
+    ctx.selectedStrengthSubs.add('FULL');
+    ctx.selectedReformerSubs.add('STRENGTH');
+    eq(counts('location'), { L1: 3, L2: 3 }, 'every sub-pill on: no narrowing (Ride is not a selected type, so it leaves the counts)');
     const restore = slice('function restoreLastResults() {', '// ── Instructor multi-select widget');
     ok(/timeBands: new Set\(saved\.filters\.timeBands \|\| \[\]\)/.test(restore) && /dataAt: Number\(saved\.at\) \|\| 0/.test(restore),
       'a restored session brings its own Time row and the age of its data (none = no counts)');
@@ -582,6 +622,36 @@ module.exports = async function (t) {
     eq((app.match(/class="sub-pill\$\{active \? ' active' : ''\}" aria-pressed="\$\{active\}"/g) || []).length, 2, 'both sub-pill rows carry aria-pressed');
     const cal = slice('function renderCalendar() {', '// Fetch the full window (every studio) for a date range.');
     ok(/aria-label="\$\{escapeHTML\(name\)\}" aria-pressed="\$\{ds === sel\}"/.test(cal) && /past \? ' disabled'/.test(cal), 'calendar days: a full-date name, pressed state, and gone days disabled');
+    {
+      // The dots can speak only for the loaded window: "Days with classes" under
+      // a month of blank days read as "no classes" on every day never fetched.
+      const calEl = { innerHTML: '' };
+      const calCtx = t.vm.createContext({
+        window: { _facetClasses: ['2026-09-23', '2026-09-24', '2026-09-26', '2026-09-30'].map((d) => ({ start_at: d + ' 07:00:00' })) },
+        _calMonth: { y: 2026, m: 8 }, localDateStr: () => '2026-09-23', escapeHTML: (s) => String(s),
+        document: { getElementById: (id) => (id === 'datePicker' ? calEl : id === 'startDate' ? { value: '2026-09-23' } : null) },
+      });
+      t.vm.runInContext(slice('function _parseWindowKey(key) {', '// Does the window `key` hold every day') +
+        slice('// Days (YYYY-MM-DD) that have classes', '// Fetch the full window (every studio) for a date range.') + '\nthis.renderCalendar = renderCalendar;', calCtx, { filename: 'renderCalendar (sliced)' });
+      const paint = (key, extra) => {
+        Object.assign(calCtx.window, { _windowKey: key, _windowPartial: false, _windowHeldEnd: null }, extra || {});
+        calCtx.renderCalendar();
+        const html = calEl.innerHTML;
+        const legend = (/<div class="cal-legend"><span class="cal-dot"><\/span>([^<]*)<\/div>/.exec(html) || [])[1] || null;
+        return { dots: (html.match(/>\d+<span class="cal-dot"><\/span><\/button>/g) || []).map((s) => Number(s.slice(1, s.indexOf('<')))), legend, html };
+      };
+      let p = paint('2026-09-23|2026-09-23');
+      eq([p.dots, p.legend], [[], null], 'a one-day window (Today): no dots and no legend, so no other day reads as empty');
+      p = paint('2026-09-23|2026-09-29');
+      eq([p.dots, p.legend], [[23, 24, 26], 'Days with classes, 23–29 Sept'], 'seven days: dots only inside the window, and the legend names it (Sept, as the rest of the app spells it)');
+      ok(/aria-label="Wednesday 30 September"/.test(p.html) && /aria-label="Thursday 24 September, has classes"/.test(p.html), '…a day outside the window claims nothing to a screen reader either');
+      eq([paint('2026-09-28|2026-10-04').dots, paint('2026-09-28|2026-10-04').legend], [[30], 'Days with classes, 28 Sept – 4 Oct'], 'a window across two months names both (an en dash, never an em dash)');
+      p = paint('2026-09-23|2026-09-30', { _windowPartial: true, _windowHeldEnd: '2026-09-29' });
+      eq([p.dots, p.legend], [[23, 24, 26], 'Days with classes, 23–29 Sept'], 'an adopted older cache: the span stops at the last day it really holds');
+      eq([paint(null).dots, paint(null).legend], [[], null], 'nothing loaded: no dots and no legend');
+      eq(paint('2026-09-22|2026-09-28').legend, 'Days with classes, 23–28 Sept', 'a cache adopted from yesterday: the legend starts today, never on a gone day');
+      eq(paint('2026-09-22|2026-09-23').legend, null, '…and if only today is left of it, that is a one-day window');
+    }
     ok(/class="instructor-link" role="button" tabindex="0"/.test(app), 'instructor links are keyboard-reachable buttons');
 
     const css = t.readSource('css/redesign.css').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -597,7 +667,7 @@ module.exports = async function (t) {
     const count = css.slice(css.indexOf('.day-count {'), css.indexOf('}', css.indexOf('.day-count {')));
     ok(/var\(--text-sm\)/.test(count) && /var\(--ink-3\)/.test(count) && !/#[0-9a-f]{3,6}\b/i.test(count) && !/\d+px/.test(count), '.day-count is tokens only');
     ok(/\.class-card\.is-booked \.cc-spots, \.class-card\.is-waitlisted \.cc-spots \{ display: none; \}/.test(css), 'a card booked in place drops its "spots left" line');
-    ok(/<div class="day-header"><span>\$\{dayLabel\}<\/span><span class="day-count"><\/span><\/div>/.test(renderSrc), 'render() builds the header the CSS expects');
+    ok(/<div class="day-header" role="heading" aria-level="2"><span>\$\{dayLabel\}<\/span><span class="day-count"><\/span><\/div>/.test(renderSrc), 'render() builds the header the CSS expects, as a heading the VoiceOver rotor can jump between');
     // The wording moved to pure:day-pager (_pagerDayLabel — tests/suites/8b-day-pager.js holds it to the old
     // strings); render() must still ask it for the single-day form, "Today · 18 September".
     ok(/const label = _pagerDayLabel\(day, m\.todayStr\);\n    const dayLabel = escapeHTML\(m\.paged \? label\.long : label\.head\);/.test(renderSrc) &&

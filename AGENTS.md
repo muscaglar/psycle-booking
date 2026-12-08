@@ -96,7 +96,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | a theme, `themeBoot`, a rule that "does not take" on Cloud | theming.md | 1,100 |
 | class-type colours, `data-ct`, pictograms, the Class colours control | class-type-colours.md | 900 |
 | the class card (Discover and My Bookings wear the same one) | class-card.md | 1,100 |
-| an overlay (checklist: playbooks P5), a toast, focus, a control that is not a `<button>` | accessibility.md | 850 |
+| an overlay (checklist: playbooks P5), a toast, focus, a control that is not a `<button>` | accessibility.md | 1,150 |
 | sw.js or the update banner | pwa-shell.md | 450 |
 | native-bridge.js, Swift, widgets, the Live Activity, calendar sync, notifications and their words (`_classReminderBody`), Support Psync — the tip jar, three product ids held in JS, Swift and Java (then playbooks P7 for the commands) | ios.md | 6,100 |
 | the Android app: how it differs (Back, channels, the status bar, backups off, what is absent), its home-screen widget (the plugin twins, the snapshot reader, RemoteViews), its class countdown (the one silent notification in the Live Activity's place: the planner, the notifier, the alarm, the off switch), how it is built and proved (then playbooks P14) | android.md — grep its "###" headings and read ONE section | 17,700 (the widget section alone: 4,250; the countdown's: 3,400) |

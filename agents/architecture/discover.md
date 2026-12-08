@@ -6,7 +6,9 @@ Read this when you change search, filtering, the filter panel, desktop Discover 
 **Live filters**: every filter change calls `triggerAutoSearch()`. When the loaded window already covers the
 selected dates it re-filters in memory at once (no debounce, no network); otherwise a search runs after a 600ms
 debounce. Overlapping searches are superseded via `_searchSeq` — stale loops stop fetching/rendering. Filtering and
-the cascading chip counts go through `PsycleFacets.run()` (facets.js).
+the cascading chip counts go through `PsycleFacets.run()` (facets.js). A count never promises a class the list will not
+show: `discoverFacets`' `dateFilter` applies render()'s own tests (the selected days, the Time row, "Available only",
+and the Strength / Reformer sub-pills, read from the `type` name `_buildFacetClasses` keeps on each lite entry).
 
 ### The Filters bar
 
@@ -53,6 +55,8 @@ Crisp Colour (css/crisp.css `crisp:9b-discover`): the bar carries NO chevron —
 ### Date track and pill rows
 
 The five date ranges share one segmented track (`.date-track`, a plain wrapper inside `.date-presets`, which still scrolls when the track cannot fit; Terminal and Handheld lay it out in two rows on a phone instead — see Theming → Mono themes on a phone).
+
+The calendar (`renderCalendar`, behind `#pickDateBtn`) dots a day only inside the loaded window (`_calDotSpan`: `window._windowKey` from today on, cut at `window._windowHeldEnd` while an adopted cache is provisional), and its legend names that span ("Days with classes, 23–29 Sept"); a one-day window, or nothing loaded, draws no dots and no legend, so a day never fetched never reads as empty.
 
 Every pill row in the panel is one side-scrolling line below 1024px EXCEPT the Time row: its four controls in 24-hour words are wider than a phone, and "Available only" sat half off the edge, so `#tab-discover #timePills` wraps at every width (css/discover-layout-fix.css — not css/crisp.css, whose 9b section may not use `!important`, and redesign.css's `nowrap !important` has to be beaten).
 

@@ -2894,6 +2894,7 @@ function _buildFacetClasses(events, relations) {
       instr: String(e.instructor_id),
       loc: String((studioMap[e.studio_id] || {}).location_id || ''),
       cat: getCategory((typeMap[e.event_type_id] || {}).name || '').key,
+      type: (typeMap[e.event_type_id] || {}).name || '', // the Strength / Reformer sub-pills narrow the counts too
       start_at: e.start_at,
       id: String(e.id), full: !!e.is_fully_booked, // the "Available only" pill narrows the counts too
     }));
@@ -3068,6 +3069,18 @@ function _classDays() {
   (window._facetClasses || []).forEach(c => { if (c.start_at) s.add(String(c.start_at).slice(0, 10)); });
   return s;
 }
+// The days the dots can speak for: the loaded window from `today` on (an
+// adopted cache can start yesterday), cut at the last day an adopted cache
+// really holds (search()'s 'overlap' hydrate claims days past it). null when
+// nothing is loaded, or for a one-day window: a dot on the day already showing
+// would only say that the other days are unknown.
+function _calDotSpan(today) {
+  const w = _parseWindowKey(window._windowKey);
+  if (!w) return null;
+  const start = (today && today > w.start) ? today : w.start;
+  const end = (window._windowPartial && window._windowHeldEnd && window._windowHeldEnd < w.end) ? window._windowHeldEnd : w.end;
+  return end > start ? { start, end } : null;
+}
 function renderCalendar() {
   const el = document.getElementById('datePicker');
   if (!el || !_calMonth) return;
@@ -3078,7 +3091,11 @@ function renderCalendar() {
   const today = localDateStr(new Date());
   const sel = document.getElementById('startDate').value;
   const classDays = _classDays();
+  // A dot claims only a day inside the loaded window, and the legend names that
+  // span: a day outside it says nothing either way.
+  const span = _calDotSpan(today);
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const MON_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
   const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   let cells = '';
   for (let i = 0; i < startW; i++) cells += '<span></span>';
@@ -3087,7 +3104,7 @@ function renderCalendar() {
     const past = ds < today;
     let cls = 'cal-cell';
     if (ds === sel) cls += ' sel'; else if (past) cls += ' past'; else if (ds === today) cls += ' today';
-    const dot = classDays.has(ds) ? '<span class="cal-dot"></span>' : '';
+    const dot = (span && ds >= span.start && ds <= span.end && classDays.has(ds)) ? '<span class="cal-dot"></span>' : '';
     // A gone day is disabled, not just unwired: it still took keyboard focus.
     const click = past ? ' disabled' : ` onclick="pickCalDate('${ds}')"`;
     // "17" alone says nothing to a screen reader: the full date, whether it is
@@ -3095,13 +3112,19 @@ function renderCalendar() {
     const name = new Date(y, m, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (dot ? ', has classes' : '');
     cells += `<button class="${cls}" aria-label="${escapeHTML(name)}" aria-pressed="${ds === sel}"${click}>${d}${dot}</button>`;
   }
+  let legend = '';
+  if (span) {
+    const dm = iso => ({ d: Number(iso.slice(8, 10)), m: MON_SHORT[Number(iso.slice(5, 7)) - 1] });
+    const a = dm(span.start), b = dm(span.end);
+    const range = a.m === b.m ? `${a.d}–${b.d} ${b.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`;
+    legend = `<div class="cal-legend"><span class="cal-dot"></span>Days with classes, ${range}</div>`;
+  }
   el.innerHTML =
     `<div class="cal-head"><button class="cal-nav" onclick="calStep(-1)" aria-label="Previous month">‹</button>` +
     `<span class="cal-title">${MON[m]} ${y}</span>` +
     `<button class="cal-nav" onclick="calStep(1)" aria-label="Next month">›</button></div>` +
     `<div class="cal-wd">${WD.map(w => `<span>${w}</span>`).join('')}</div>` +
-    `<div class="cal-grid">${cells}</div>` +
-    `<div class="cal-legend"><span class="cal-dot"></span>Days with classes</div>`;
+    `<div class="cal-grid">${cells}</div>` + legend;
 }
 
 // Fetch the full window (every studio) for a date range.
@@ -4568,10 +4591,12 @@ function showBikePicker(eventId, btn, layout, availableSlotIds, mySlotIds, studi
   if (_evt) {
     const _d = new Date(_evt.start_at);
     const _days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    const _months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const _months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'];
     const _timeStr = _clock24(_d.getHours(), _d.getMinutes());
     const _dateStr = `${_days[_d.getDay()]} ${_d.getDate()} ${_months[_d.getMonth()]}`;
-    const line1 = [_evt._typeName, _evt._instrName, `${_dateStr}, ${_timeStr}`].filter(Boolean).join(' \u00b7 ');
+    // One unbreakable segment ("Thu 24 Sept, 18:30"): the line wraps only at " · ".
+    const _whenStr = `${_dateStr}, ${_timeStr}`.replace(/ /g, '\u00a0');
+    const line1 = [_evt._typeName, _evt._instrName, _whenStr].filter(Boolean).join(' \u00b7 ');
     const line2 = [_evt._locName, _evt._studioName].filter(Boolean).join(' \u00b7 ');
     const sub = document.getElementById('modalSubtitle');
     sub.innerHTML = `<span class="modal-subtitle-line">${escapeHTML(line1)}</span><br><span class="modal-subtitle-line">${escapeHTML(line2)}</span>`;
@@ -4646,7 +4671,10 @@ function showBikePicker(eventId, btn, layout, availableSlotIds, mySlotIds, studi
   const SLOT = 40, PAD = 24;
   const rangeX = maxX - minX || 1, rangeY = maxY - minY || 1;
   const svgW = Math.min(580, Math.max(300, slots.length * 24));
-  const svgH = Math.round(svgW * (rangeY / rangeX)) + PAD * 2;
+  // Never shorter than the x scale needs ((svgW - PAD*2 - SLOT) per rangeX): a
+  // wide, shallow room (two rows of six benches) was squashed until its rows
+  // overlapped. Only ever adds height: a deep room draws exactly as before.
+  const svgH = Math.max(Math.round(svgW * (rangeY / rangeX)) + PAD * 2, Math.round((svgW - PAD * 2 - SLOT) * (rangeY / rangeX)) + PAD * 2 + SLOT);
   const sx = x => PAD + ((x - minX) / rangeX) * (svgW - PAD * 2 - SLOT);
   const sy = y => PAD + ((y - minY) / rangeY) * (Math.max(120, svgH) - PAD * 2 - SLOT);
 
@@ -5577,10 +5605,10 @@ function _waitlistClassLine(eventId) {
   const d = new Date(String(evt.start_at).replace(' ', 'T'));
   if (!isNaN(d.getTime())) {
     const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'];
     // "Fri 18" only places a class within the week. A waitlist place can be
     // held weeks ahead (and an ended one is read about weeks later): more than
-    // 6 days off either way, the month is said too — "Fri 18 Sep, 11:33".
+    // 6 days off either way, the month is said too — "Fri 18 Sept, 11:33".
     const far = Math.abs(d.getTime() - Date.now()) > 6 * 24 * 60 * 60 * 1000;
     when = `${days[d.getDay()]} ${d.getDate()}${far ? ' ' + months[d.getMonth()] : ''}, ${_clock24(d.getHours(), d.getMinutes())}`;
   }
@@ -6463,7 +6491,7 @@ function showBookingConfirmation(eventId, slotsArr, opts = {}) {
   if (evt?.start_at) {
     const d = new Date(evt.start_at);
     const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'];
     dateTimeStr = `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}, ${_clock24(d.getHours(), d.getMinutes())}`;
   }
 
@@ -8078,7 +8106,7 @@ function _paintDayGroup(host, day, m) {
     group = document.createElement('div');
     group.className = 'day-group';
     group.dataset.day = day;
-    group.innerHTML = `<div class="day-header"><span>${dayLabel}</span><span class="day-count"></span></div><div class="day-body"></div>`;
+    group.innerHTML = `<div class="day-header" role="heading" aria-level="2"><span>${dayLabel}</span><span class="day-count"></span></div><div class="day-body"></div>`;
     host.appendChild(group);
   }
   // Every pass: a day fills up studio by studio while a search streams in.
@@ -8609,6 +8637,18 @@ function discoverFacets() {
   // "Today" is showing, and a chip must not promise classes from other days.
   // (_classDays — the calendar dots — reads _facetClasses unfiltered on purpose.)
   const { startDate, endDateStr } = currentWindowDates();
+  // The Strength / Reformer sub-pills, by render()'s own rule: they narrow only
+  // while their class type is selected and not every sub-type is on, and a
+  // class whose type name matches no sub-type always shows.
+  const strengthNarrow = selectedCategories.has('STRENGTH') && selectedStrengthSubs.size < STRENGTH_SUBS.length;
+  const reformerNarrow = selectedCategories.has('PILATES') && selectedReformerSubs.size < REFORMER_SUBS.length;
+  const subHidden = (c) => {
+    const pair = (strengthNarrow && c.cat === 'STRENGTH') ? [STRENGTH_SUBS, selectedStrengthSubs]
+      : (reformerNarrow && c.cat === 'PILATES') ? [REFORMER_SUBS, selectedReformerSubs] : null;
+    if (!pair) return false;
+    const sub = pair[0].find(s => (c.type || '').includes(s.match));
+    return !!(sub && !pair[1].has(sub.key));
+  };
   return PsycleFacets.run(window._facetClasses || [], {
     instructor: [...selectedInstructors],
     location: [...selectedLocations],
@@ -8622,7 +8662,8 @@ function discoverFacets() {
     dateFilter: c => _dayInRange(c.start_at, startDate, endDateStr) &&
       // …and only what the Time row lets through, by render()'s own two tests:
       // a chip must not count classes the list will not show.
-      _inTimeBands(c.start_at, selectedTimeBands) && !(_availableOnly && c.full && !_myBookings[c.id]),
+      _inTimeBands(c.start_at, selectedTimeBands) && !(_availableOnly && c.full && !_myBookings[c.id]) &&
+      !subHidden(c),
   });
 }
 
@@ -8858,7 +8899,8 @@ function toggleFavourite(id, e) {
 }
 
 function applyFavouritesAsFilter() {
-  if (favouriteInstructors.size === 0) return;
+  // #favBtn is always shown: a silent tap read as a broken button.
+  if (favouriteInstructors.size === 0) { toast('No favourite instructors yet. Tap the star beside a name in the instructor list to add one.', 'info'); return; }
   selectedInstructors.clear();
   favouriteInstructors.forEach(id => selectedInstructors.add(id));
   renderInstrChips();
@@ -8914,16 +8956,40 @@ function renderInstrDropdown() {
         const n = counts ? (counts[String(i.id)] || 0) : null;
         const dim = (counts && n === 0 && !sel) ? ' dimmed' : '';
         const badge = n != null ? `<span class="instr-count">${n}</span>` : '';
-        return `<div class="instr-option${sel ? ' selected' : ''}${dim}" data-id="${i.id}" data-idx="${idx}"
+        // A combobox's listbox: each row an option with its selected state (the
+        // ✓ and the ★ are mouse-only marks inside it; Membership's stars are the
+        // accessible way to favourite), its id for aria-activedescendant.
+        return `<div class="instr-option${sel ? ' selected' : ''}${dim}" role="option" id="instrOpt-${i.id}" aria-selected="${sel}" data-id="${i.id}" data-idx="${idx}"
           onmousedown="event.preventDefault();toggleInstructor('${i.id}')">
-          <span class="check">${sel ? '✓' : ''}</span>
+          <span class="check" aria-hidden="true">${sel ? '✓' : ''}</span>
           <span style="flex:1">${escapeHTML(i.full_name)}</span>
           ${badge}
-          <span class="fav-star${fav ? ' fav-on' : ''}" title="${fav ? 'Remove favourite' : 'Add favourite'}"
+          <span class="fav-star${fav ? ' fav-on' : ''}" aria-hidden="true" title="${fav ? 'Remove favourite' : 'Add favourite'}"
             onmousedown="event.preventDefault();toggleFavourite('${i.id}',event)">★</span>
         </div>`;
       }).join('')
-    : '<div class="instr-option" style="color:var(--text-dim);cursor:default">No matches</div>';
+    : '<div class="instr-option" role="option" aria-disabled="true" style="color:var(--text-dim);cursor:default">No matches</div>';
+  // Fresh rows (a count refresh, an Enter): the row the arrow keys are on is
+  // marked again, on screen and for a screen reader.
+  _syncInstrActive([...dd.querySelectorAll('.instr-option[data-id]')]);
+}
+
+// #instrSearch is a combobox: aria-activedescendant names the row the arrow
+// keys are on (focus stays in the input), and nothing while none is.
+function _syncInstrActive(opts) {
+  const inp = document.getElementById('instrSearch');
+  const cur = instrFocusIdx >= 0 ? opts[instrFocusIdx] : null;
+  opts.forEach((o, i) => o.classList.toggle('focused', o === cur));
+  if (!inp) return;
+  if (cur) inp.setAttribute('aria-activedescendant', cur.id);
+  else inp.removeAttribute('aria-activedescendant');
+}
+// …and says whether its list is open.
+function _instrExpanded(open) {
+  const inp = document.getElementById('instrSearch');
+  if (!inp) return;
+  inp.setAttribute('aria-expanded', String(!!open));
+  if (!open) inp.removeAttribute('aria-activedescendant');
 }
 
 function toggleInstructor(id) {
@@ -8954,16 +9020,19 @@ function focusInstrSearch(e) {
 function filterInstrDropdown() {
   renderInstrDropdown();
   document.getElementById('instrDropdown').style.display = 'block';
+  _instrExpanded(true);
 }
 
 function showInstrDropdown() {
   renderInstrDropdown();
   document.getElementById('instrDropdown').style.display = 'block';
+  _instrExpanded(true);
 }
 
 function hideInstrDropdown() {
   setTimeout(() => {
     document.getElementById('instrDropdown').style.display = 'none';
+    _instrExpanded(false);
   }, 150);
 }
 
@@ -8982,13 +9051,14 @@ function instrKeydown(e) {
     return;
   } else if (e.key === 'Escape') {
     dd.style.display = 'none';
+    _instrExpanded(false);
     return;
   } else if (e.key === 'Backspace' && !e.target.value && selectedInstructors.size) {
     const instrArr = [...selectedInstructors]; const last = instrArr[instrArr.length - 1];
     removeInstructor(last);
     return;
   }
-  opts.forEach((o, i) => o.classList.toggle('focused', i === instrFocusIdx));
+  _syncInstrActive(opts);
   if (instrFocusIdx >= 0) opts[instrFocusIdx]?.scrollIntoView({ block: 'nearest' });
 }
 // ── Category pill filter ────────────────────────────────────────
@@ -11441,7 +11511,7 @@ window.openClassDetail = function (eventId) {
   } else {
     const left = _countsFresh(evt._countsAt, Date.now()) ? _spotsLeft(evt) : null;
     if (left >= 1) {
-      availHtml = '<span class="cds-avail' + (left <= 3 ? ' cds-avail-waitlist' : '') + '">' + left + (left === 1 ? ' spot left' : ' spots left') + '</span>';
+      availHtml = '<span class="cds-avail' + (left <= 3 ? ' cds-avail-waitlist' : '') + '">' + (left <= 3 ? 'Only ' + left + ' left' : left + ' spots left') + '</span>';
     }
   }
   // My Bookings can open the sheet for a class that has already run (past
@@ -11578,7 +11648,7 @@ window.openClassDetail = function (eventId) {
   // who and where (the separator rides with the place, so a wrap never leaves
   // a "·" hanging). Below, on the surface: one grouped list — free-cancel,
   // availability, clash — the bio, and ONE action with what it uses beside it.
-  const whereText = [locName, studioName].filter(Boolean).join(', ');
+  const whereText = [locName, studioName].filter(Boolean).join(' · ');
   const rowsHtml = policyHtml +
     (availHtml ? '<div class="cds-detail-row">' + rowIcon('spots') + availHtml + '</div>' : '') +
     clashHtml;

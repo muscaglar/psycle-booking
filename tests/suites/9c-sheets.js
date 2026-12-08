@@ -157,7 +157,7 @@ module.exports = function (t) {
     });
     t.vm.runInContext('var _bookingContext = null, _selectedSlots = [], _usualPreselected = null, MAX_SEATS = 2;\n' +
       grab('function pluralizeSlotLabel(') + '\n' + grab('function showBikePicker(') + '\n' + grab('function _syncPickerConfirmLabel('), ctx);
-    const layout = { slots: [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, x: n, y: 0 })), objects: [{ x: 3, y: 1 }] };
+    const layout = o.layout || { slots: [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, x: n, y: 0 })), objects: [{ x: 3, y: 1 }] };
     ctx.showBikePicker(77, null, layout, new Set(o.available || [1, 3, 4, 6]), new Set(o.mine || []), 'Studio 1', o.opts);
     return { els, ctx };
   }
@@ -179,6 +179,23 @@ module.exports = function (t) {
     eq([w.els.bikeModal.attrs['data-held'], w.els.bikeModal.attrs['data-usual'], (w.els.bikeSvg.innerHTML.match(/class="seat-mark seat-mark-mine"/g) || []).length, (w.els.bikeSvg.innerHTML.match(/seat-mark-usual/g) || []).length],
       ['1', '0', 2, 0], 'two seats held: two ticks, no usual ring, and the legend is told to show "Your booking"');
     eq([w.els.confirmBookBtn.textContent, w.els.confirmBookBtn.disabled], ['Book', true], 'nothing picked yet: "Book", disabled');
+
+    // The header: "Thu 24 Sept, 19:00" is one unbreakable segment (it wrapped as "Thu 24" / "Sep, 19:00" at 390px),
+    // spelled as every other short month in the app.
+    ok(w.els.modalSubtitle.innerHTML.indexOf('<span class="modal-subtitle-line">Ride 45 · Priya · Thu\u00a024\u00a0Sept,\u00a019:00</span>') === 0,
+      'the picker header: class · instructor · "Thu 24 Sept, 19:00" bound by no-break spaces, so the line can wrap only at a " · "');
+
+    // Geometry: two rows of six benches (x pitch 90, y pitch 110) were drawn 33 units apart for 40-unit seats.
+    const seatYs = (svg) => [...new Set((svg.match(/<rect x="[^"]*" y="([^"]*)" width="40"/g) || []).map((r) => Number(/y="([^"]*)"/.exec(r)[1])))].sort((a, b) => a - b);
+    const benches = { slots: Array.from({ length: 12 }, (_, i) => ({ id: i + 1, x: (i % 6) * 90, y: Math.floor(i / 6) * 110 })), objects: [] };
+    w = pickerWorld({ layout: benches, available: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
+    let ys = seatYs(w.els.bikeSvg.innerHTML);
+    eq([ys.length, w.els.bikeSvg.attrs.height], [2, '140'], 'a wide, shallow room grows taller (300 × 140) instead of squashing its rows');
+    ok(ys[1] - ys[0] >= 40, 'two rows of benches no longer overlap: ' + (ys[1] - ys[0]).toFixed(1) + ' units apart for 40-unit seats (it was 33, so a tap on a front seat\'s lower edge picked the seat behind)');
+    // A deep room (four rows of five, square pitch) draws exactly as before: the fix only ever adds height.
+    const deep = { slots: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, x: (i % 5) * 100, y: Math.floor(i / 5) * 100 })), objects: [] };
+    w = pickerWorld({ layout: deep, available: [] });
+    eq([w.els.bikeSvg.attrs.width, w.els.bikeSvg.attrs.height], ['480', '408'], '…and a deep room keeps its old size (480 × 408), so a real layout that drew well is untouched');
 
     w = pickerWorld({ typeName: 'Strength 45' });
     eq(w.els.bikeModal.attrs['data-ct'], 'strength', 'another class type, another colour');
@@ -246,12 +263,14 @@ module.exports = function (t) {
   {
     let html = sheetWorld();
     ok(/^<div class="class-detail-sheet" data-ct="ride" role="dialog" aria-modal="true" tabindex="-1" aria-label="Ride 45 with Priya">/.test(html), 'data-ct on the sheet; role, modality, focusable panel and its spoken name unchanged');
-    const order = ['class="cds-time t-time is-sheet">19:00</span>', 'class="cds-date">', 'class="ct-tile cds-tile" aria-hidden="true"><svg class="ct-pic" width="38"', '<h2 class="cds-type">Ride 45</h2>', 'class="cds-instr-name">Priya', 'class="cds-where">&middot; Shoreditch, Studio 1<', 'class="cds-body"'].map((s) => html.indexOf(s));
-    ok(order.every((i) => i !== -1) && order.every((i, n) => n === 0 || i > order[n - 1]), 'in the class-colour block: the TIME (display face, sheet size) → date · length → pictogram tile → class name → instructor → "· place" (the separator rides with the place); then the body (' + order.join(',') + ')');
+    const order = ['class="cds-time t-time is-sheet">19:00</span>', 'class="cds-date">', 'class="ct-tile cds-tile" aria-hidden="true"><svg class="ct-pic" width="38"', '<h2 class="cds-type">Ride 45</h2>', 'class="cds-instr-name">Priya', 'class="cds-where">&middot; Shoreditch · Studio 1<', 'class="cds-body"'].map((s) => html.indexOf(s));
+    ok(order.every((i) => i !== -1) && order.every((i, n) => n === 0 || i > order[n - 1]), 'in the class-colour block: the TIME (display face, sheet size) → date · length → pictogram tile → class name → instructor → "· place · studio" (the separator rides with the place, and place and studio are joined as the seat picker and the card join them); then the body (' + order.join(',') + ')');
     ok(/45 min/.test(html) && !/cds-duration-badge/.test(html), 'the length sits on the date line (no accent badge)');
     ok(!EMOJI.test(html), 'no emoji anywhere in the sheet');
     ok(/<div class="cds-detail-row"><span class="cds-icon" aria-hidden="true"><svg class="ui-icon"[^>]*>.*?<\/svg><\/span><span>Free cancel until <strong>Tue 07:00<\/strong><\/span><\/div>/.test(html), 'a bookable class says when cancelling stops being free — _cancelDeadline\'s own label');
     ok(/<span class="cds-avail">12 spots left<\/span>/.test(html), 'availability keeps its words and its hook');
+    ok(/<span class="cds-avail cds-avail-waitlist">Only 2 left<\/span>/.test(sheetWorld({ left: 2 })) && /<span class="cds-avail cds-avail-waitlist">Only 1 left<\/span>/.test(sheetWorld({ left: 1 })),
+      '1 to 3 spots: the card\'s own words ("Only 2 left", _spotsHtml), not a calm "2 spots left" under an urgent card');
     eq((html.match(/glow-mine/g) || []).length, 1, 'ONE thing glows: the action');
     ok(/<button class="cds-book-btn pill-btn pill-primary is-block is-lg glow-mine" onclick="[^"]*_classDetailBookAction\(77\);">Book<\/button>/.test(html), 'Book: the filled pill, full width, tall');
     ok(/<div class="cds-cta"><button class="cds-book-btn[^>]*>Book<\/button><div class="cds-note"><span class="cds-note-main">1 class<\/span><span class="cds-note-sub">4 left this month<\/span><\/div><\/div>/.test(html), 'beside it: what it uses and what is left (8 of 12 made, class inside the period)');
@@ -288,7 +307,7 @@ module.exports = function (t) {
 
     // Long names and hostile text.
     html = sheetWorld({ evt: { _typeName: 'RIDE: <b>The Very Long Signature Ride With Live DJ</b> 60', _instrName: 'A "B" <i>C</i>', _locName: 'Oxford <Circus>', _studioName: '' } });
-    ok(!/<b>|<i>C|<Circus>/.test(html) && /&lt;b&gt;The Very Long/.test(html) && /class="cds-where">&middot; Oxford &lt;Circus&gt;</.test(html), 'class, instructor and place are API text: escaped; no studio → no dangling comma');
+    ok(!/<b>|<i>C|<Circus>/.test(html) && /&lt;b&gt;The Very Long/.test(html) && /class="cds-where">&middot; Oxford &lt;Circus&gt;</.test(html), 'class, instructor and place are API text: escaped; no studio → no dangling separator');
     ok(/\.cds-type \{[^}]*overflow-wrap: anywhere;/.test(section) && !/\.cds-type \{[^}]*white-space: nowrap/.test(section), '…and a long class name wraps instead of being clipped');
     html = sheetWorld({ evt: { _instrName: '', _locName: '', _studioName: '' } });
     ok(!/cds-who/.test(html), 'nobody and nowhere known: no empty line');
@@ -354,6 +373,8 @@ module.exports = function (t) {
     eq([chip({ id: 5, capacity: 21, occupancy: 19 }, {}, false), chip({ id: 5 })], [null, null], 'a stale or unknown count says nothing');
     ok(/\$\{chip \? `<span class="\$\{chip\[1\]\}">\$\{escapeHtml\(chip\[0\]\)\}<\/span>` : ''\}/.test(prof) && !/class="badge/.test(prof), 'the row prints that class as is — no .badge tag is left in the profile');
     ok(/\.instructor-class-status \{[^}]*color: var\(--ct-ink-2, var\(--text-muted\)\);/.test(section) && !/\.instructor-class-item \.badge/.test(section), 'the quiet line is a guaranteed card ink (css/crisp.css); nothing restyles a .badge there');
+    ok(/const LIST_MAX = 20;/.test(prof) && /upcoming\.slice\(0, LIST_MAX\)/.test(prof) && /upcoming\.length > LIST_MAX\s*\? `Next \$\{LIST_MAX\} of \$\{upcoming\.length\} upcoming classes`/.test(prof),
+      'a busy instructor: the header says "Next 20 of 28 upcoming classes" over the 20 rows the list shows, from the one cap');
     ok(prof.indexOf('class="instructor-class-day"') < prof.indexOf('class="instructor-class-time"') && prof.indexOf('class="instructor-class-day"') !== -1, 'day OVER time: the order the usual-week rows and My Bookings use (it was time over day)');
     // Intensity "off": --ct-card is the surface, and so is the modal panel the rows sit on.
     ok(/html\[data-ct-intensity="off"\] \.instructor-class-item \{ background: var\(--sunken\); \}/.test(section), '"off": the rows step down to the sunken well instead of vanishing into the panel (tests/suites/9a-foundation.js holds their inks on it)');

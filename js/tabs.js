@@ -1117,7 +1117,7 @@
 
   var UW_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  // 'YYYY-MM-DD' → "Mon 21 Sep". The date is London's (app.js works it out
+  // 'YYYY-MM-DD' → "Mon 21 Sept". The date is London's (app.js works it out
   // from the digits), so it is formatted as UTC — never shifted by the device.
   function _uwDateLabel(dateStr) {
     var p = String(dateStr || '').split('-').map(Number);

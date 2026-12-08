@@ -328,7 +328,7 @@ module.exports = function (t) {
     ['timePills', 'locationChips', 'locationHint', 'categoryPills', 'strengthSubPills', 'reformerSubPills', 'favBtn', 'instrBox', 'instrChips', 'instrSearch', 'instrDropdown'].forEach((id) => {
       eq((bodyHtml.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, '#' + id + ' is still in the panel');
     });
-    eq((bodyHtml.match(/<label>[^<]+/g) || []).map((m) => m.slice('<label>'.length).trim()),
+    eq((bodyHtml.match(/<label(?: for="[^"]*")?>[^<]+/g) || []).map((m) => m.slice(m.indexOf('>') + 1).trim()),
       ['Time', 'Location', 'Class type', 'Instructor'], 'Time · Location · Class type · Instructor, as before (sentence case, like every other Crisp label)');
     const tag = (/<button[^>]*id="controlsToggle"[^>]*>/.exec(panel) || [''])[0];
     ok(/^<button type="button"/.test(tag) && /aria-expanded="false"/.test(tag) && /aria-controls="controlsBody"/.test(tag) && /onclick="toggleFilters\(\)"/.test(tag),
@@ -345,6 +345,64 @@ module.exports = function (t) {
   }
 
   // ── CSS ──────────────────────────────────────────────────────────────────
+  t.section('Instructor search: the label, the combobox, and ★ Favs with nothing starred');
+  {
+    const panel = between(html, 'id="controlsPanel"', 'id="upcomingPanel"', '#controlsPanel');
+    // A label with no `for` labels its first labelable descendant: the word
+    // "Instructor" pressed ★ Favs and swapped the chosen instructors out.
+    ok(/<label for="instrSearch">Instructor <button class="fav-btn" id="favBtn"/.test(panel), 'the Instructor label names the search box, so a tap on the word focuses it and never presses ★ Favs');
+    const input = (/<input id="instrSearch"[^>]*>/.exec(panel) || [''])[0];
+    ok(/aria-label="Add an instructor"/.test(input), '…and the box keeps its own spoken name (the label\'s text would take in the button\'s)');
+    ok(/role="combobox"/.test(input) && /aria-autocomplete="list"/.test(input) && /aria-controls="instrDropdown"/.test(input) && /aria-expanded="false"/.test(input),
+      'the search box is a combobox over #instrDropdown, closed in the markup');
+    ok(/<div id="instrDropdown" class="instr-dropdown" role="listbox" aria-label="Instructors" aria-multiselectable="true" style="display:none"><\/div>/.test(panel), '#instrDropdown is its listbox, several instructors at once (aria-multiselectable)');
+    const dd = grab(appSrc, 'function renderInstrDropdown() {');
+    ok(/class="instr-option\$\{sel \? ' selected' : ''\}\$\{dim\}" role="option" id="instrOpt-\$\{i\.id\}" aria-selected="\$\{sel\}"/.test(dd) &&
+      /<span class="check" aria-hidden="true">/.test(dd) && /class="fav-star\$\{fav \? ' fav-on' : ''\}" aria-hidden="true"/.test(dd) && /role="option" aria-disabled="true"[^>]*>No matches</.test(dd),
+    'each row is an option with its id and selected state (the ✓ and the mouse-only ★ hidden from it); "No matches" is a disabled option');
+    ok(/_syncInstrActive\(\[\.\.\.dd\.querySelectorAll\('\.instr-option\[data-id\]'\)\]\);\n\}$/.test(dd), '…and fresh rows mark the row the arrow keys are on again');
+    ok(/_instrExpanded\(true\);/.test(grab(appSrc, 'function filterInstrDropdown() {')) && /_instrExpanded\(true\);/.test(grab(appSrc, 'function showInstrDropdown() {')) &&
+      /_instrExpanded\(false\);/.test(grab(appSrc, 'function hideInstrDropdown() {')), 'opening and closing the list says so (aria-expanded)');
+    const keys = grab(appSrc, 'function instrKeydown(e) {');
+    ok(/dd\.style\.display = 'none';\n    _instrExpanded\(false\);\n    return;/.test(keys) && /_syncInstrActive\(opts\);/.test(keys), 'Escape closes it the same way; an arrow key moves the active row');
+
+    // The two helpers, run against small fakes.
+    const attrs = {};
+    const inp = { setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } };
+    const rows = ['instrOpt-1', 'instrOpt-2', 'instrOpt-3'].map((id) => {
+      const r = { id, cls: new Set() };
+      r.classList = { toggle: (c, on) => { if (on) r.cls.add(c); else r.cls.delete(c); } };
+      return r;
+    });
+    const ctx = t.vm.createContext({ document: { getElementById: (id) => (id === 'instrSearch' ? inp : null) } });
+    t.vm.runInContext('var instrFocusIdx = -1;\n' + grab(appSrc, 'function _syncInstrActive(opts) {') + '\n' + grab(appSrc, 'function _instrExpanded(open) {') +
+      '\nthis.sync = (i, o) => { instrFocusIdx = i; _syncInstrActive(o); }; this.expanded = _instrExpanded;', ctx);
+    ctx.expanded(true);
+    ctx.sync(1, rows);
+    eq([attrs['aria-expanded'], attrs['aria-activedescendant'], rows.map((r) => r.cls.has('focused'))], ['true', 'instrOpt-2', [false, true, false]],
+      'ArrowDown onto the second row: it is marked, and the input names it as the active descendant');
+    ctx.sync(-1, rows);
+    ok(!('aria-activedescendant' in attrs) && rows.every((r) => !r.cls.has('focused')), 'no active row: the attribute goes (never an id that names nothing)');
+    ctx.sync(1, rows);
+    ctx.expanded(false);
+    ok(attrs['aria-expanded'] === 'false' && !('aria-activedescendant' in attrs), 'closing the list: collapsed, and no active row is announced');
+
+    // ★ Favs with nothing starred used to return without a word.
+    const log = { toasts: [], calls: 0 };
+    const favCtx = t.vm.createContext({
+      favouriteInstructors: new Set(), selectedInstructors: new Set(['102']),
+      toast: (m, type) => log.toasts.push([m, type]), renderInstrChips: () => { log.calls++; }, renderInstrDropdown: () => { log.calls++; }, triggerAutoSearch: () => { log.calls++; },
+    });
+    t.vm.runInContext(grab(appSrc, 'function applyFavouritesAsFilter() {') + '\napplyFavouritesAsFilter();', favCtx);
+    eq([log.toasts, [...favCtx.selectedInstructors], log.calls],
+      [[['No favourite instructors yet. Tap the star beside a name in the instructor list to add one.', 'info']], ['102'], 0],
+      '★ Favs with no favourites: two plain sentences say how to star one, and the chosen instructors and the search are left alone');
+    favCtx.favouriteInstructors.add('101');
+    log.toasts.length = 0;
+    t.vm.runInContext('applyFavouritesAsFilter();', favCtx);
+    eq([log.toasts.length, [...favCtx.selectedInstructors], log.calls], [0, ['101'], 3], '…with one starred, it still swaps the selection for the favourites, silently, and searches');
+  }
+
   t.section('Filters bar: CSS — collapsed below 1024px only, chips truncate, the dropdown is not clipped');
   {
     const rule = (css, selector) => {
