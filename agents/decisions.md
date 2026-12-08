@@ -276,3 +276,17 @@ Never asked, so not decided — ask before building:
 - Card density / a compact-cards preference (standing preference: restraint; space on My Bookings matters).
 - Offering iOS calendar sync from a booking flow (today Settings → Calendar Sync is the only entry point), and whether an
   "asked" flag for such an offer would be per device or per account.
+
+Left by the December 2026 audit (agents/HANDOVER.md, 2026-12-08): copy and behaviour the audit found and would
+not change without the owner. Ask before changing one.
+- An upcoming billing period's end date: Membership prints the CURRENT period's end as the day before
+  `period_end`, but an upcoming period's end as Psycle sends it, so the two read a day apart. Nothing records
+  which convention the upcoming field uses; one real account would settle it.
+- iPhone calendar event titles still say "Benchs 3 & 4" (the app, the widgets and Siri now say "Benches") and list
+  three or more seats unsorted. Fixing it rewrites the event of every booked class once, on the next sync.
+- Siri says "on Monday at 07:00" on a Monday for NEXT Monday's class, and "about 1 hour" for 1 h 59 min.
+- The change-spot toast "Cannot change spot within 12 hours of class (incurs a fee)": its wording, against
+  section 2's rule that money copy is kept exact.
+- The favourite star changes its label AND carries `aria-pressed`, so VoiceOver says "Remove from favourites…
+  selected". One of the two would do.
+- "Free cancel until <weekday>" names a weekday even when the deadline is today.

@@ -105,6 +105,12 @@ declare global {
   // (selectedLocations is a top-level `const` in app.js — already global, not redeclared.)
   var selectedCategories: Set<any>;
   var selectedStrengthSubs: Set<any>;
+  var selectedReformerSubs: Set<any>;
+  // The timetable window cache's stamps (app.js, set as window._window*).
+  var _windowKey: any;
+  var _windowPartial: boolean;
+  var _windowHeldEnd: any;
+  var _windowFetchedAt: any;
   var favouriteInstructors: Set<any>;
   var _bookingContext: any;
   var _changeSpotContext: any;
@@ -277,6 +283,7 @@ declare global {
 
   // Calendar sync helpers (native-bridge.js / settings.js)
   function psycleListCalendars(...args: any[]): any;
+  function psycleCalendarPermission(...args: any[]): Promise<'granted' | 'denied' | 'ask'>;
   function psycleResyncCalendar(...args: any[]): any;
   function psycleCleanupDuplicates(...args: any[]): any;
 
