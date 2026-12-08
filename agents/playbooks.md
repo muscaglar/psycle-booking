@@ -239,7 +239,7 @@ Whole-app load check without any of this: open `http://127.0.0.1:8080/tests/smok
 1. **Display or server?** Does a pull-to-refresh of My Bookings (a fresh `/bookings`) still list the other seat? A display-only "both gone" can come from `cancelBikeSlot` alone (`agents/architecture/booking.md` → "The two per-seat senders differ").
 2. **Read the action log** in the bug report (`psycle_action_log`; written by js/reliability.js): `booking:cancelled eventId=…` is a WHOLE cancel — `confirmUnbook`, `upcomingCancel`, a swipe, or a queue replay; `seat:cancelled eventId=… slot=…` is per-seat — `cancelBikeSlot` or `upcomingSeatCancel`.
 3. **Check `psycle_offline_queue`** for a queued whole cancel: cancels never age out and replay while held.
-4. **Check the control map** in booking.md → "Which control cancels what". A two-seat My Bookings card's primary is "Cancel all N" and the swipe presses it; a just-booked Discover card is wired to `confirmUnbook` until the trailing refetch re-wires it; both whole-cancel dialogs are titled only "Cancel this booking?".
+4. **Check the control map** in booking.md → "Which control cancels what". A two-seat My Bookings card's primary is "Cancel all N" and the swipe presses it; a just-booked Discover card is wired to `confirmUnbook` (enabled) until the trailing refetch re-wires it; both whole-cancel dialogs ask "Cancel all N?" / [Cancel all N] for two or more seats and "Cancel this booking?" / [Cancel booking] otherwise, and a one-seat cancel's button names the seat ("Cancel Bike 5").
 5. Only then suspect `_seatCancelId` or API drift (`_recordShape('booking', …)` → `psycle_api_schema_log`; I3). Never test with a live write: reproduce on the fake (P2 step 6).
 
 ## P13. Add a Membership → Appearance (or Settings) control

@@ -1198,7 +1198,7 @@
 
     // Loading state if data not ready
     if (!instrs || instrs.length === 0) {
-      setHtml(newSection, '<div class="explore-loading">Loading instructors...</div>');
+      setHtml(newSection, '<div class="explore-loading">Loading instructors…</div>');
       newSection.style.display = signedOutBlank() ? 'none' : ''; // nothing under the signed-out Stats hero
       likeSection.style.display = 'none';
       mapSection.style.display = 'none';

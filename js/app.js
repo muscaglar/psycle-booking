@@ -133,8 +133,11 @@ function apiFetch(path, opts = {}) {
       // Only 401 means the session is dead. 403 is how the API says "not
       // allowed" for business rules (plan doesn't cover the class, inside
       // the late-cancel window, ...) with a perfectly valid token — treating
-      // it as expiry logged users out mid-booking.
-      if (res.status === 401 && getBearerToken()) {
+      // it as expiry logged users out mid-booking. And only the token THIS
+      // request carried can be declared dead: a 401 for an older one (the
+      // member signed in again while it was in flight) or for none says
+      // nothing about the token stored now (as _checkAuthOnce).
+      if (res.status === 401 && token && getBearerToken() === token) {
         showSessionExpired();
       }
       return res;
@@ -4525,6 +4528,9 @@ function _chooseSpotHint(slotWord, count, selected) {
 // ── pure:sheets:end ──
 
 function showBikePicker(eventId, btn, layout, availableSlotIds, mySlotIds, studioName, opts) {
+  // A picker the member opens replaces the Booked! slide-up (z 1100), which
+  // would otherwise cover the seat map.
+  try { if (typeof dismissBookingConfirmation === 'function') dismissBookingConfirmation(); } catch (e) {}
   _bookingContext = { eventId, btn };
   _selectedSlots = [];
   _usualPreselected = null;
@@ -5596,7 +5602,7 @@ async function confirmJoinWaitlist(eventId, btn, clashLine) {
     body: (line ? line + ' is full. ' : 'This class is full. ') +
       'Psycle fills freed-up spots from the waitlist automatically, first come, first served. Keep a credit free so you can be booked in. Close to class time they email an offer instead, which you can also accept here in My Bookings.',
     warn: (clashLine ? clashLine + '. ' : '') +
-      'One waitlist place per person. Once you’re given a spot the normal 12-hour cancellation policy applies; the waitlist closes 30 minutes before class.',
+      'One waitlist place per person. Once you\'re given a spot the normal 12-hour cancellation policy applies; the waitlist closes 30 minutes before class.',
     confirmText: 'Join waitlist',
     cancelText: 'Not now',
   });
@@ -5649,7 +5655,7 @@ async function joinWaitlist(eventId, btn, opts = {}) {
       return false;
     };
     if (res.ok && data && data.success === false) {
-      return fail('Failed — retry', message || "Psycle didn't add you to the waitlist");
+      return fail('Failed — retry', _serverReason(message) || "Psycle didn't add you to the waitlist");
     } else if (res.ok) {
       entry = _waitlistEntryFromResponse(data, eventId);
       if (data && data.waitlist) _recordShape('waitlist-join', data.waitlist);
@@ -5661,10 +5667,10 @@ async function joinWaitlist(eventId, btn, opts = {}) {
       // The server may still have taken it — ask before calling it a failure.
       const chk = await _fetchWaitlistEntryForEvent(eventId);
       if (chk.known && chk.entry) entry = chk.entry;
-      else if (chk.known) return fail('Failed — retry', message || "Couldn't join the waitlist");
+      else if (chk.known) return fail('Failed — retry', _serverReason(message) || "Couldn't join the waitlist");
       else return unsure();
     } else {
-      return fail('Failed — retry', message || "Couldn't join the waitlist");
+      return fail('Failed — retry', _serverReason(message) || "Couldn't join the waitlist");
     }
   } catch (e) {
     // Timeout / dropped connection: disambiguate with a lookup.
@@ -5786,7 +5792,7 @@ async function leaveWaitlist(eventId, btn, opts = {}) {
         btn.disabled = false;
         btn.textContent = origText;
         if (res.status !== 401) {
-          toast(serverMsg || (res.status === 403
+          toast(_serverReason(serverMsg) || (res.status === 403
             ? "Psycle wouldn't change this waitlist right now (it closes 30 minutes before class)"
             : 'Couldn\'t leave the waitlist. Try again in a moment.'), 'error');
         }
@@ -5871,7 +5877,7 @@ async function claimWaitlistSpot(eventId, btn) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       restore();
-      if (res.status !== 401) toast(data.message || data.error || 'Couldn\'t check the waitlist. Try again in a moment.', 'error');
+      if (res.status !== 401) toast(_serverReason(data.message || data.error) || 'Couldn\'t check the waitlist. Try again in a moment.', 'error');
       return false;
     }
     const entry = _normaliseWaitlistEntry(data.data || data.waitlist || data, eventId);
@@ -5928,7 +5934,7 @@ async function claimWaitlistSpot(eventId, btn) {
     const ok = await confirmModal({
       title: 'Claim this spot?',
       body: (line ? line + '. ' : '') +
-        (free ? `${_plural(free, 'spot')} free right now. It isn't held for you. ` : 'A spot is free right now. It isn’t held for you. ') +
+        (free ? `${_plural(free, 'spot')} free right now. It isn't held for you. ` : 'A spot is free right now. It isn\'t held for you. ') +
         'This books you into the class' +
         (credits > 0 ? ` and uses ${credits} credit${credits === 1 ? '' : 's'}` + (have > 0 ? ` (you have ${have})` : '') + '.' : '.'),
       warn: (clashLine ? clashLine + '. ' : '') + policyLine,
@@ -5937,18 +5943,13 @@ async function claimWaitlistSpot(eventId, btn) {
     });
     if (!ok) { restore(); return false; }
     _busyLabel(btn);
-    let post;
-    try {
-      post = await apiFetch(`/waitlist/${Number(entryId)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ confirmed: true }),
-      });
-    } catch (e) {
-      // Timeout / dropped connection AFTER the POST was sent: it may have
-      // booked a chargeable seat. Never report a plain failure — re-read
-      // (pre-marked as our own claim so the reload doesn't also announce it
-      // as a surprise allocation; undone if no seat shows up).
+    // A claim POST nobody heard the end of (a timeout, a dropped connection, or
+    // a 5xx answer) may still have booked a chargeable seat. Never report a
+    // plain failure and never re-send: re-read /bookings (pre-marked as our own
+    // claim so the reload doesn't also announce it as a surprise allocation;
+    // undone if no seat shows up). serverReason: a 5xx body's own words, when
+    // they are a reason and not a framework's stock text.
+    const settleUnheard = async (serverReason) => {
       const memBefore0 = _readWaitlistPlaces();
       _markPlaceClaimed(eventId);
       const applied = await fetchMyBookings();
@@ -5965,16 +5966,30 @@ async function claimWaitlistSpot(eventId, btn) {
       restore();
       toast(applied === false
         ? "Couldn't confirm with Psycle whether the spot was claimed. Pull to refresh My Bookings before trying again."
-        : "Couldn't confirm with Psycle whether the spot was claimed. It isn't showing as booked. Try again.", 'error');
+        : (serverReason || "Couldn't confirm with Psycle whether the spot was claimed. It isn't showing as booked. Try again."), 'error');
       return false;
+    };
+    let post;
+    try {
+      post = await apiFetch(`/waitlist/${Number(entryId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ confirmed: true }),
+      });
+    } catch (e) {
+      // Timeout / dropped connection AFTER the POST was sent: settled against /bookings.
+      return settleUnheard('');
     }
     const pdata = await post.json().catch(() => ({}));
     const pmsg = (pdata && (pdata.message || pdata.error)) || '';
+    // A 5xx proves nothing either way (Psycle may have booked the seat before
+    // it failed): settled against /bookings like a timeout, never re-sent.
+    if (post.status >= 500) return settleUnheard(_serverReason(pmsg));
     // A 2xx can still say no (vendor page: "someone else took this space").
     const declined = post.ok && (pdata.success === false || /someone else took|no longer available|already (been )?taken|class is full/i.test(pmsg));
     if (!post.ok || declined) {
       restore();
-      if (post.status !== 401) toast(pmsg || "Couldn't claim the spot", declined ? 'info' : 'error');
+      if (post.status !== 401) toast(_serverReason(pmsg) || "Couldn't claim the spot", declined ? 'info' : 'error');
       fetchMyBookings();
       return false;
     }
@@ -6019,9 +6034,13 @@ async function claimWaitlistSpot(eventId, btn) {
 // Shape: { [studioId]: { [instructorId]: { [slotNumber]: count } } }
 const BIKE_HISTORY_KEY = 'psycle_bike_history';
 
+// Stored data is untrusted (it is also mirrored to and restored from native
+// storage): anything but a plain object reads as no history.
 function _getBikeHistory() {
-  try { return JSON.parse(localStorage.getItem(BIKE_HISTORY_KEY) || '{}'); }
-  catch { return {}; }
+  try {
+    const h = JSON.parse(localStorage.getItem(BIKE_HISTORY_KEY) || '{}');
+    return h && typeof h === 'object' && !Array.isArray(h) ? h : {};
+  } catch { return {}; }
 }
 
 function _recordBikeHistory(eventId, slots) {
@@ -6034,11 +6053,15 @@ function _recordBikeHistory(eventId, slots) {
   const hist = _getBikeHistory();
   const sKey = String(studioId);
   const iKey = String(instructorId);
-  if (!hist[sKey]) hist[sKey] = {};
-  if (!hist[sKey][iKey]) hist[sKey][iKey] = {};
+  // A level holding a number or a string ({"11":5}) took the write silently and
+  // the next read threw — inside submitBooking's 2xx branch, which then read a
+  // confirmed booking as "no answer" (no Booked! sheet, no booking:complete).
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!isObj(hist[sKey])) hist[sKey] = {};
+  if (!isObj(hist[sKey][iKey])) hist[sKey][iKey] = {};
   slots.map(Number).filter(Boolean).forEach(slot => {
     const slotKey = String(slot);
-    hist[sKey][iKey][slotKey] = (hist[sKey][iKey][slotKey] || 0) + 1;
+    hist[sKey][iKey][slotKey] = (Number(hist[sKey][iKey][slotKey]) || 0) + 1;
   });
   try { localStorage.setItem(BIKE_HISTORY_KEY, JSON.stringify(hist)); }
   catch (e) { console.warn('[psycle] bike history save failed:', e); }
@@ -6391,6 +6414,10 @@ async function submitBooking(eventId, slots, btn, opts = {}) {
       // Remember the booked slot(s) per studio+instructor for next time.
       if (slotsArr.length) _recordBikeHistory(eventId, slotsArr);
       btn.onclick = () => confirmUnbook(bookingId || null, eventId, btn);
+      // Usable at once, as applyBookedState leaves it: left disabled, the ✓ sat
+      // greyed and dead until the trailing refetch (for good if that failed).
+      // Only now that its click cancels: never live while it would still book.
+      btn.disabled = false;
       showBookingConfirmation(eventId, slotsArr);
       refreshUpcomingPanel();
       PsycleEvents.emit('booking:complete', eventId, slotsArr, btn);
@@ -6550,6 +6577,9 @@ function scrollToUpcoming() {
 function confirmModal(opts) {
   opts = opts || {};
   return new Promise(resolve => {
+    // A dialog that opens replaces the Booked! slide-up (z 1100 over this
+    // overlay's 1000), which would otherwise cover its buttons.
+    try { if (typeof dismissBookingConfirmation === 'function') dismissBookingConfirmation(); } catch (e) {}
     // Single-instance: a dialog we replace must SETTLE (as cancelled), or the
     // flow awaiting it hangs forever (stuck buttons, busy flags never cleared).
     const stale = document.getElementById('psycleConfirmOverlay');
@@ -6627,6 +6657,9 @@ function confirmModal(opts) {
         // the confirm button 50ms in. That must never confirm a chargeable
         // action; preventDefault also stops the button's own click.
         if (e.repeat) { e.preventDefault(); return; }
+        // Enter on the safe choice (Keep it / Not now / Discard) says no, as its
+        // own click does: never read as a confirmation (hard rule 2).
+        if (document.activeElement === overlay.querySelector('.confirm-btn-cancel')) { e.preventDefault(); close(false); return; }
         // Only hijack Enter if focus is inside the dialog (not in a textarea etc.)
         if (overlay.contains(document.activeElement) && document.activeElement.tagName !== 'TEXTAREA') {
           e.preventDefault();
@@ -6681,9 +6714,18 @@ function _confirmTone(opts) {
 // takes focus: focus() on a button in there is a no-op, and the member was
 // dropped on <body>, at the top of the page. Its visible stand-in is that
 // menu's own More button. (At desktop widths the menu is laid out inline, the
-// item is on screen, and it takes focus back itself, as before.) Used by
-// confirmModal above and by _syncOverlayStack; kept in this slice for a11y.js.
+// item is on screen, and it takes focus back itself, as before.) A disabled
+// opener cannot take focus either: Book disables its own button the moment a
+// booking starts (submitBooking), before the picker's close is observed. Inside
+// a class card its stand-in is that card's title (.cc-name), where the
+// class-sheet path already returns focus. Used by confirmModal above and by
+// _syncOverlayStack; kept in this slice for a11y.js.
 function _visibleOpener(el) {
+  if (el && el.disabled === true && typeof el.closest === 'function') {
+    const card = el.closest('.class-card');
+    const title = card && typeof card.querySelector === 'function' ? card.querySelector('.cc-name[tabindex="0"]') : null;
+    if (title) return title;
+  }
   const menu = el && typeof el.closest === 'function' ? el.closest('.mb-more-menu') : null;
   if (!menu || menu.offsetParent !== null) return el;
   const btn = menu.parentElement ? menu.parentElement.querySelector('.mb-more-btn') : null;
@@ -6954,6 +6996,16 @@ function _friendlyError(e, fallback) {
   return fallback;
 }
 
+// A server's own refusal text, or '' when it is a framework's stock 5xx body
+// (Psycle's 500 answers {"message":"Server Error"}): that is no reason, and the
+// member gets the caller's own wording instead. Same stock filter as
+// _settleUnverifiedBooking and describeCancelError, which keep their inline
+// copies because the suites slice them on their own.
+function _serverReason(msg) {
+  const s = typeof msg === 'string' ? msg.trim() : '';
+  return s && !/^(server error|internal server error|service unavailable|bad gateway|gateway time-?out|error)\.?$/i.test(s) ? s : '';
+}
+
 // ── pure:bookings-card:start ── (DOM-free; tests/suites/bookings-card.js evaluates this block)
 // Psycle charges for cancelling inside 12 hours of class, and the API carries
 // no deadline field — so the rule lives in this ONE helper and the booking
@@ -7065,8 +7117,11 @@ function _startsInPhrase(left) {
  * Ask the user to confirm cancelling a booking. When the class is inside
  * Psycle's 12-hour late-cancel window the modal surfaces a warning about
  * likely charges. Returns Promise<boolean>.
+ * `what` (optional) names what goes on the confirm button outside the window,
+ * e.g. "Bike 5" or "all 2" → "Cancel Bike 5" / "Cancel all 2"; without it the
+ * button reads "Cancel booking". The late-window words never change.
  */
-function confirmCancelWithPolicy(eventId, base) {
+function confirmCancelWithPolicy(eventId, base, what) {
   // (Waitlist places never reach this gate: confirmUnbook/upcomingCancel hand
   // them to leaveWaitlist, which owns its own dialog.)
   const evt = _eventCache[String(eventId)];
@@ -7089,7 +7144,7 @@ function confirmCancelWithPolicy(eventId, base) {
   }
   return confirmModal({
     title: base,
-    confirmText: 'Cancel booking',
+    confirmText: what ? `Cancel ${what}` : 'Cancel booking',
     cancelText: 'Keep it',
     danger: true,
   });
@@ -7109,7 +7164,8 @@ async function _readyForWholeCancel(eventId) {
 
 async function cancelBikeSlot(slotId, eventId) {
   const _sl3 = slotLabelForEvent(eventId);
-  if (!(await confirmCancelWithPolicy(eventId, `Cancel your ${_sl3} ${slotId} booking?`))) return;
+  // Titled as the My Bookings seat × asks the same thing; the button names the seat.
+  if (!(await confirmCancelWithPolicy(eventId, `Cancel ${_sl3} ${slotId}?`, `${_sl3} ${slotId}`))) return;
   // update hint immediately
   document.getElementById('modalHint').textContent = 'Cancelling…';
   let sentOnline = false; // was the phone online when the DELETE went out? (see describeCancelError)
@@ -7134,7 +7190,11 @@ async function cancelBikeSlot(slotId, eventId) {
     }
     sentOnline = navigator.onLine !== false;
     const res = await apiFetch(`/bookings/${resolvedId}`, { method: 'DELETE' });
-    if (res.ok || res.status === 204 || res.status === 200) {
+    // 404 = that seat's own record is already gone (resolvedId was proved to be
+    // this seat's by _seatCancelId; a re-sent DELETE whose first attempt landed
+    // unheard comes back 404, as does a cancel made on Psycle's website): as
+    // upcomingSeatCancel.
+    if (res.ok || res.status === 204 || res.status === 200 || res.status === 404) {
       // Remove this slot from local state
       if (booking) {
         booking.slots = booking.slots.filter(s => s !== Number(slotId));
@@ -7158,6 +7218,9 @@ async function cancelBikeSlot(slotId, eventId) {
         : `Booking cancelled. Select a ${_sl3.toLowerCase()} to rebook.`;
       toast(`${_sl3} ${slotId} cancelled`, 'info');
       PsycleEvents.emit('seat:cancelled', eventId, slotId);
+      // Let /bookings have the last word (as upcomingSeatCancel): the local edit
+      // above works on the entry captured before the DELETE await.
+      _scheduleBookingsRefetch();
     } else {
       const data = await res.json().catch(() => ({}));
       document.getElementById('modalHint').textContent = 'Couldn\'t cancel. Try again.';
@@ -7183,17 +7246,29 @@ async function confirmUnbook(bookingId, eventId, btn) {
   // must never reach the DELETE /bookings paths below (a 404 there reads as
   // "cancelled" while the place survives server-side).
   if (_myBookings[String(eventId)]?.waitlisted) return leaveWaitlist(eventId, btn);
-  if (!(await confirmCancelWithPolicy(eventId, 'Cancel this booking?'))) return;
+  // Seats counted as the My Bookings card counts them (upcomingCancel): a
+  // booking of two or more asks "Cancel all N?", so it is plain that every one goes.
+  const shown = _myBookings[String(eventId)];
+  const heldN = shown ? ((shown.slots || []).length || (shown.bookingIds || []).length) : 0;
+  if (!(await confirmCancelWithPolicy(eventId, heldN > 1 ? `Cancel all ${heldN}?` : 'Cancel this booking?', heldN > 1 ? `all ${heldN}` : ''))) return;
   const idleLabel = btn.textContent;
   btn.disabled = true;
   _busyLabel(btn);
   const ready = await _readyForWholeCancel(eventId);
   const booking = _myBookings[String(eventId)];
-  if (!ready || booking?.waitlisted) {
+  if (!ready || !booking || booking.waitlisted) {
     // Nothing is sent. (A seat that turned into just a waitlist place while
     // the dialog was up is left through /waitlists, never DELETE /bookings.)
     btn.disabled = false;
     if (booking) applyBookedState(btn, eventId, booking); else btn.textContent = idleLabel;
+    if (ready && !booking) {
+      // As upcomingCancel: the booking went while the dialog was up (cancelled
+      // elsewhere), or the re-read shows none. Never a DELETE for it, least of
+      // all an event-wide one: the card follows state instead.
+      _afterCardCancel(btn, eventId);
+      refreshUpcomingPanel();
+      toast("That booking isn't showing with Psycle any more. Nothing was cancelled.", 'info');
+    }
     return;
   }
 
@@ -7232,7 +7307,7 @@ async function confirmUnbook(bookingId, eventId, btn) {
       const failed = results.find(r => !isOk(r));
       const data = await failed.json().catch(() => ({}));
       btn.disabled = false;
-      btn.textContent = 'Booked ✓';
+      btn.textContent = idleLabel; // as before the cancel ("Bikes 5 & 7 ✓"), as upcomingCancel puts its own back
       PsycleEvents.emit('booking:cancel_failed', eventId, data);
       toast(describeCancelError(failed, data), 'error');
       // Partial success possible (one seat deleted, another not) — reconcile
@@ -7256,7 +7331,7 @@ async function confirmUnbook(bookingId, eventId, btn) {
       return;
     }
     btn.disabled = false;
-    btn.textContent = 'Booked ✓';
+    btn.textContent = idleLabel;
     toast(describeCancelError(null, null, e), 'error');
     // A retried DELETE may have landed unheard: /bookings says what is held.
     if (navigator.onLine) _scheduleBookingsRefetch(1500);
@@ -10683,7 +10758,7 @@ async function executeSpotSwap() {
       }
       if (!cancelRes.ok && cancelRes.status !== 204 && cancelRes.status !== 404) {
         const cErr = await cancelRes.json().catch(() => ({}));
-        failRetryable('Swap failed: ' + (cErr.message || 'could not release your current ' + low));
+        failRetryable('Swap failed: ' + (_serverReason(cErr.message) || 'could not release your current ' + low));
         return;
       }
       // 404 = that record is already gone. Either an earlier attempt's DELETE
@@ -10747,7 +10822,7 @@ async function executeSpotSwap() {
     const bErr = bookRes ? await bookRes.json().catch(() => ({})) : {};
     // A thrown POST is a dropped connection or a timeout: said as that, never
     // as the raw "Load failed" / "Request timed out" inside "Swap failed: …".
-    const reason = bookErr ? 'no answer from Psycle' : (bErr.message || 'could not book ' + low + ' ' + newSlot);
+    const reason = bookErr ? 'no answer from Psycle' : (_serverReason(bErr.message) || 'could not book ' + low + ' ' + newSlot);
 
     // No answer, or a 5xx: the new seat MAY have booked server-side (as in
     // submitBooking). Winning the old seat back on top of that leaves BOTH held
@@ -11041,7 +11116,10 @@ async function upcomingCancel(eventId, btn) {
   // Waitlist places are left via /waitlists — never DELETE /bookings (a 404
   // there would read as "cancelled" while the place survives server-side).
   if (shown.waitlisted) return leaveWaitlist(eventId, btn);
-  if (!(await confirmCancelWithPolicy(eventId, 'Cancel this booking?'))) return;
+  // Seats counted as the card's own button counts them, so "Cancel all 2" asks
+  // "Cancel all 2?" — the dialog says that every seat goes.
+  const heldN = (shown.slots || []).length || (shown.bookingIds || []).length;
+  if (!(await confirmCancelWithPolicy(eventId, heldN > 1 ? `Cancel all ${heldN}?` : 'Cancel this booking?', heldN > 1 ? `all ${heldN}` : ''))) return;
   // A failed cancel puts the button back as it was ("Cancel booking" /
   // "Cancel all 2"), not a generic "Cancel".
   const origLabel = btn.textContent;
@@ -11128,7 +11206,8 @@ async function upcomingCancel(eventId, btn) {
 async function upcomingSeatCancel(eventId, slotId, btn) {
   if (!_myBookings[String(eventId)]) return;
   const _sl4 = slotLabelForEvent(eventId);
-  if (!(await confirmCancelWithPolicy(eventId, `Cancel ${_sl4} ${slotId}?`))) return;
+  // The button names the seat: "Cancel booking" read as if both seats went.
+  if (!(await confirmCancelWithPolicy(eventId, `Cancel ${_sl4} ${slotId}?`, `${_sl4} ${slotId}`))) return;
   btn.disabled = true;
   const chip = btn.closest('.up-seat-chip');
   if (chip) chip.style.opacity = '0.5';
@@ -11314,6 +11393,9 @@ async function _classDetailClaimAction(eventId) {
 window.openClassDetail = function (eventId) {
   const evt = _eventCache[String(eventId)];
   if (!evt) return;
+  // A class sheet the member opens replaces the Booked! slide-up (z 1100),
+  // which would otherwise cover it.
+  try { if (typeof dismissBookingConfirmation === 'function') dismissBookingConfirmation(); } catch (e) {}
 
   // Remove any existing detail sheet
   document.getElementById('classDetailOverlay')?.remove();
@@ -11415,7 +11497,7 @@ window.openClassDetail = function (eventId) {
     }
     if (!isPast) {
       availHtml = '<span class="cds-avail cds-avail-waitlist">' +
-        (offerOpen ? (place.offer && place.offer.available ? 'A spot is free right now' : 'A spot has opened up') : 'You’re on the waitlist') + '</span>';
+        (offerOpen ? (place.offer && place.offer.available ? 'A spot is free right now' : 'A spot has opened up') : 'You\'re on the waitlist') + '</span>';
     }
   } else if (myBooking) {
     const seats = (myBooking.slots || []).length ? formatSlots(slotLabelForEvent(eventId), myBooking.slots) : '';

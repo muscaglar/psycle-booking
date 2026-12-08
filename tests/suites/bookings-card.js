@@ -239,7 +239,7 @@ module.exports = async function (t) {
       ['Tomorrow 07:00', null, null], 'chip: tomorrow, later and past classes unchanged');
 
     // The REAL confirmCancelWithPolicy, with the clock pinned (it asks _cancelDeadline for "now").
-    const warnAt = (startAt, nowAt) => {
+    const askAt = (startAt, nowAt, title, what) => {
       const NOW = new Date(nowAt).getTime();
       class PinnedDate extends Date {
         constructor(...a) { if (a.length) super(...a); else super(NOW); }
@@ -252,9 +252,18 @@ module.exports = async function (t) {
         confirmModal: (opts) => { asked = opts; return Promise.resolve(false); },
       });
       t.vm.runInContext(confirmSrc, ctx);
-      ctx.confirmCancelWithPolicy(77, 'Cancel this booking?');
-      return asked && (asked.warn || null);
+      if (what === undefined) ctx.confirmCancelWithPolicy(77, title || 'Cancel this booking?');
+      else ctx.confirmCancelWithPolicy(77, title, what);
+      return asked;
     };
+    const warnAt = (startAt, nowAt) => { const asked = askAt(startAt, nowAt); return asked && (asked.warn || null); };
+    // Outside the 12-hour window the confirm button names what goes (a one-seat
+    // cancel read "Cancel booking", as if both seats went); the late-window words never change.
+    const words = (a) => [a.title, a.confirmText, a.cancelText];
+    t.eq(words(askAt('2026-09-18T06:00:00', '2026-09-17T17:00:00', 'Cancel Bike 5?', 'Bike 5')), ['Cancel Bike 5?', 'Cancel Bike 5', 'Keep it'], 'one seat, outside the window: [Keep it] [Cancel Bike 5]');
+    t.eq(words(askAt('2026-09-18T06:00:00', '2026-09-17T17:00:00', 'Cancel all 2?', 'all 2')), ['Cancel all 2?', 'Cancel all 2', 'Keep it'], 'every seat of two: "Cancel all 2?" / [Cancel all 2], as the card\'s own button');
+    t.eq(words(askAt('2026-09-18T06:00:00', '2026-09-17T17:00:00')), ['Cancel this booking?', 'Cancel booking', 'Keep it'], 'no third argument: "Cancel booking", as before');
+    t.eq(words(askAt('2026-09-18T06:00:00', '2026-09-18T01:00:00', 'Cancel Bike 5?', 'Bike 5')), ['Cancel Bike 5?', 'Cancel anyway', 'Keep booking'], 'inside the window: "Cancel anyway" / "Keep booking", word for word');
     const CHARGED = ' Cancellations inside 12 hours are usually charged by Psycle.';
     // A zero minute part is dropped, as the chip does ("In 10h"): the two are read side by side.
     t.eq(warnAt('2026-09-18T06:00:00', '2026-09-17T20:00:20'), 'This class starts in 10h.' + CHARGED, 'dialog, 9h59m40s to go: "starts in 10h" (was "9h 60m", then "10h 0m")');

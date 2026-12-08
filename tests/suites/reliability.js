@@ -245,7 +245,7 @@ module.exports = async function (t) {
     await w.sb.processOfflineQueue('online');
     eq(w.seq(), ['GET /events/77', 'POST /bookings', 'GET /bookings?limit=200'], 'back online, the POST\'s answer is lost: ONE POST, then /bookings is read');
     eq(w.log.calls[1].body, { event_id: 77, slots: 1 }, '…and that POST carried a count (slots: 1), not a seat list');
-    eq([w.queue(), w.said(/^1 queued booking confirmed!$/), w.log.refetches, w.unexpected], [[], true, 1, []], '/bookings shows the class → confirmed, off the queue, My Bookings refreshed');
+    eq([w.queue(), w.said(/^1 queued booking confirmed$/), w.log.refetches, w.unexpected], [[], true, 1, []], '/bookings shows the class → confirmed, off the queue, My Bookings refreshed');
 
     w = replayWorld([spaceItem], { post: () => ({ status: 503 }), list: () => ({ status: 200, body: { data: [{ id: 'Z', event_id: 5 }] } }) });
     await w.sb.processOfflineQueue('online');
@@ -258,7 +258,7 @@ module.exports = async function (t) {
     w = replayWorld([spaceItem], { post: () => netError(), list: () => netError() });
     await w.sb.processOfflineQueue('online');
     eq([w.count('POST'), w.count('GET', '/bookings?limit=200')], [1, 4], 'answer lost AND /bookings unreachable (the read itself is retried): still one POST');
-    eq([w.queue(), w.said(/confirmed!/), w.said(/Couldn't confirm whether a queued booking went through/)], [[], false, true],
+    eq([w.queue(), w.said(/queued bookings? confirmed/), w.said(/Couldn't confirm whether a queued booking went through/)], [[], false, true],
       '…can\'t tell → dropped with "check My Bookings" rather than risk a second space');
     w = replayWorld([spaceItem], { post: () => netError(), list: () => ({ status: 500 }) });
     await w.sb.processOfflineQueue('online');
@@ -275,15 +275,42 @@ module.exports = async function (t) {
     w = replayWorld([seatItem], { post: () => ({ status: 409, body: { message: 'Slot taken' } }) });
     w.reread = { 77: { bookingId: 'A', bookingIds: ['A'], slots: [7], slotBookings: { 7: 'A' }, waitlisted: false } };
     await w.sb.processOfflineQueue('online');
-    eq([w.count('POST'), w.queue(), w.said(/^1 queued booking confirmed!$/)], [1, [], true], '409 and /bookings shows bike 7: one POST, confirmed, off the queue');
+    eq([w.count('POST'), w.queue(), w.said(/^1 queued booking confirmed$/)], [1, [], true], '409 and /bookings shows bike 7: one POST, confirmed, off the queue');
     w = replayWorld([seatItem], { post: () => ({ status: 409, body: {} }) });
     w.reread = {};
     await w.sb.processOfflineQueue('online');
-    eq([w.count('POST'), w.queue(), w.said(/confirmed!/), w.said(/taken while you were offline/)], [1, [], false, true], '409 and no seat in /bookings: one POST, "taken", never "confirmed"');
+    eq([w.count('POST'), w.queue(), w.said(/queued bookings? confirmed/), w.said(/taken while you were offline/)], [1, [], false, true], '409 and no seat in /bookings: one POST, "taken", never "confirmed"');
 
     w = replayWorld([seatItem], { post: () => ({ status: 201, body: { data: { id: 'B9' } } }) });
     await w.sb.processOfflineQueue('online');
     eq([w.count('POST'), w.queue(), w.sb._myBookings['77'].bookingId, w.sb._myBookings['77'].slots], [1, [], 'B9', [7]], 'a plain 2xx: booked once, recorded with the id the server returned');
+  }
+
+  t.section('Offline queue: an extra seat or space for a class already held — merged on a 2xx, never "confirmed" from the old record');
+  {
+    // "Book another space?" confirmed just as the signal dropped: queued with heldAtQueue, and sent on reconnect.
+    const heldSpace = () => ({ 77: { bookingId: 'A', bookingIds: ['A'], slots: [], slotBookings: {}, waitlisted: false } });
+    const onlyA = () => ({ status: 200, body: { data: [{ id: 'A', event_id: 77 }] } });
+    for (const [how, post] of [['lost', () => netError()], ['answered 503', () => ({ status: 503 })]]) {
+      const w = replayWorld([], { post, list: onlyA });
+      w.sb._myBookings = heldSpace();
+      queueOffline(w, spaceItem);
+      eq(w.queue().map((i) => i.heldAtQueue), [true], 'queued while a space was already held');
+      await w.sb.processOfflineQueue('online');
+      eq([w.count('POST'), w.queue(), w.said(/queued bookings? confirmed/), w.said(/Couldn't confirm whether a queued booking went through/)], [1, [], false, true],
+        'the extra space\'s answer ' + how + ', /bookings lists only the space held before: ONE POST, never "confirmed" (the old record proves nothing), "check My Bookings"');
+    }
+    // A plain 2xx for an extra seat joins what was held (as submitBooking), keeping the attached place.
+    const w = replayWorld([], { post: () => ({ status: 201, body: { data: { id: 'B9' } } }) });
+    w.sb._mergeBookedSeats = pureBooking._mergeBookedSeats;
+    let writes = 0;
+    w.sb._noteLocalBookingWrite = () => { writes++; };
+    w.sb._myBookings = { 77: { bookingId: 'A', bookingIds: ['A'], slots: [3], slotBookings: { 3: 'A' }, waitlisted: false, waitlist: { id: 900 } } };
+    queueOffline(w, seatItem);
+    await w.sb.processOfflineQueue('online');
+    const e = w.sb._myBookings['77'];
+    eq([w.count('POST'), e.slots, e.bookingIds, e.slotBookings, e.waitlist, writes], [1, [3, 7], ['A', 'B9'], { 3: 'A', 7: 'B9' }, { id: 900 }, 1],
+      'a 2xx for bike 7 on top of bike 3: both seats and both records kept (it replaced the entry, forgetting bike 3 until the re-read), the waitlist place kept, the local write noted');
   }
 
   t.section('Offline queue: replayed once per reconnect, and never for a class that has begun');

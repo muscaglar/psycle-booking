@@ -45,7 +45,7 @@ One capture-phase click listener closes the menu BEFORE the chosen item's handle
 
 ### Focus back from Add spot
 
-**Focus back from "Add spot"**: by the time the picker (or the last-seat / no-layout confirm) closes, the menu that holds "Add spot" has closed too (`display: none`), so `focus()` on the opener is a no-op; `_visibleOpener(el)` (`pure:sheets`, beside `confirmModal`) answers the menu's own More button instead, and both `_syncOverlayStack` and `confirmModal` restore through it.
+**Focus back from "Add spot"**: by the time the picker (or the last-seat / no-layout confirm) closes, the menu that holds "Add spot" has closed too (`display: none`), so `focus()` on the opener is a no-op; `_visibleOpener(el)` (`pure:sheets`, beside `confirmModal`) answers the menu's own More button instead, and both `_syncOverlayStack` and `confirmModal` restore through it. (It also stands in for a disabled opener inside a class card, Book mid-booking: that card's `.cc-name`.)
 
 ### Next-class pill: updatePill, hidden and emptied
 

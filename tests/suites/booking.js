@@ -175,6 +175,7 @@ module.exports = async function (t) {
     eq(w.ctx._myBookings[77].slots, [5, 7], 'local state holds both seats');
     eq(w.ctx._myBookings[77].slotBookings, { 5: 'A', 7: 'B' }, 'each seat maps to its own record');
     eq(b.textContent, 'Bikes 5 & 7 ✓', 'the card label shows both bikes');
+    eq([b.className, b.disabled], ['book-btn booked', false], 'a clean 2xx leaves the card button usable at once: not disabled (greyed, dead) until the refetch lands');
     eq(w.log.confirmations, [[7]], 'the confirmation overlay still announces just the new seat');
     ok(w.log.timers.some(x => x.ms === 400), 'a trailing /bookings refetch is scheduled');
     eq(w.log.reads, 0, '…and nothing is refetched synchronously');
@@ -243,6 +244,25 @@ module.exports = async function (t) {
     const w3 = world({}, [{ status: 403, body: {} }], []);
     await w3.submit([7], stale);
     eq(stale.className, 'book-btn', '…but never .booked with no seat behind it');
+  }
+
+  t.section('Booking: a wrong-shaped stored bike history never turns a confirmed booking into "no answer"');
+  {
+    // The REAL _getBikeHistory / _recordBikeHistory over a hostile psycle_bike_history: a level holding a
+    // number or a string took the write silently, the next read threw inside submitBooking's 2xx branch,
+    // and the confirmed seat went down the "gave no answer" path (no Booked! sheet, no booking:complete).
+    const histFns = "var BIKE_HISTORY_KEY = 'psycle_bike_history';\n" + grab(appSrc, 'function _getBikeHistory(', '}') + '\n' + grab(appSrc, 'function _recordBikeHistory(', '}');
+    for (const stored of ['{"4":5}', '{"4":{"11":"x"}}', '{"4":{"11":{"7":"x"}}}', '"x"', 'null', '[1]', '{"4":[3]}']) {
+      const w = world({}, [{ status: 201, body: { data: { id: 'B' } } }], []);
+      w.ctx.localStorage = t.makeFakeLocalStorage();
+      w.ctx.localStorage.setItem('psycle_bike_history', stored);
+      w.ctx._eventCache = { 77: { studio_id: 4, instructor_id: 11 } };
+      t.vm.runInContext(histFns, w.ctx);
+      const b = w.btn();
+      await w.submit([7], b);
+      eq([b.textContent, w.log.confirmations, w.log.complete, w.log.reads], ['Bike 7 ✓', [[7]], [[7]], 0], 'stored ' + stored + ': booked, the Booked! sheet and booking:complete, no "unverified" re-read');
+      eq(JSON.parse(w.ctx.localStorage.getItem('psycle_bike_history'))['4'], { 11: { 7: 1 } }, 'stored ' + stored + ': the history is rebuilt in its own shape');
+    }
   }
 
   t.section('Booking: a POST that never answered is verified, never guessed (#25)');
@@ -603,13 +623,31 @@ module.exports = async function (t) {
     b = { textContent: 'Bikes 5 & 7 ✓', disabled: false };
     await w.ctx.confirmUnbook('A', 77, b);
     eq([ids(w), b.textContent, b.disabled], [[], 'restored', false], 'confirmUnbook: re-read failed → nothing sent, button restored from state');
+    // confirmUnbook drifted from upcomingCancel: with the entry gone it still sent a DELETE (event-wide with no id) and said "Booking cancelled".
+    const gone = "That booking isn't showing with Psycle any more. Nothing was cancelled.";
+    w = cancelWorld(seats57, [], { duringDialog: ctx => { ctx._myBookings = {}; } });
+    let resynced = 0;
+    w.ctx._afterCardCancel = () => { resynced++; };
+    b = { textContent: 'Bikes 5 & 7 ✓', disabled: false };
+    await w.ctx.confirmUnbook('A', 77, b);
+    eq([ids(w), w.log.toasts, b.disabled, resynced, w.log.events], [[], [{ msg: gone, type: 'info' }], false, 1, []],
+      'confirmUnbook: the booking went while the dialog was up → nothing is sent, said so, the card follows state, nothing announced as cancelled');
+    // A no-layout space whose 2xx carried no id (card wired confirmUnbook(null, …)): the re-read shows no booking.
+    w = cancelWorld({ 77: { bookingId: null, bookingIds: [], slots: [], slotBookings: {}, waitlisted: false } }, [{}]);
+    await w.ctx.confirmUnbook(null, 77, { textContent: 'Booked ✓', disabled: false });
+    eq([ids(w), w.log.reads, w.log.toasts.map(x => x.msg)], [[], 1, [gone]], 'confirmUnbook: /bookings just proved nothing is held → never DELETE /bookings?event_id=77');
+    // A refused cancel puts the card's own label back, not a generic "Booked ✓".
+    w = cancelWorld(seats57, [], { statuses: { '/bookings/A': 403, '/bookings/B': 403 } });
+    b = { textContent: 'Bikes 5 & 7 ✓', disabled: false };
+    await w.ctx.confirmUnbook('A', 77, b);
+    eq([ids(w), b.textContent, b.disabled], [['/bookings/A', '/bookings/B'], 'Bikes 5 & 7 ✓', false], 'confirmUnbook: a refused cancel keeps "Bikes 5 & 7 ✓" (it read "Booked ✓")');
     eq(w.ctx._bookingIdsFor(fresh57[77]), ['A'], '_bookingIdsFor lists a shared id once');
     eq(w.ctx._bookingIdsFor({ bookingIds: ['A', 'A', 'B'], slots: [], slotBookings: {} }), ['A', 'B'], '…for no-layout records too');
   }
 
   // ── Wiring: Change spot (DELETE old seat, then POST the new one) ─────────
   const swapFns = [grab(appSrc, 'function _clock24(', '}'), grab(appSrc, 'function _cancelDeadline(', '}'), grab(appSrc, 'window.changeSpot = async function(eventId) {', '};'), grab(appSrc, 'function _repaintKeepingFocus(', '}'), grab(appSrc, 'function renderChangeSpotHint(', '}'),
-    grab(appSrc, 'window.setChangeSpotTarget = function (slot) {', '};'), grab(appSrc, 'async function executeSpotSwap(', '}')].join('\n');
+    grab(appSrc, 'window.setChangeSpotTarget = function (slot) {', '};'), grab(appSrc, 'function _serverReason(', '}'), grab(appSrc, 'async function executeSpotSwap(', '}')].join('\n');
   // `script`: call → a status, an Error to throw (the request never answered),
   // or { status, body }. Unscripted: DELETE 204, POST 201.
   function swapWorld(initial, reads, script) {
@@ -690,6 +728,17 @@ module.exports = async function (t) {
     await w.ctx.executeSpotSwap();
     eq([w.log.closed, w.ctx.window._changeSpotContext.bookingId, w.ctx.window._changeSpotContext.cancelDone], [0, 'C', false],
       'old seat verifiably back → retry stays possible, aimed at its NEW record');
+
+    // Psycle's stock 500 body is no reason: the swap's own wording stands in for it.
+    w = swapWorld(seats57, [], { 'DELETE /bookings/B': { status: 500, body: { message: 'Server Error' } } });
+    w.ctx.window._changeSpotContext = { eventId: 77, slotToChange: 7, bookingId: 'B', booking: clone(seats57[77]) };
+    await w.ctx.executeSpotSwap();
+    eq([w.log.calls, w.log.toasts], [['DELETE /bookings/B'], [{ msg: 'Swap failed: could not release your current bike', type: 'error' }]],
+      'release answered 500 "Server Error" → "Swap failed: could not release your current bike" (never "Swap failed: Server Error"), nothing more sent');
+    w = swapWorld(seats57, [], { 'DELETE /bookings/B': { status: 403, body: { message: 'Too late to change' } } });
+    w.ctx.window._changeSpotContext = { eventId: 77, slotToChange: 7, bookingId: 'B', booking: clone(seats57[77]) };
+    await w.ctx.executeSpotSwap();
+    eq(w.log.toasts, [{ msg: 'Swap failed: Too late to change', type: 'error' }], 'a real reason from Psycle is still shown');
   }
 
   t.section('Change spot: what is left of a booking once a seat has been released');
@@ -1000,7 +1049,8 @@ module.exports = async function (t) {
   }
 
   // ── Wiring: offline-queue replay ─────────────────────────────────────────
-  const queueSrc = grab(relSrc, '  async function _processOfflineQueueInner() {', '  }');
+  // (+ _queueHoldsSeat, from reliability.js's pure:offline-queue block: the replay asks it whether the class is already held.)
+  const queueSrc = grab(relSrc, '  function _queueHoldsSeat(', '  }') + '\n' + grab(relSrc, '  async function _processOfflineQueueInner() {', '  }');
   function queueWorld(items, posts, reads) {
     const log = { toasts: [], posts: [] };
     let queue = clone(items);
@@ -1040,14 +1090,14 @@ module.exports = async function (t) {
   {
     let w = queueWorld(queued7, [{ status: 409, body: { message: 'Slot taken' } }], [{}]);
     await w.ctx._processOfflineQueueInner();
-    ok(!w.log.toasts.some(x => /confirmed/.test(x.msg)), 'someone else took bike 7 while offline → NOT "queued booking confirmed!"');
+    ok(!w.log.toasts.some(x => /confirmed/.test(x.msg)), 'someone else took bike 7 while offline → NOT "queued booking confirmed"');
     ok(w.log.toasts.some(x => /taken while you were offline/.test(x.msg) && x.type === 'error'), 'the member is told the spot was taken');
     eq(w.log.toasts[w.log.toasts.length - 1].msg.indexOf('taken') !== -1, true, '…and that is the toast left on screen');
     eq([w.left(), w.log.posts.length], [[], 1], 'the server answered: the item leaves the queue, one POST only');
 
     w = queueWorld(queued7, [{ status: 422, body: { message: 'You have already booked this slot' } }], [holds7]);
     await w.ctx._processOfflineQueueInner();
-    ok(w.log.toasts.some(x => x.msg === '1 queued booking confirmed!'), '"already" and /bookings shows the seat → confirmed');
+    ok(w.log.toasts.some(x => x.msg === '1 queued booking confirmed'), '"already" and /bookings shows the seat → confirmed (no exclamation mark: only "Booked!" keeps one)');
 
     w = queueWorld(queued7, [{ status: 409, body: {} }], [seat5()]);
     await w.ctx._processOfflineQueueInner();
@@ -1056,13 +1106,13 @@ module.exports = async function (t) {
 
     w = queueWorld(queued7, [{ status: 409, body: {} }], []);
     await w.ctx._processOfflineQueueInner();
-    ok(w.log.toasts.some(x => /Couldn't confirm whether a queued booking went through/.test(x.msg)) && !w.log.toasts.some(x => /confirmed!|taken/.test(x.msg)),
+    ok(w.log.toasts.some(x => /Couldn't confirm whether a queued booking went through/.test(x.msg)) && !w.log.toasts.some(x => /queued bookings? confirmed|taken/.test(x.msg)),
       '/bookings unreadable → "check My Bookings", neither confirmed nor taken');
 
     const space = { 77: { bookingId: 'A', bookingIds: ['A'], slots: [], slotBookings: {}, waitlisted: false } };
     w = queueWorld([{ eventId: 77, slots: [], spaces: 1, timestamp: 'x' }], [{ status: 409, body: {} }], [space]);
     await w.ctx._processOfflineQueueInner();
     eq(w.log.posts, [{ event_id: 77, slots: 1 }], 'count body');
-    ok(!w.log.toasts.some(x => /confirmed!/.test(x.msg)), 'a refused count body is never "confirmed" off a space that may have been held already');
+    ok(!w.log.toasts.some(x => /queued bookings? confirmed/.test(x.msg)), 'a refused count body is never "confirmed" off a space that may have been held already');
   }
 };

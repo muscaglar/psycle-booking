@@ -256,7 +256,7 @@ module.exports = async function (t) {
     ok(/12-hour cancellation policy/.test(c.warn), '…with the usual 12-hour policy line');
     eq(w.sent(/^POST/), ['POST /bookings {"event_id":77,"slots":[7]}'], '"Book it" → the booking is sent, once');
     eq(w.queue(), [], '…and leaves the queue');
-    ok(w.log.toasts.some(x => x.msg === '1 queued booking confirmed!'), 'confirmed');
+    ok(w.log.toasts.some(x => x.msg === '1 queued booking confirmed'), 'confirmed');
   }
   {
     const w = world({ stored: [oldBooking()], api: api({ 'GET /events/77': FUTURE }) });

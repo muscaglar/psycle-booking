@@ -17,7 +17,7 @@ The map is built locally and swapped in once per fetch; a `/waitlists` slower th
 Leaving = `leaveWaitlist` → `DELETE /waitlists/{entryId}` (404 or the server's 500 "already been cancelled" = gone); `confirmUnbook`/`upcomingCancel` route waitlisted entries there and never to `DELETE /bookings`.
 
 ### Claiming with claimWaitlistSpot
-Claiming an emailed offer = `claimWaitlistSpot` → `GET /waitlist/{entryId}` then, only after an explicit confirm showing credits, `POST /waitlist/{entryId} {confirmed:true}` → `fetchMyBookings()` (success is only announced once /bookings shows the seat).
+Claiming an emailed offer = `claimWaitlistSpot` → `GET /waitlist/{entryId}` then, only after an explicit confirm showing credits, `POST /waitlist/{entryId} {confirmed:true}` → `fetchMyBookings()` (success is only announced once /bookings shows the seat). A claim POST that throws OR is answered 5xx may still have booked a chargeable seat: it is settled against /bookings (`settleUnheard`, inside the function: pre-marked with `_markPlaceClaimed` so the re-read does not announce it as a surprise allocation, undone if no seat shows), never re-sent and never reported as a plain failure. Psycle's stock 5xx body ("Server Error") is never the toast on the waitlist join / leave / claim or Change spot paths: `_serverReason` passes a real reason and drops the stock text, so the caller's own wording shows.
 
 ### Offer probe _probeWaitlistOffers
 Near class time (≤2.5h, or after 10pm for 6–9am classes) `fetchMyBookings` probes `GET /waitlist/{id}` for held places (`_probeWaitlistOffers`, ≤3, throttled) so the card can show "Spot available → Claim spot". Nothing is ever claimed automatically.

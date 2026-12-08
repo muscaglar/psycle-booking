@@ -2,7 +2,7 @@
 Read this when you touch `checkAuth`, sign-in or sign-out, what happens when a different member signs in, or anything that reads localStorage written elsewhere. Skip it otherwise. Related: [storage-keys.md](storage-keys.md).
 
 **Session states**: `_sessionStateFor(hasToken, status)` (`pure:session`) → `signed-out` | `signed-in` | `expired` |
-`unverified`. ONLY a 401 means the token is dead (`showSessionExpired`: token cleared, banner shown, `_myBookings`
+`unverified`. ONLY a 401 means the token is dead, and only for the token that request carried: both `apiFetch` copies (js/app.js, js/reliability.js `apiFetchWithRetry`) act only while the stored token is still the one they sent, so a slow 401 for an older token cannot end a session signed in since (`showSessionExpired`: token cleared, banner shown, `_myBookings`
 deliberately kept — the same member nearly always comes back, and the widget keeps serving their classes). Anything
 else with a stored token — offline, a timeout, 5xx / 429, a 403, a 200 whose body cannot be read as a JSON object
 (an HTML error page, `null`) — is `unverified`: the token is KEPT, the tabs show "Can't reach Psycle — Retry" (`authGateHTML` / `retryAuth`), never a

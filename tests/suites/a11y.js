@@ -176,9 +176,12 @@ module.exports = async function (t) {
       cw.opener = { name: 'held-seat', focus() { cw.active = this; } };
       cw.active = cw.opener;
       cw.danger = danger;
+      cw.cancel = cancel;
+      cw.dismissed = 0;
       const ctx = t.vm.createContext({
         console, escapeHTML: (x) => String(x), requestAnimationFrame: () => 0,
         setTimeout: (fn, ms) => { cw.timers.push({ fn, ms }); return cw.timers.length; },
+        dismissBookingConfirmation: () => { cw.dismissed++; },
         document: {
           get activeElement() { return cw.active; },
           getElementById: () => null, createElement: () => overlay, body: { appendChild() {} },
@@ -199,6 +202,7 @@ module.exports = async function (t) {
 
     let cw = confirmWorld();
     eq([cw.keydown.length, cw.timers.filter((x) => x.ms === 50).length], [1, 1], 'the dialog listens for keys and arms its 50ms focus');
+    eq(cw.dismissed, 1, 'opening it takes down the Booked! slide-up (z 1100), which would otherwise cover its buttons');
     cw.timers.filter((x) => x.ms === 50).forEach((x) => x.fn());
     ok(cw.active === cw.danger, 'focus lands on the danger button — where a key still held from the opener now points');
     let e = cw.key('Enter', { repeat: true });
@@ -221,6 +225,19 @@ module.exports = async function (t) {
     cw.key('Escape');
     await settle();
     ok(cw.state === false && cw.active === moreBtn, 'opened from a More menu that has closed meanwhile: focus goes to its More button, not nowhere');
+
+    // Tab to the safe choice ("Keep booking" / "Not now" / "Discard"), then Enter: that is a no.
+    // Every Enter inside the dialog used to confirm, so declining by keyboard spent.
+    cw = confirmWorld();
+    cw.timers.filter((x) => x.ms === 50).forEach((x) => x.fn());
+    cw.active = cw.cancel;
+    e = cw.key('Enter', { repeat: true });
+    await settle();
+    eq(cw.state, 'pending', 'a held Enter on the safe choice does nothing either');
+    e = cw.key('Enter');
+    await settle();
+    eq([cw.state, cw.keydown.length, e.defaultPrevented, cw.active === cw.opener], [false, 0, true, true],
+      'Enter on the safe button declines: the promise resolves false (never true), the listener goes, focus returns to the opener');
 
     cw = confirmWorld();
     cw.key('Enter'); // focus has not moved into the dialog yet (the first 50ms)

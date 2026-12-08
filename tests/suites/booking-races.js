@@ -505,6 +505,22 @@ module.exports = async function (t) {
     eq([w.log.toasts.map(x => x.msg), w.log.fetches, w.log.timers.includes(1500)], [[SERVER_FAULT], 1, false], name + ', one record gone and one 5xx: same wording, ONE re-read (straight away)');
   }
 
+  // ── A 404 on the seat's OWN record: it is already gone ───────────────────
+  // The id was proved to be this seat's by _seatCancelId, so a 404 can only
+  // mean the seat went (a re-sent DELETE whose first attempt landed unheard, a
+  // cancel on Psycle's website). The picker's sender used to call it a failure
+  // and show Psycle's 404 text, and every retry failed the same way.
+  t.section('Cancel: a 404 on the seat\'s own record = already gone (both per-seat senders), and /bookings has the last word');
+  for (const [name, run] of cancelPaths.slice(0, 2)) {
+    for (const status of [404, 204]) {
+      const w = cancelWorld({ bookings: seats57, answer: status === 404 ? answers(404, { message: 'Not Found' }) : () => ({ ok: true, status: 204, json: async () => ({}) }) });
+      await run(w);
+      eq([w.log.deletes, w.log.toasts, w.ctx._myBookings[77].slots, w.log.queued], [['DELETE /bookings/B'], [{ msg: 'Bike 7 cancelled', type: 'info' }], [5], []],
+        name + ', ' + status + ': ONE DELETE to that seat\'s own record, "Bike 7 cancelled", the other seat kept, nothing queued');
+      ok(w.log.events.includes('seat:cancelled') && w.log.timers.includes(400), name + ', ' + status + ': seat:cancelled, and a trailing /bookings re-read so the card follows Psycle');
+    }
+  }
+
   // ── The real seat-map builders, fed a hostile layout ─────────────────────
   // slot.label is free text in Psycle's layout editor; ids are "numeric" only by
   // habit. Both strings become innerHTML.

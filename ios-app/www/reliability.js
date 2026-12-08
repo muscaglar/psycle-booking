@@ -260,8 +260,10 @@
       return fetchWithRetry(apiUrl(path), Object.assign({}, opts, { headers: headers }), maxRetries, stillWanted)
         .then(function (res) {
           // 401-only: 403 is a business-rule denial with a valid session
-          // (matches the base apiFetch in app.js).
-          if (res.status === 401 && getBearerToken()) {
+          // (matches the base apiFetch in app.js). Only for the token this
+          // request carried: a 401 for an older token (a re-login while it was
+          // in flight) or for none says nothing about the one stored now.
+          if (res.status === 401 && token && getBearerToken() === token) {
             showSessionExpired();
           }
           // Log failed API calls (4xx/5xx) — path and status only, no tokens
@@ -764,6 +766,10 @@
         if (item.slots && item.slots.length) body.slots = item.slots.map(Number);
         else if (Number(item.spaces) > 0) body.slots = Number(item.spaces); // known no-layout studio: a count
         var bySlot = Array.isArray(body.slots);
+        // Already holding a seat or space in this class (an extra one confirmed
+        // just as the signal dropped)? Then a record for the class on /bookings
+        // proves nothing about THIS count body: see the lost / 5xx branch below.
+        var heldNow = _queueHoldsSeat(_myBookings[String(item.eventId)]);
 
         // Slot bodies: retries:3 — replay fires on the 'online' event, exactly
         // when the radio is flakiest, and a duplicate lands as 409/"already
@@ -794,7 +800,9 @@
               if (cl) landed = cl.some(function (b) { return String(b.event_id) === String(item.eventId); });
             }
           } catch (chkErr) { /* unknown */ }
-          if (landed === true) { bookedOk++; continue; }
+          // A count body for a class already held can't be told from the space
+          // held before it was queued (the 409 branch's rule): never "confirmed".
+          if (landed === true) { if (heldNow || item.heldAtQueue === true) unsure++; else bookedOk++; continue; }
           if (landed === false) { remaining.push(item); failed++; continue; }
           unsure++; // can't tell — drop it rather than risk a double booking, and say so
           continue;
@@ -804,12 +812,19 @@
         if (res.ok) {
           bookedOk++;
           var bookingId = (data.data && data.data.id) || data.id;
-          _myBookings[String(item.eventId)] = {
-            bookingId: bookingId,
-            slots: item.slots ? item.slots.map(Number) : [],
-            slotBookings: {},
-            waitlisted: false,
-          };
+          // The new seat(s) JOIN whatever was already held (as submitBooking):
+          // replaced outright, the earlier seats, their record ids and an
+          // attached waitlist place were forgotten until the end-of-drain
+          // re-read (for good if it failed), and a cancel then missed them.
+          var key = String(item.eventId);
+          var prevEntry = _myBookings[key];
+          var prevPlace = prevEntry && prevEntry.waitlist;
+          var newSlots = item.slots ? item.slots.map(Number) : [];
+          _myBookings[key] = (typeof _mergeBookedSeats === 'function')
+            ? _mergeBookedSeats(prevEntry, newSlots, bookingId)
+            : { bookingId: bookingId, slots: newSlots, slotBookings: {}, waitlisted: false };
+          if (prevPlace) { _myBookings[key].waitlist = prevPlace; if (typeof _rememberPlace === 'function') _rememberPlace(item.eventId, null); } // as submitBooking: superseded by the seat, never later read as an allocation
+          if (typeof _noteLocalBookingWrite === 'function') _noteLocalBookingWrite();
         } else if (res.status === 409 || (data.message || '').toLowerCase().indexOf('already') !== -1) {
           // "You already hold it" (a retried POST whose first go landed) OR
           // "someone else took that spot while you were offline" — only
@@ -850,7 +865,7 @@
     saveOfflineQueue(remaining.concat(appendedWhileRunning));
 
     if (bookedOk > 0) {
-      toast(bookedOk + ' queued booking' + (bookedOk !== 1 ? 's' : '') + ' confirmed!', 'success');
+      toast(bookedOk + ' queued booking' + (bookedOk !== 1 ? 's' : '') + ' confirmed', 'success');
     }
     if (cancelOk > 0) {
       toast(cancelOk + ' queued cancel' + (cancelOk !== 1 ? 's' : '') + ' sent', 'success');

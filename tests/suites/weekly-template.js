@@ -408,7 +408,7 @@ module.exports = async function (t) {
   t.section('Usual week: joinWaitlist flags "couldn\'t tell" on the opts it was given');
   {
     // put / lookup: what PUT /waitlists/{id} and the follow-up place lookup answer.
-    const joinWorld = (put, lookup) => {
+    const joinWorld = (put, lookup, body) => {
       const log = { toasts: [] };
       const g = {
         console: quiet, navigator: { onLine: true }, setTimeout: () => 0,
@@ -418,11 +418,12 @@ module.exports = async function (t) {
         _waitlistEntryFromResponse: () => null, _recordShape: () => {},
         _isAlreadyOnWaitlistResponse: () => false,
         _fetchWaitlistEntryForEvent: async () => lookup,
-        apiFetch: async () => { if (put instanceof Error) throw put; return { ok: false, status: put, json: async () => ({ message: 'no' }) }; },
+        apiFetch: async () => { if (put instanceof Error) throw put; return { ok: false, status: put, json: async () => (body || { message: 'no' }) }; },
       };
       const world = t.vm.createContext(g);
-      // joinWaitlist's failure path words its toast through the REAL _friendlyError.
-      t.vm.runInContext(grab('function _friendlyError(') + '\n' + grab('async function joinWaitlist('), world);
+      // joinWaitlist's failure path words its toast through the REAL _friendlyError
+      // and _serverReason (the stock-5xx-body filter).
+      t.vm.runInContext(grab('function _friendlyError(') + '\n' + grab('function _serverReason(') + '\n' + grab('async function joinWaitlist('), world);
       return { log, join: (opts) => world.joinWaitlist(10, null, opts) };
     };
     const flag = async (put, lookup) => { const opts = { quiet: true }; const joined = await joinWorld(put, lookup).join(opts); return [joined, opts.unsure === true]; };
@@ -430,6 +431,13 @@ module.exports = async function (t) {
     eq(await flag(500, { known: false }), [false, true], 'a 5xx whose lookup failed → the same');
     eq(await flag(new Error('Request timed out'), { known: true, entry: null }), [false, false], 'PUT timed out but Psycle positively lists no place → a plain failure');
     eq(await flag(403, { known: false }), [false, false], 'a definite refusal is not "unsure"');
+    // Psycle's stock 500 body is no reason: the member reads the app's own words.
+    let jw = joinWorld(500, { known: true, entry: null }, { message: 'Server Error' });
+    await jw.join({ quiet: true });
+    eq(jw.log.toasts, [{ msg: "Couldn't join the waitlist", type: 'error' }], 'a 500 "Server Error" and Psycle lists no place → "Couldn\'t join the waitlist", never "Server Error"');
+    jw = joinWorld(403, { known: false }, { message: 'The waitlist is closed' });
+    await jw.join({ quiet: true });
+    eq(jw.log.toasts, [{ msg: 'The waitlist is closed', type: 'error' }], 'a real refusal keeps Psycle\'s own words');
     ok(/const joinOpts = \{ quiet: true \};[\s\S]{0,200}joinOpts\.unsure \? 'unconfirmed' : 'joinfailed'/.test(grab('async function _bookWeeklyTemplateInner(')),
       'the run reads that flag off the opts object it passed');
   }

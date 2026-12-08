@@ -160,6 +160,29 @@ module.exports = async function (t) {
     eq([asked, w.log.calls.length, err && err.name], [[1, 2], 2, 'AbortError'], 'the check is asked before each RETRY (never before the first attempt) and its first "no" ends the request');
   }
 
+  t.section('401: only the token the request carried is declared dead');
+  {
+    // A slow request sent with the old token answers 401 after the member has signed in again:
+    // ending the session then deleted the FRESH token and put "session expired" straight back up.
+    let w = world();
+    w.respond = () => { w.token = 'tok-B'; return { status: 401 }; };
+    let seen = await run(w, '/bookings');
+    eq([seen, w.log.expired, w.token], [{ status: 401 }, 0, 'tok-B'], 'a 401 for a token replaced meanwhile: the caller still gets the 401, but the new session is left alone');
+    w = world();
+    w.respond = () => ({ status: 401 });
+    seen = await run(w, '/bookings');
+    eq([seen, w.log.expired, w.token], [{ status: 401 }, 1, ''], 'a 401 for the token still stored ends the session, as before');
+    w = world({ token: '' });
+    w.respond = () => { w.token = 'tok-B'; return { status: 401 }; };
+    await run(w, '/instructors');
+    eq([w.log.expired, w.token], [0, 'tok-B'], 'a 401 to a request that carried no token says nothing about the one stored now');
+    // reliability.js REPLACES app.js's apiFetch (js/AGENTS.md rule 2): the base copy keeps the same rule.
+    const appSrc = t.readSource('js/app.js');
+    const base = appSrc.slice(appSrc.indexOf('\nfunction apiFetch(path, opts = {}) {'), appSrc.indexOf('\n}\n', appSrc.indexOf('\nfunction apiFetch(path, opts = {}) {')));
+    ok(base.length > 0 && /const token = getBearerToken\(\);/.test(base) && /if \(res\.status === 401 && token && getBearerToken\(\) === token\) \{\s*showSessionExpired\(\);/.test(base),
+      'app.js\'s base apiFetch: the same 401 rule, on the token it captured');
+  }
+
   // ── The offline drain ────────────────────────────────────────────────────
   const queueCancelOffline = (w) => {
     w.nav.onLine = false;

@@ -450,19 +450,28 @@ module.exports = async function (t) {
       _eventCache: Object.assign({ 77: { id: 77, start_at: '2026-09-21T18:00:00', duration: 45, _typeName: 'Ride', _locName: 'Bank' } }, o.cache || {}),
       apiFetch: async (path, opts) => {
         log.calls.push([(opts && opts.method) || 'GET', path]);
-        if (opts && opts.method) throw new Error('waitlist-polish suite: a declined confirm must never send ' + opts.method + ' ' + path);
+        if (opts && opts.method && !o.post) throw new Error('waitlist-polish suite: a declined confirm must never send ' + opts.method + ' ' + path);
+        if (opts && opts.method) return o.post();
         return { ok: true, status: 200, json: async () => ({ data: { id: 900, status: 'waiting', event: Object.assign({ id: 77, start_at: '2026-09-21 18:00:00', duration: 45, is_class_full: false, available_slots: [13], required_credits: 1 }, o.event || {}) } }) };
       },
-      confirmModal: async (opts) => { log.confirms.push(opts); return false; }, // the member declines
-      toast: (msg) => log.toasts.push(msg),
+      // the member declines, unless o.post scripts the claim's answer (then they confirm)
+      confirmModal: async (opts) => { log.confirms.push(opts); return !!o.post; },
+      toast: (msg, type) => log.toasts.push(o.post ? [msg, type] : msg),
       _waitlistClassLine: () => 'Ride · Alex · Mon 21, 18:00',
-      _recordShape: () => {}, refreshUpcomingPanel: () => {}, fetchMyBookings: async () => true, // (_recordWaitlistShape became _recordShape upstream)
+      _recordShape: () => {}, refreshUpcomingPanel: () => {}, // (_recordWaitlistShape became _recordShape upstream)
+      // o.reread(ctx): what the /bookings re-read does to the map; its return is fetchMyBookings' "applied".
+      fetchMyBookings: async () => { log.rereads = (log.rereads || 0) + 1; return o.reread ? o.reread(ctx) : true; },
+      _readWaitlistPlaces: () => ({ places: { 77: { id: 900 } } }),
+      _writeWaitlistPlaces: (mem) => { log.memWrites = (log.memWrites || []).concat([mem]); },
+      _markPlaceClaimed: (id) => { log.marked = (log.marked || []).concat([id]); },
+      _syncCardButtonsForEvent: () => {}, showBookingConfirmation: () => { log.sheet = true; },
+      PsycleEvents: { emit: (name) => { log.events = (log.events || []).concat([name]); } },
     });
     // The claim dialog counts free spots with _plural (pure:copy) and a thrown
     // error is worded by _friendlyError — the REAL ones, or a missing helper
-    // would read here as "the claim failed".
+    // would read here as "the claim failed". (_serverReason filters a stock 5xx body.)
     t.vm.runInContext(clashBlock + '\n' + wlBlock + '\n' + between('// ── pure:copy:start', '// ── pure:copy:end') + '\n' +
-      [grab('function _busyLabel('), grab('function _clashFor('), grab('function _friendlyError('), grab('async function claimWaitlistSpot(')].join('\n'), ctx);
+      [grab('function _busyLabel('), grab('function _clashFor('), grab('function _friendlyError('), grab('function _serverReason('), grab('async function claimWaitlistSpot(')].join('\n'), ctx);
     return { ctx, log };
   }
   {
@@ -491,6 +500,38 @@ module.exports = async function (t) {
     w.ctx._cancelDeadline = () => { throw new Error('odd start'); };
     await w.ctx.claimWaitlistSpot(77, null);
     eq([w.log.confirms.length, w.log.confirms[0].warn], [1, "Psycle's normal 12-hour cancellation policy applies once you're booked."], 'both lines are advisory: if they throw, the confirm still goes up with today\'s copy');
+  }
+
+  // ── A claim answered 5xx is settled against /bookings, like a timeout ─────
+  t.section('Claim spot: a 5xx answer proves nothing: /bookings is re-read, the POST is never re-sent, never the raw "Server Error"');
+  {
+    const answered = (status, body) => () => ({ ok: false, status, json: async () => body });
+    const seatOn77 = (ctx) => { ctx._myBookings[77] = { bookingId: 'B1', slots: [13], slotBookings: { 13: 'B1' }, waitlisted: false }; return true; };
+    const posts = (w) => w.log.calls.filter((c) => c[0] === 'POST');
+    // (a) Psycle booked the seat, then answered 500.
+    let w = claimWorld({ post: answered(500, { message: 'Server Error' }), reread: seatOn77 });
+    eq(await w.ctx.claimWaitlistSpot(77, null), true, '500, the seat shows on the re-read → resolves true');
+    eq([w.log.toasts, posts(w).length, w.log.rereads, w.log.marked, (w.log.memWrites || []).length, w.log.sheet], [[["Spot claimed. You're booked in.", 'success']], 1, 1, [77], 0, true],
+      '…"Spot claimed", ONE POST, one re-read, pre-marked as our own claim (never announced as a surprise allocation) and the mark kept, the Booked sheet shown');
+    ok((w.log.events || []).includes('booking:complete'), '…and booking:complete fires for the seat');
+    // (b) No seat shows up.
+    w = claimWorld({ post: answered(500, { message: 'Server Error' }), reread: () => true });
+    eq(await w.ctx.claimWaitlistSpot(77, null), false, '500, no seat on the re-read → resolves false');
+    eq([w.log.toasts, posts(w).length, w.log.marked, (w.log.memWrites || []).length], [[["Couldn't confirm with Psycle whether the spot was claimed. It isn't showing as booked. Try again.", 'error']], 1, [77], 1],
+      '…"Couldn\'t confirm… isn\'t showing as booked" (never "Server Error"), ONE POST, and the place memory put back');
+    // (c) The re-read itself fails.
+    w = claimWorld({ post: answered(503, { message: 'Service Unavailable' }), reread: () => false });
+    eq([await w.ctx.claimWaitlistSpot(77, null), w.log.toasts, posts(w).length],
+      [false, [["Couldn't confirm with Psycle whether the spot was claimed. Pull to refresh My Bookings before trying again.", 'error']], 1],
+      '503 and the re-read failed → "Pull to refresh My Bookings before trying again", ONE POST');
+    // (d) A 500 carrying a real reason, no seat.
+    w = claimWorld({ post: answered(500, { message: 'Not enough credits' }), reread: () => true });
+    eq([await w.ctx.claimWaitlistSpot(77, null), w.log.toasts, posts(w).length], [false, [['Not enough credits', 'error']], 1],
+      'a 500 whose body is a real reason, and no seat → that reason is shown');
+    // (e) A 4xx refusal is still a plain refusal, but a stock body is not its wording.
+    w = claimWorld({ post: answered(422, { message: 'Error' }) });
+    eq([await w.ctx.claimWaitlistSpot(77, null), w.log.toasts, (w.log.marked || []).length], [false, [["Couldn't claim the spot", 'error']], 0],
+      'a 4xx with a stock body → "Couldn\'t claim the spot", nothing pre-marked');
   }
 
   // ── R2-8 (1) + R2-26: the REAL "You're in" announcement ───────────────────
@@ -583,7 +624,7 @@ module.exports = async function (t) {
 
     html = sheetWorld(placeOnly());
     ok(/leaveWaitlist\(77, null\);">Waitlisted ✓<\/button>/.test(html) && !/Claim spot/.test(html), 'no offer: the ticked "Waitlisted ✓" → Leave button, as before');
-    ok(/You’re on the waitlist/.test(html) && !/waitlist open/.test(html), '…with "You’re on the waitlist" instead of "Full · waitlist open"');
+    ok(/You're on the waitlist/.test(html) && !/waitlist open/.test(html), '…with "You\'re on the waitlist" (a straight apostrophe, as all the other copy) instead of "Full · waitlist open"');
     html = sheetWorld(placeOnly({ offer: { available: true, checkedAt: 0 } }), { now: '2026-09-21T18:30:00' });
     ok(!/Claim spot/.test(html) && !/A spot is free/.test(html), 'a class that has started never offers Claim');
     html = sheetWorld(null);
@@ -636,7 +677,7 @@ module.exports = async function (t) {
         _waitlistClassLine: () => 'Ride · Alex',
         confirmModal: async (opts) => { log.confirms.push(opts); return false; },
       });
-      t.vm.runInContext(wlBlock + '\n' + grab('async function leaveWaitlist('), ctx);
+      t.vm.runInContext(wlBlock + '\n' + grab('function _serverReason(') + '\n' + grab('async function leaveWaitlist('), ctx);
       return { ctx, log };
     };
     let w = leaveWorld(placeOnly({ offer: { available: true, checkedAt: 0 } }));

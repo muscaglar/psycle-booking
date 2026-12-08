@@ -38,7 +38,7 @@ Small decisions live in `pure:sheets` (js/app.js, two regions; tests/suites/9c-s
   The ONE warning that keeps a caution ground is `.confirm-warn.late-cancel-note` — a cancel inside the 12-hour window costs a credit. The welcome's illustration draws the same mark in CSS (`.onboard-mini-caution::before`).
 
 ### Booked sheet, instructor profile, history rows
-- *Booked sheet*: `data-ct` on `.bc-content` (tick in the class colour, the seat as `.ct-badge.is-seat.glow-mine`); its two buttons are neutral pills outside that block; `el.className` stays exactly `booking-confirmation`.
+- *Booked sheet*: `data-ct` on `.bc-content` (tick in the class colour, the seat as `.ct-badge.is-seat.glow-mine`); its two buttons are neutral pills outside that block; `el.className` stays exactly `booking-confirmation`. It sits at z-index 1100, above the picker and the class sheet (200) and `confirmModal` (1000), so `showBikePicker`, `openClassDetail` and `confirmModal` each call `dismissBookingConfirmation()` as they open (guarded by `typeof`, for the suites): a dialog opened inside its 5 seconds replaces it instead of opening under it.
 
   *Find similar*, the *instructor profile* (rows = the compact class component: `data-ct` + tile + day over time; the row's status is `classStatusChip` → `.ct-badge` "Booked" / "Only 2 left", `.ct-badge.is-dashed` "Waitlisted", else the quiet `.instructor-class-status` line in Discover's words — never the old uppercase `.badge` tag, never red for full; at intensity `off` the rows step down to `--sunken`, or they would vanish into the surface panel) and the *history* rows (`data-ct` → a colour dot; an attribute, so 2,000 rows stay cheap) take their look from the same section.
 

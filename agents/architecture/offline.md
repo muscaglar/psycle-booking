@@ -25,7 +25,11 @@ for is never lost while the booking may still stand. Verdicts: `send` | `ask` | 
   come back as 409 / "already", and that answer is checked against `/bookings` (`_rereadBookingsForVerify` +
   `_bookingOutcome`) before anything is called booked or "taken while you were offline". A COUNT body (no-layout
   space) is never retried; after a lost or 5xx answer the replay re-reads `/bookings` to decide, and drops the
-  item with a "couldn't confirm" toast when it cannot tell.
+  item with a "couldn't confirm" toast when it cannot tell. For a class already held (now, or `heldAtQueue`: an
+  extra space confirmed as the signal dropped) a record on `/bookings` cannot be told from the space held before,
+  so that too is "couldn't confirm", never "confirmed". A 2xx replay joins what is already held
+  (`_mergeBookedSeats`, keeping an attached waitlist place, then `_noteLocalBookingWrite`), as `submitBooking`
+  does: it never replaces the entry.
 - Emptied on DELIBERATE sign-out only (the `clearToken` wrapper); session expiry keeps it — the same member signs
   back in and a cancel they believe went through must still be there to send. Cleared on an account switch.
 - My Bookings shows "N change(s) waiting to sync with Psycle" (`#offlineQueueStatus`, `queue:changed`); with nothing

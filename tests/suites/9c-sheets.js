@@ -316,6 +316,13 @@ module.exports = function (t) {
     ok(/<div class="bc-title">Booked!<\/div>/.test(made.innerHTML) && /Free cancel until Tue 07:00/.test(made.innerHTML), 'title and free-cancel line as before');
     ctx.showBookingConfirmation(10, [], { waitlist: true });
     ok(/On the waitlist</.test(made.innerHTML) && !/On the waitlist!/.test(made.innerHTML) && !/bc-slot/.test(made.innerHTML) && !/glow-mine/.test(made.innerHTML), 'a waitlist place: no seat, so nothing glows');
+    // The sheet sits at z 1100, over the seat picker / class sheet (200) and confirm dialogs (1000): one the
+    // member opens inside its 5 seconds replaces it, or the seat map and "Keep booking" were covered.
+    // Guarded: the suites run these functions in a vm without the sheet's helpers.
+    const replaces = /try \{ if \(typeof dismissBookingConfirmation === 'function'\) dismissBookingConfirmation\(\); \} catch \(e\) \{\}/;
+    ok(replaces.test(grab('function showBikePicker(')) && replaces.test(grab('window.openClassDetail = function (eventId) {', '};')) &&
+      replaces.test(between(appSrc, 'function confirmModal(opts) {', 'window.confirmModal = confirmModal;')),
+      'the seat picker, the class sheet and confirmModal each take the Booked! sheet down as they open');
   }
 
   // ── Find similar, instructor profile, history ────────────────────────────
