@@ -483,6 +483,28 @@
     }
   }
 
+  // Check-only: the calendar permission as it stands, WITHOUT asking (so no
+  // system prompt). 'granted' | 'denied' | 'ask' — 'ask' = not decided yet
+  // (the plugin's 'prompt' / 'prompt-with-rationale', or an iPhone's
+  // write-only grant): a request would show the prompt. Same granted test as
+  // _ensureCalendarPermission; a read that fails counts as refused.
+  async function _calendarPermissionNoAsk() {
+    if (_calPermissionGranted) return 'granted';
+    if (!Calendar) return 'denied';
+    try {
+      var check = await Calendar.checkAllPermissions();
+      var perms = check.result || check;
+      if (perms.readCalendar === 'granted' && perms.writeCalendar === 'granted') {
+        _calPermissionGranted = true;
+        return 'granted';
+      }
+      if (perms.readCalendar === 'denied' || perms.writeCalendar === 'denied') return 'denied';
+      return 'ask';
+    } catch (e) {
+      return 'denied';
+    }
+  }
+
   // ── Dedicated Psycle Calendar ────────────────────────────────────
 
   async function _listNativeCalendars() {
@@ -612,7 +634,9 @@
       var res = await Calendar.deleteEventsById({ ids: ids });
       var out = (res && res.result) || {};
       if (IS_ANDROID) _androidRememberDeleted(out.deleted);
-      return (out.deleted && out.deleted.length) || ids.length;
+      // The plugin's own list when it sends one: an empty `deleted` (every id
+      // under `failed`, e.g. a read-only calendar) is 0, not every id asked for.
+      return Array.isArray(out.deleted) ? out.deleted.length : ids.length;
     } catch (e) {
       // Older/newer plugin versions: fall back to per-id deleteEvent.
       var n = 0;
@@ -786,6 +810,11 @@
 
     events.forEach(function (ev) {
       if (!ev) return;
+      // Started (in progress, or over) = workout history, never touched. The
+      // iPhone's EventKit range also returns events that began before `now`
+      // and have not ended; Android's query (DTSTART >= start) never lists
+      // them. Nothing started is desired, so nothing else changes.
+      if (_nativeStartMs(ev) <= now) return;
       var markerId = _markerEventId(ev);
       // Attribution guard: other calendars are NEVER touched. If the plugin
       // didn't report a calendarId, only events carrying our ownership
@@ -843,7 +872,10 @@
           if (nativeId) newMap[evtId] = nativeId;
           summary.added++;
         })
-        .catch(function (e) { console.warn('[native-cal] create failed:', evtId, e); });
+        .catch(function (e) {
+          summary.failed = (summary.failed || 0) + 1; // Settings: "Couldn't write to this calendar" when nothing was added
+          console.warn('[native-cal] create failed:', evtId, e);
+        });
     }));
     _saveCalMap(newMap);
 
@@ -913,10 +945,20 @@
 
   // ── Public API for Settings UI ───────────────────────────────────
 
-  /** List iOS calendars the user can choose from. Returns [{id,title,color,isImmutable}]. */
-  window.psycleListCalendars = async function () {
-    var ok = await _ensureCalendarPermission();
-    if (!ok) return [];
+  /** List iOS calendars the user can choose from. Returns [{id,title,color,isImmutable}].
+   *  `{ ask: false }` (Settings opened for something else) never raises the
+   *  system prompt: not asked yet → null (the panel offers a button that
+   *  asks), refused → [] (the panel says where to allow it). No argument asks,
+   *  as it always did. */
+  window.psycleListCalendars = async function (opts) {
+    if (opts && opts.ask === false) {
+      var state = await _calendarPermissionNoAsk();
+      if (state === 'ask') return null;
+      if (state !== 'granted') return [];
+    } else {
+      var ok = await _ensureCalendarPermission();
+      if (!ok) return [];
+    }
     var list = await _listNativeCalendars();
     return list
       .map(function (c) {
@@ -930,6 +972,11 @@
       })
       .filter(function (c) { return !c.isImmutable; });
   };
+
+  /** Check-only, for the Settings panel: the calendar permission as it stands
+   *  ('granted' | 'denied' | 'ask'), never a prompt. An empty list is then told
+   *  apart: refused, or allowed with no calendar that can take events. */
+  window.psycleCalendarPermission = _calendarPermissionNoAsk;
 
   /** Get the current calendar sync config for the Settings UI. */
   window.psycleGetCalendarConfig = function () {
@@ -958,6 +1005,8 @@
       if (!(await _ensureCalendarPermission())) return null;
       var now = Date.now();
       var evs = await _listNativeEvents(now, now + 120 * 86400000);
+      // As the reconcile: an event that has started is never touched, so it is not counted.
+      evs = evs.filter(function (ev) { return !ev || !(_nativeStartMs(ev) <= now); });
       if (evs.length && !evs.some(function (ev) { return ev && ev.calendarId != null; })) return null;
       return _calForeignEvents(evs, calId, _markerEventId).length;
     } catch (e) {

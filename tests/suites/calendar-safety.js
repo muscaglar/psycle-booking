@@ -71,16 +71,18 @@ module.exports = async function (t) {
     const ls = t.makeFakeLocalStorage();
     Object.keys(opts.local || {}).forEach((k) => ls.setItem(k, opts.local[k]));
     const events = (opts.events || []).slice();
-    const log = { deleted: [], created: [], listed: 0, fetched: 0, prefRemoved: [] };
+    const log = { deleted: [], created: [], listed: 0, fetched: 0, prefRemoved: [], refused: [] };
     const state = { token: opts.token === undefined ? 'tok' : opts.token, listThrows: false, dropCalendarId: false };
     let seq = 0;
     const timers = [];
 
     // Permission, as EventKit holds it: `opts.permissionGranted: false` starts
-    // un-asked; `perm.asked` records WHICH request the bridge made.
-    const perm = { granted: opts.permissionGranted !== false, asked: [] };
+    // un-asked (`opts.permissionDenied` as refused); `perm.asked` records WHICH
+    // request the bridge made.
+    const perm = { granted: opts.permissionGranted !== false && !opts.permissionDenied, asked: [] };
     const permAnswer = () => (perm.granted
       ? { readCalendar: 'granted', writeCalendar: 'granted' }
+      : opts.permissionDenied ? { readCalendar: 'denied', writeCalendar: 'denied' }
       : { readCalendar: 'prompt', writeCalendar: 'prompt' });
     const Calendar = {
       checkAllPermissions: () => Promise.resolve({ result: permAnswer() }),
@@ -93,7 +95,12 @@ module.exports = async function (t) {
       listEventsInRange(q) {
         log.listed++;
         if (state.listThrows) return Promise.reject(new Error('eventkit'));
-        const out = events.filter((e) => e.startDate >= q.startDate && e.startDate <= q.endDate).map((e) => {
+        // `opts.overlap`: EventKit's predicate, which also returns an event that
+        // began before the range and has not ended (the iPhone). Off: Android's
+        // DTSTART >= start.
+        const inRange = (e) => (e.startDate >= q.startDate && e.startDate <= q.endDate) ||
+          (!!opts.overlap && e.startDate < q.startDate && (e.endDate || e.startDate) > q.startDate);
+        const out = events.filter(inRange).map((e) => {
           const copy = Object.assign({}, e);
           if (state.dropCalendarId) delete copy.calendarId;
           return copy;
@@ -101,6 +108,9 @@ module.exports = async function (t) {
         return Promise.resolve({ result: out });
       },
       deleteEventsById(o) {
+        // `opts.readOnly`: a calendar that refuses every write (Android lists
+        // Holidays): the plugin answers each id under `failed`, deletes nothing.
+        if (opts.readOnly) { o.ids.forEach((id) => log.refused.push(String(id))); return Promise.resolve({ result: { deleted: [], failed: o.ids } }); }
         o.ids.forEach((id) => {
           const i = events.findIndex((e) => String(e.id) === String(id));
           if (i !== -1) events.splice(i, 1);
@@ -109,6 +119,7 @@ module.exports = async function (t) {
         return Promise.resolve({ result: { deleted: o.ids, failed: [] } });
       },
       createEvent(data) {
+        if (opts.readOnly) return Promise.reject(new Error('read-only calendar'));
         const id = 'n' + (++seq);
         events.push(Object.assign({ id: id }, data));
         log.created.push(data);
@@ -206,6 +217,21 @@ module.exports = async function (t) {
 
     const src = t.readSource('ios-app/www/native-bridge.js');
     t.ok(/requestFullCalendarAccess/.test(src) && !/requestFullRemindersAccess|requestReadOnlyRemindersAccess/.test(src), 'the bridge names no Reminders request at all');
+  }
+
+  t.section('Calendar permission: psycleListCalendars({ ask: false }) reads the permission, never asks');
+  {
+    const fresh = boot({ permissionGranted: false });
+    t.eq(await fresh.ctx.psycleListCalendars({ ask: false }), null, 'never asked → null (Settings draws a button that asks)');
+    t.eq(fresh.perm.asked, [], '…and no request was made: no system prompt over a panel opened for something else');
+    const refused = boot({ permissionDenied: true });
+    t.eq(await refused.ctx.psycleListCalendars({ ask: false }), [], 'refused → [] (Settings says where to allow it)');
+    t.eq(refused.perm.asked, [], '…again without a request');
+    const granted = boot();
+    t.eq((await granted.ctx.psycleListCalendars({ ask: false })).map((c) => c.id), ['home', 'work', 'psy'], 'granted → the list, read without a request');
+    const tapped = boot({ permissionGranted: false });
+    t.eq((await tapped.ctx.psycleListCalendars()).map((c) => c.id), ['home', 'work', 'psy'], 'no argument still asks, as it always did (the Calendar sync row, the "Choose a calendar…" tap)');
+    t.eq(tapped.perm.asked, ['calendar'], '…with the calendar-only request');
   }
 
   t.section('Calendar safety: psycleCountForeignEvents is read-only and honest');
@@ -366,11 +392,44 @@ module.exports = async function (t) {
   }
 
   // ════════════════════════════════════════════════════════════════════
+  t.section('Calendar safety: a class that has started is history, though the iPhone\'s range lists it');
+  {
+    // 09:00 now. The 08:50 Ride is in progress: /bookings no longer lists it,
+    // but EventKit returns every event that overlaps the range.
+    const PSY = { [ACK]: '2:psy', psycle_calendar_mode: 'custom', psycle_calendar_target_id: 'psy' };
+    const started = { id: 'e-now', calendarId: 'psy', title: 'Ride — Alex (Bike 3)', startDate: NOW - 10 * 60000, endDate: NOW + 35 * 60000, notes: MARK(499) };
+    const coffee = { id: 'e-coffee', calendarId: 'psy', title: 'Coffee', startDate: NOW - 30 * 60000, endDate: NOW + 30 * 60000 };
+    const gone = { id: 'e-gone', calendarId: 'psy', title: 'Ride — Alex (Bike 9)', startDate: NOW + 3 * DAY, endDate: NOW + 3 * DAY + 45 * 60000, notes: MARK(777) };
+    const b = boot({ overlap: true, local: PSY, events: [started, coffee, gone] });
+    await flush();
+    t.eq(await b.ctx.psycleCountForeignEvents('psy'), 0, 'the hand-over dialog does not count an event that has started: the reconcile will not touch it');
+    const r = await b.ctx.psycleResyncCalendar();
+    t.ok(!b.log.deleted.includes('e-now') && b.events.some((e) => e.id === 'e-now'), 'the class in progress keeps its event (the reconcile used to delete it: "Past events are never touched")');
+    t.ok(!b.log.deleted.includes('e-coffee'), '…and so does an event of the member\'s in progress, in a calendar handed over');
+    t.eq(b.log.deleted, ['e-gone'], 'a cancelled FUTURE class is still removed');
+    t.eq([r.added, r.removed], [1, 1], '…and the counts say so (+1 the booked Ride, −1 the cancelled one)');
+  }
+
+  t.section('Calendar safety: a calendar that refuses every write is never reported as synced');
+  {
+    // Android lists read-only calendars (Holidays): handed over, every delete
+    // comes back under `failed` and every create is refused.
+    const b = boot({ readOnly: true, local: Object.assign({ [ACK]: '2:home' }, HOME_PICKED), events: [dentist(), birthday()] });
+    await flush();
+    const r = await b.ctx.psycleResyncCalendar();
+    t.eq([r.added, r.removed, r.failed], [0, 0, 1], 'nothing deleted is −0, not "−2", and the refused create is counted (it read { added: 0, removed: 2 })');
+    t.eq(b.log.refused.slice().sort(), ['e-bday', 'e-dentist'], '…although both deletes were asked for');
+    t.eq(b.titles(), ['Dentist', "Mum's birthday"], '…and the calendar is as it was');
+    const moved = await b.ctx.psycleSetCalendarConfig({ mode: 'custom', targetId: 'psy', ownedAck: true });
+    t.eq(moved.movedFromOld, 0, 'switching away: "Moved N events" counts only what really left the old calendar');
+  }
+
+  // ════════════════════════════════════════════════════════════════════
   t.section('Calendar safety: Settings asks before handing a calendar over (js/settings.js)');
 
   function settings(o) {
     o = o || {};
-    const log = { toasts: [], modals: [], setCfg: [], resync: [], counted: [], lists: 0, timers: [] };
+    const log = { toasts: [], modals: [], setCfg: [], resync: [], counted: [], lists: 0, listAsked: [], timers: [] };
     const st = {
       token: o.token === undefined ? 'tok' : o.token,
       cfg: Object.assign({ enabled: true, mode: 'unset', targetId: null, ownedAck: false }, o.cfg || {}),
@@ -378,7 +437,13 @@ module.exports = async function (t) {
     const panel = { innerHTML: '', textContent: '' };
     const calendars = [{ id: 'home', title: o.homeTitle || 'Home' }, { id: 'psy', title: 'Psycle' }];
     const window = {
-      psycleListCalendars() { log.lists++; return Promise.resolve(calendars); },
+      // `o.list(opts)` answers as the bridge would (null = never asked, [] =
+      // refused); `listAsked` records whether each call may raise the prompt.
+      psycleListCalendars(opts) {
+        log.lists++;
+        log.listAsked.push(!(opts && opts.ask === false));
+        return Promise.resolve(o.list ? o.list(opts) : calendars);
+      },
       psycleGetCalendarConfig: () => Object.assign({}, st.cfg),
       psycleCountForeignEvents(id) {
         log.counted.push(id);
@@ -555,6 +620,8 @@ module.exports = async function (t) {
     t.eq((await label({ added: 0, removed: 0, kept: 0 }))[0], 'Synced ✓', 'a reconcile that really ran with nothing to do still reads "Synced ✓"');
     t.eq((await label({ added: 0, removed: 0, kept: 3 }))[0], 'All 3 up to date', '…or "All N up to date"');
     t.eq((await label({ added: 2, removed: 1, kept: 0 }))[0], 'Synced (+2 −1)', '…or the counts');
+    t.eq((await label({ added: 0, removed: 0, kept: 0, failed: 1 }))[0], "Couldn't write to this calendar", 'a pass whose every create was refused is not "Synced ✓"');
+    t.eq((await label({ added: 2, removed: 0, kept: 0, failed: 1 }))[0], 'Synced (+2)', '…one that wrote something still reports what it wrote');
 
     const dupes = async (cleanup) => {
       const s = settings({ cleanup: cleanup });
@@ -613,5 +680,61 @@ module.exports = async function (t) {
     btn = dupeBtn();
     await s.window.onCalendarCleanupDupes(btn);
     t.eq([s.log.resync.length, btn.disabled, btn.textContent], [0, false, 'Remove duplicates'], 'no way to ask: never assume yes — and still no "No duplicates"');
+  }
+
+  // ════════════════════════════════════════════════════════════════════
+  // Every Membership row opens the same panel: Bike, Reminders or Data raised
+  // the system calendar prompt over it, with no context.
+  t.section('Calendar permission: Settings opened for anything else never raises the system prompt');
+  {
+    const fresh = settings({ list: (opts) => (opts && opts.ask === false ? null : [{ id: 'psy', title: 'Psycle' }]) });
+    await fresh.p.renderCalendarSync();
+    t.eq(fresh.log.listAsked, [false], 'a plain render (Bike, Reminders, Data, a bare openSettings) only READS the permission');
+    t.ok(/<button class="app-advanced-btn" onclick="onCalendarAskAccess\(this\)">Choose a calendar…<\/button>/.test(fresh.panel.innerHTML) && !/<select/.test(fresh.panel.innerHTML),
+      'never asked → one "Choose a calendar…" button, no list to pick from');
+    const btn = { disabled: false };
+    await fresh.window.onCalendarAskAccess(btn);
+    t.eq(fresh.log.listAsked, [false, true], 'its tap is the in-app yes: that render may ask');
+    t.ok(/<option value="psy">Psycle<\/option>/.test(fresh.panel.innerHTML) && btn.disabled === false, '…and the calendars it can now see are offered');
+    await fresh.p.renderCalendarSync(true);
+    t.eq(fresh.log.listAsked[2], true, 'renderCalendarSync(true), the Calendar sync row, asks');
+    t.ok(/renderCalendarSync\(section === 'calendar'\)/.test(t.readSource('js/settings.js')), 'openSettings asks only when the Calendar sync row opened it');
+
+    const on = settings();
+    on.window.onCalendarSyncToggle({ checked: true });
+    await flush();
+    const off = settings();
+    off.window.onCalendarSyncToggle({ checked: false });
+    await flush();
+    t.eq([on.log.listAsked, off.log.listAsked], [[true], [false]], 'switching sync ON may ask (the member\'s own yes); switching it off only reads');
+
+    const refused = settings({ list: () => [] });
+    await refused.p.renderCalendarSync();
+    t.ok(/Psync can't see your calendars\. Allow Calendar access for Psync in iOS Settings\./.test(refused.panel.innerHTML), 'refused → it says why the list is empty, and where to allow it');
+    t.ok(!/Choose a calendar to start syncing/.test(refused.panel.innerHTML), '…instead of asking the member to pick from an empty list');
+    const droid = settings({ list: () => [] });
+    droid.window.Capacitor = { getPlatform: () => 'android' };
+    await droid.p.renderCalendarSync();
+    t.ok(/Allow Calendar access for Psync in Android Settings\./.test(droid.panel.innerHTML) && !/iOS/.test(droid.panel.innerHTML), 'on Android it names Android Settings');
+    const allowedEmpty = settings({ list: () => [] });
+    allowedEmpty.window.psycleCalendarPermission = () => Promise.resolve('granted');
+    await allowedEmpty.p.renderCalendarSync();
+    t.ok(/There is no calendar Psync can add events to\./.test(allowedEmpty.panel.innerHTML) && !/can't see your calendars/.test(allowedEmpty.panel.innerHTML),
+      'allowed, but no calendar can take events → it says that, never "allow access" (the permission is read, not asked)');
+    t.eq(allowedEmpty.log.listAsked, [false], '…and reading the permission raised no prompt');
+  }
+
+  t.section('Calendar sync: switched off, the dimmed row and both actions really are off');
+  {
+    const off = settings({ cfg: { enabled: false, mode: 'custom', targetId: 'psy', ownedAck: true } });
+    await off.p.renderCalendarSync();
+    const h = off.panel.innerHTML;
+    t.ok(/<select id="calSyncTarget" disabled onchange=/.test(h), 'the select is disabled, not only dimmed (VoiceOver could still change it)');
+    t.eq((h.match(/<button class="app-advanced-btn" disabled onclick="onCalendar(Resync|CleanupDupes)\(this\)">/g) || []).length, 2,
+      '"Re-sync now" and "Remove duplicates" are disabled (they could only answer "No calendar selected" under a calendar shown chosen)');
+    const on = settings({ cfg: { enabled: true, mode: 'custom', targetId: 'psy', ownedAck: true } });
+    await on.p.renderCalendarSync();
+    t.ok(!/ disabled/.test(on.panel.innerHTML.replace('<option value="" disabled>', '')), 'switched on: nothing is disabled but the placeholder option');
+    t.eq((on.panel.innerHTML.match(/<button class="app-advanced-btn" onclick=/g) || []).length, 2, '…and both actions are the panel\'s own pills (.app-advanced-btn), as the Data section\'s are');
   }
 };

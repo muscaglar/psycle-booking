@@ -126,8 +126,12 @@ function initTheme() {
     window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () {
       var saved = _savedThemeId();
       if (!_themeById(saved)) {
-        _applyTheme(_resolveTheme());
+        var id = _resolveTheme();
+        _applyTheme(id);
         updateThemeIcon();
+        // The Membership picker repaints on this (js/tabs.js), or its pressed
+        // chip stays on the theme the system just left.
+        if (typeof PsycleEvents !== 'undefined') PsycleEvents.emit('theme:changed', id);
       }
     });
   }

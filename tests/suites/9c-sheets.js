@@ -230,7 +230,8 @@ module.exports = function (t) {
     ok(/createElementNS\('http:\/\/www\.w3\.org\/2000\/svg', 'circle'\)[\s\S]*?classList\.add\('pref-dot', 'pref-dot-prefer'\)/.test(patch) &&
       /createElementNS\('http:\/\/www\.w3\.org\/2000\/svg', 'path'\)[\s\S]*?classList\.add\('pref-dot', 'pref-dot-avoid'\)/.test(patch), 'prefer = a dot, avoid = a bar (a <path>: the seat rules style every <rect> in the seat) — two shapes, not two colours');
     ok(/g\.classList\.add\('pref-prefer'\)/.test(patch) && /g\.classList\.add\('pref-avoid'\)/.test(patch) && /_syncBikeSlotsA11y\(\)/.test(patch), 'the seat classes the spoken name is read from are still set, and the a11y pass still re-run');
-    ok(/<i class="seat-key is-prefer"><\/i> Your fav/.test(patch) && /<i class="seat-key is-avoid"><\/i> Avoid/.test(patch), 'its two legend entries use the same marks');
+    ok(/<i class="seat-key is-prefer"><\/i> Prefer</.test(patch) && /<i class="seat-key is-avoid"><\/i> Avoid</.test(patch), 'its two legend entries use the same marks');
+    ok(!/Your fav/.test(settingsSrc), '…and the same word as the Settings legend and the spoken seat name: "Prefer", not "Your fav" (the instructor star is the favourite)');
     ok(/_origShowBikePicker\.apply\(this, arguments\)/.test(patch), 'the wrapper still forwards EVERY argument (opts.clashLine rides seventh)');
   }
 

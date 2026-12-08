@@ -4037,9 +4037,33 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   font-family: var(--font-body);
   font-size: var(--text-xl);
 }
+/* Its ring is the box-shadow (no border for select:focus to colour): focus turns it to the ink, as #tab-membership .favs-search does. */
+.settings-panel .bike-pref-studio-select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
 .settings-panel .bike-pref-legend { font-size: var(--type-caption); color: var(--text-muted); }
 .settings-panel .bike-pref-legend i { border-radius: var(--radius-full); }
 .settings-panel .bike-pref-grid { border: 0; border-radius: var(--radius-chip); background: var(--sunken); }
+/* The preference map's seats as the picker draws them (#bikeSvg .bike-slot): round, numbered in the
+   display face, so the round legend swatches match the map again. Handheld zeroes --radius-full, so
+   they are square there, as in the picker. A CSS declaration beats the rects' rx attribute. */
+.settings-panel .bike-pref-svg-slot rect { rx: var(--radius-full); ry: var(--radius-full); }
+.settings-panel .bike-pref-svg-slot text { font-family: var(--font-display); font-size: var(--type-caption); font-weight: var(--weight-extrabold); font-variant-numeric: tabular-nums; }
+/* Calendar sync (the native apps): the same rows, pill select and hint size as the rest of the panel.
+   Its two actions are .app-advanced-btn pills (js/settings.js renderCalendarSync). */
+.settings-panel .cal-sync-row { text-transform: none; letter-spacing: 0; font-size: var(--type-body); font-weight: var(--weight-bold); color: var(--text); }
+.settings-panel .cal-sync-row select {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-2);
+  box-shadow: inset 0 0 0 var(--hairline) var(--line);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--type-body);
+  font-weight: var(--weight-normal);
+}
+.settings-panel .cal-sync-row select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
+.settings-panel .cal-sync-hint { font-size: var(--type-caption); }
 @media (max-width: 640px) {
   .settings-panel, .settings-header { border-radius: 0; }
   .settings-panel { box-shadow: none; }

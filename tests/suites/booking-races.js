@@ -581,6 +581,33 @@ module.exports = async function (t) {
     eq((grid.innerHTML.match(/onclick="[^"]*"/g) || []), ['onclick="toggleBikePref(4,7)"', 'onclick="toggleBikePref(4,9)"', 'onclick="toggleBikePref(4,NaN)"', 'onclick="toggleBikePref(4,12)"'],
       'bike preferences: studio and seat go into the handler as numbers');
     ok(grid.innerHTML.includes('bike-pref-svg-slot pref-avoid" data-slot="9"'), 'bike preferences: a saved preference still marks its seat');
+    // Keyboard and VoiceOver: each seat is a named button that says its state,
+    // in the picker's words (app.js _bikeSlotA11y); the label stays escaped.
+    ok(grid.innerHTML.includes('data-slot="9" role="button" tabindex="0" aria-label="Spot A&amp;B, one you avoid"') &&
+      grid.innerHTML.includes('data-slot="12" role="button" tabindex="0" aria-label="Spot 12, no preference"'),
+      'bike preferences: every seat is a focusable button named with its number and its state');
+    eq((grid.innerHTML.match(/role="button" tabindex="0"/g) || []).length, 4, 'bike preferences: all four seats reach the Tab order');
+    ok(!/aria-label="[^"]*<img/.test(grid.innerHTML), 'bike preferences: a hostile label is escaped in the spoken name too');
+  }
+
+  t.section('Settings → Bike preferences: a shallow room (two rows of six) draws its rows apart');
+  {
+    // x pitch 90, y pitch 110: the rows came out 32 px apart under 36 px seats,
+    // so the second row covered the first. Rows never get less room than columns.
+    const grid = { innerHTML: '', style: {} };
+    const slots = [];
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) slots.push({ id: r * 6 + c + 1, x: c * 90, y: r * 110 });
+    const ctx = t.vm.createContext({
+      window: {}, escapeHTML, _studioMap: { 4: { layout: { slots: slots } } },
+      getBikePrefs: () => ({ avoid: [], prefer: [] }),
+      document: { getElementById: id => (id === 'bikePrefStudio' ? { value: '4' } : grid) },
+    });
+    t.vm.runInContext(grab(settingsSrc, '  window.renderBikePrefGrid = function () {', '  };'), ctx);
+    ctx.window.renderBikePrefGrid();
+    const at = (attr) => [...new Set((grid.innerHTML.match(/<rect [^>]*>/g) || []).map((m) => Number(new RegExp(attr + '="([^"]*)"').exec(m)[1])))].sort((a, b) => a - b);
+    const ys = at('y'), xs = at('x');
+    ok(ys.length === 2 && ys[1] - ys[0] >= 36, 'the two rows do not overlap: row pitch ' + (ys[1] - ys[0]).toFixed(1) + ' px for 36 px seats');
+    ok(ys[1] - ys[0] >= (xs[1] - xs[0]) * 110 / 90 - 1, '…and a row gets the room a column does, per unit of the layout (to the rounded pixel)');
   }
 
   t.section('Bike picker: the dismiss button never reads as "cancel my booking"');

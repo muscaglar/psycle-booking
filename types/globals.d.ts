@@ -244,6 +244,7 @@ declare global {
   function onCalendarTargetChange(...args: any[]): any;
   function onCalendarResync(...args: any[]): any;
   function onCalendarCleanupDupes(...args: any[]): any;
+  function onCalendarAskAccess(...args: any[]): any;
   function exportSettings(...args: any[]): any;
   function importSettings(...args: any[]): any;
   function downloadBugReport(...args: any[]): any;

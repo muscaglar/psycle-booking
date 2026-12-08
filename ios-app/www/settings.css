@@ -359,6 +359,10 @@
 .bike-pref-svg-slot.pref-avoid text { fill: var(--badge-full-text, #e94560); }
 .bike-pref-svg-slot.pref-prefer rect { fill: var(--badge-highlight-bg, #0a2a1a); stroke: var(--badge-highlight-text, #5dba5d); }
 .bike-pref-svg-slot.pref-prefer text { fill: var(--badge-highlight-text, #5dba5d); }
+/* Keyboard focus, drawn ON the seat as the picker's is (#bikeSvg .bike-slot in
+   styles.css): an outline does not paint on an SVG <g> in WebKit. */
+.bike-pref-svg-slot:focus-visible { outline: none; }
+.bike-pref-svg-slot:focus-visible rect { stroke: var(--text-heading); stroke-width: 3; }
 
 /* Bike picker: preferences shown via text color only.
    Rect fill/stroke stays controlled by booking state (available/taken/selected/mine).
@@ -429,19 +433,9 @@
   flex-wrap: wrap;
 }
 
-.cal-sync-resync {
-  align-self: flex-start;
-  background: var(--bg-panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.cal-sync-resync:hover { border-color: var(--accent); }
-.cal-sync-resync:disabled { opacity: 0.6; cursor: default; }
+/* The two actions are the panel's own pills (.app-advanced-btn, css/crisp.css
+   9e.7); a disabled one (sync off, or a pass running) dims. */
+.cal-sync-actions .app-advanced-btn:disabled { opacity: 0.6; cursor: default; }
 
 .cal-sync-hint {
   font-size: var(--text-xs);
@@ -499,7 +493,9 @@
 }
 
 .diag-ok { color: #5dba5d; }
-.diag-bad { color: var(--accent, #e94560); }
+/* --danger, tuned per theme: the accent is each theme's ink now, so a bad
+   state in it read like a good one. */
+.diag-bad { color: var(--danger); }
 
 .diag-findings {
   display: flex;

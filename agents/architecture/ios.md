@@ -181,7 +181,9 @@ restore, no receipt validation and no server, and nothing about a tip is stored.
 
   Plugin calls must match @ebarooni/capacitor-calendar **v6** (`notes`, `alertOffsetInMinutes`, `deleteEventsById`, `createEvent` → `{result: "<id>"}`) plus our patched-in `timeZone` (IANA id → `EKEvent.timeZone`).
 
-  A reconcile never deletes without a live session and a loaded bookings list; "Re-sync now" and "Remove duplicates" report skipped vs synced truthfully (`_calSyncProblem`).
+  A reconcile never deletes without a live session and a loaded bookings list; "Re-sync now" and "Remove duplicates" report skipped vs synced truthfully (`_calSyncProblem`). `_deleteNativeEvents` counts only the ids the plugin lists under `deleted`, and a refused create is counted in the summary's `failed`: a pass that added nothing and had a create refused reads "Couldn't write to this calendar", never "Synced ✓".
+
+  With sync switched off, `renderCalendarSync` disables the target `<select>` and both actions (they could only answer "No calendar selected").
 
 ### Calendar hand-over and ownership ack
 
@@ -286,13 +288,15 @@ Any change to HOW a fire time is computed must also change the map entry (store 
 
 ### Calendar reconcile guards in source only
 
-- Guards that live in source only: an empty `_myBookings` is trusted only when `bookings:loaded` confirmed it (`_calServerConfirmedEmpty`); a 120-day look-ahead; an event is kept only when its title AND start (± 60 s) match, else deleted and recreated; a live booking's event is never deleted over missing `_eventCache` metadata; events with no `calendarId` and no marker are left alone; other calendars and past events are never touched; waitlisted entries build no event (`_buildCalEventData`).
+- Guards that live in source only: an empty `_myBookings` is trusted only when `bookings:loaded` confirmed it (`_calServerConfirmedEmpty`); a 120-day look-ahead; an event is kept only when its title AND start (± 60 s) match, else deleted and recreated; a live booking's event is never deleted over missing `_eventCache` metadata; events with no `calendarId` and no marker are left alone; other calendars and past events are never touched (an event that has already STARTED is skipped by the reconcile and not counted by `psycleCountForeignEvents`: the iPhone's EventKit range also returns events that began before `now` and have not ended, which Android's `DTSTART >= start` query never lists); waitlisted entries build no event (`_buildCalEventData`).
 
 ### Calendar pick and permission prompt
 
 - In today's UI every pick runs `_confirmCalendarOwnership` BEFORE `psycleSetCalendarConfig` (`onCalendarTargetChange`), and a refusal leaves nothing picked, so marker-only is reachable only for a target picked by a build older than the dialog.
 
-  `_ensureCalendarPermission()` REQUESTS iOS calendar access, so `psycleListCalendars`, `psycleCountForeignEvents`, the reconcile and merely opening Settings → Calendar Sync can raise the system prompt; a check-only read is `Calendar.checkAllPermissions()`.
+  `_ensureCalendarPermission()` REQUESTS iOS calendar access, so a bare `psycleListCalendars()`, `psycleCountForeignEvents` and the reconcile can raise the system prompt. The check-only read is `_calendarPermissionNoAsk()` (`Calendar.checkAllPermissions()` only): `psycleListCalendars({ ask: false })` answers `null` while access was never asked, `[]` when it was refused, the list when granted.
+
+  Only the member's own calendar action asks: `renderCalendarSync(ask)` passes `{ ask: false }` unless `ask` is true, which it is for `openSettings('calendar')` (the Calendar sync row), `onCalendarSyncToggle` switching sync on, and `onCalendarAskAccess` (the "Choose a calendar…" button the panel draws for `null`). Settings opened for Bike, Reminders, Data or with no section only reads; an empty list reads the permission through `window.psycleCalendarPermission` (the same check-only `_calendarPermissionNoAsk`) and draws "Psync can't see your calendars. Allow Calendar access for Psync in iOS Settings." ("Android Settings" on Android) when it is not granted, or "There is no calendar Psync can add events to. Add one in your calendar app." when it is.
 
   `openSettings('calendar')` opens the panel at that section; Membership's Calendar sync row and My Bookings' "Calendar sync settings" footer button (js/calendar.js `renderCalendarActions`, apps only) both call it. No booking flow offers calendar sync today — Settings is the only entry point.
 

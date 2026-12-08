@@ -178,14 +178,16 @@ silent notification** instead: from 90 minutes before your next held class until
 
 ## Calendar
 
-- Android asks for calendar access the first time Settings → Calendar Sync is opened. The hand-over dialog ("Let
-  Psync manage …?") and the reconcile are the iPhone app's, unchanged.
+- Android asks for calendar access the first time Membership → Calendar sync is opened (or "Choose a calendar…" is
+  tapped in Settings); Settings opened for anything else never asks. Refused, the panel says to allow Calendar access
+  for Psync in Android Settings. The hand-over dialog ("Let Psync manage …?") and the reconcile are the iPhone app's,
+  unchanged.
 - **The zone stamp.** The iPhone app stamps each event Europe/London through a patch to the calendar plugin's Swift.
   The Android side of that plugin stamps the phone's own zone and cannot be told otherwise. The event still starts
   at the right instant wherever the phone is; only the zone a calendar app prints beside it differs. In London there
   is no difference.
 - Android lists read-only calendars (Holidays, Birthdays) in the picker. Choosing one does no harm: creating an
-  event there fails and nothing else happens.
+  event there fails, nothing else happens, and "Re-sync now" says "Couldn't write to this calendar".
 - A Google calendar can keep a deleted event's row until its next sync. The bridge remembers what it deleted during
   a launch and ignores those rows, so a class cancelled and re-booked a moment later still gets its event. This was
   written from the plugin's source, not seen on a phone.
@@ -528,7 +530,8 @@ Console and a licence-tester account (`PLAY_STORE_DEPLOY.md`, step 5.11).
       approves it: nothing more is asked of you.
 
 **Calendar**
-- [ ] The permission prompt appears; the calendar list loads.
+- [ ] The permission prompt appears from Membership → Calendar sync, never from Bike / spot preferences or Data &
+      privacy; the calendar list loads.
 - [ ] The hand-over dialog counts the other events correctly; "Choose another" changes nothing; "Use this calendar"
       reconciles.
 - [ ] A held class appears with two alerts, at the right time; cancelling removes it; cancelling and re-booking the

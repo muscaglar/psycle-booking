@@ -543,12 +543,12 @@
           // paints nothing, which left a heading over an empty section.
           (window._nativeReminder ?
             '<div class="settings-section" id="settingsSecReminders">' +
-              '<div class="settings-section-title">Reminders</div>' +
+              '<div class="settings-section-title" role="heading" aria-level="3">Reminders</div>' +
               '<div id="reminderRow"></div>' +
             '</div>' : '') +
           '<div class="settings-section" id="settingsSecBike">' +
-            '<div class="settings-section-title">Bike / spot preferences</div>' +
-            '<select class="bike-pref-studio-select" id="bikePrefStudio" onchange="renderBikePrefGrid()">' +
+            '<div class="settings-section-title" role="heading" aria-level="3">Bike / spot preferences</div>' +
+            '<select class="bike-pref-studio-select" id="bikePrefStudio" aria-label="Studio" onchange="renderBikePrefGrid()">' +
               '<option value="">Select a studio…</option>' +
             '</select>' +
             // Swatches mirror .bike-pref-svg-slot in css/settings.css (same
@@ -562,11 +562,11 @@
           '</div>' +
           (typeof window.psycleListCalendars === 'function' ?
             '<div class="settings-section" id="settingsSecCalendar">' +
-              '<div class="settings-section-title">Calendar sync</div>' +
+              '<div class="settings-section-title" role="heading" aria-level="3">Calendar sync</div>' +
               '<div id="calendarSyncPanel" class="cal-sync-panel">Loading calendars…</div>' +
             '</div>' : '') +
           '<div class="settings-section" id="settingsSecData">' +
-            '<div class="settings-section-title">Data</div>' +
+            '<div class="settings-section-title" role="heading" aria-level="3">Data</div>' +
             '<div class="app-advanced">' +
               '<button class="app-advanced-btn" onclick="exportSettings()">Export settings</button>' +
               '<button class="app-advanced-btn" onclick="document.getElementById(\'settingsImportFile\')?.click()">Import settings</button>' +
@@ -578,7 +578,7 @@
           // The first-run welcome again (app.js replayOnboarding). It opens
           // over this panel and clears nothing; closing it lands back here.
           '<div class="settings-section">' +
-            '<div class="settings-section-title">Help</div>' +
+            '<div class="settings-section-title" role="heading" aria-level="3">Help</div>' +
             '<div class="app-advanced">' +
               '<button class="app-advanced-btn" onclick="if(typeof replayOnboarding===\'function\')replayOnboarding()">Show the welcome again</button>' +
             '</div>' +
@@ -590,7 +590,9 @@
     if (typeof window.renderThemePicker === 'function') window.renderThemePicker();
     if (typeof window.renderReminderRow === 'function') window.renderReminderRow();
     populateStudioSelect();
-    var calendarsReady = (typeof window.psycleListCalendars === 'function') ? renderCalendarSync() : null;
+    // Only the Calendar sync row may raise the system calendar prompt: opened
+    // for Bike, Reminders or Data, the panel only READS the permission.
+    var calendarsReady = (typeof window.psycleListCalendars === 'function') ? renderCalendarSync(section === 'calendar') : null;
     if (!section) return;
     var aimedAt = scrollSettingsTo(section);
     // The calendar list lands a moment later and grows ITS section, pushing the
@@ -699,6 +701,17 @@
   window.toggleFavFromSettings = function (instrId) {
     var sid = String(instrId);
     if (typeof favouriteInstructors === 'undefined') return;
+    // renderFavList rebuilds every row, so the star just pressed is gone and
+    // keyboard focus would fall to the page. Put it back on that instructor's
+    // star, wherever their row now is: only when a star in these lists had it
+    // (the instructor sheet calls this too, and hands focus back itself).
+    var ae = document.activeElement;
+    var fromList = (ae && ae.classList && ae.classList.contains('favs-star'))
+      ? ['favListMine', 'favListBooked', 'favListSearch'].find(function (lid) {
+          var c = document.getElementById(lid);
+          return c && c.contains(ae);
+        })
+      : null;
     // app.js applies the one change to the STORED list (setFavourite): saving
     // this page's Set wholesale could overwrite a list restored after it was read.
     if (typeof setFavourite === 'function') {
@@ -709,6 +722,13 @@
       if (typeof saveFavourites === 'function') saveFavourites(favouriteInstructors);
     }
     renderFavList();
+    if (fromList) {
+      var sel = '.favs-star[onclick="toggleFavFromSettings(' + Number(instrId) + ')"]';
+      var same = document.getElementById(fromList);
+      var star = (same && same.style.display !== 'none' && same.querySelector(sel)) ||
+        document.querySelector('#favListMine ' + sel + ', #favListBooked ' + sel + ', #favListSearch ' + sel);
+      if (star && typeof star.focus === 'function') { try { star.focus({ preventScroll: true }); } catch (e) {} }
+    }
     // The ★ filter beside Discover's instructor search reads the same list.
     if (typeof window.renderInstrChips === 'function') window.renderInstrChips();
   };
@@ -720,7 +740,11 @@
   // ═══════════════════════════════════════════════════════════════════
 
   // ── pure:calendar-sync:start
-  async function renderCalendarSync() {
+  // `ask`: may this render raise the system calendar prompt? Only the member's
+  // own calendar action says yes: the Calendar sync row (openSettings
+  // 'calendar'), switching sync on, and the "Choose a calendar…" button below.
+  // Settings opened for anything else only READS the permission.
+  async function renderCalendarSync(ask) {
     var panel = document.getElementById('calendarSyncPanel');
     if (!panel) return;
     if (typeof window.psycleListCalendars !== 'function') {
@@ -728,7 +752,16 @@
       return;
     }
     var cfg = window.psycleGetCalendarConfig();
-    var calendars = await window.psycleListCalendars();
+    var calendars = await window.psycleListCalendars(ask ? undefined : { ask: false });
+    // null = never asked: one button that asks (the tap is the in-app yes).
+    if (calendars === null) {
+      panel.innerHTML =
+        '<div class="app-advanced cal-sync-actions">' +
+          '<button class="app-advanced-btn" onclick="onCalendarAskAccess(this)">Choose a calendar…</button>' +
+        '</div>' +
+        '<div class="cal-sync-hint">Psync will ask for access to your calendars.</div>';
+      return;
+    }
 
     var chosen = cfg.mode === 'custom' && cfg.targetId;
     // Placeholder first; NO auto-create option — the user must pick an existing
@@ -740,7 +773,24 @@
         escapeHTML(c.title) + '</option>');
     });
 
+    // Nothing to list: access refused (say where to allow it), or allowed with
+    // no calendar that can take events (say that, not "refused"). The iPhone's
+    // words, re-worded for Android as tabs.js _osSettingsWords does (private there).
+    var android = false;
+    try { android = !!(window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'android'); } catch (e) {}
+    var noAccess = '';
+    if (calendars.length === 0) {
+      var perm = 'denied';
+      try { if (typeof window.psycleCalendarPermission === 'function') perm = await window.psycleCalendarPermission(); } catch (e) {}
+      noAccess = perm === 'granted' ?
+        'There is no calendar Psync can add events to. Add one in your calendar app.' :
+        'Psync can\'t see your calendars. Allow Calendar access for Psync in ' + (android ? 'Android' : 'iOS') + ' Settings.';
+    }
+
     var enabled = cfg.enabled;
+    // Sync off: the dimmed row and both actions really are off (a resync
+    // could only answer "No calendar selected" under a calendar shown chosen).
+    var off = enabled ? '' : ' disabled';
     panel.innerHTML =
       '<label class="cal-sync-row">' +
         '<span>Auto-add bookings to Calendar</span>' +
@@ -748,16 +798,18 @@
       '</label>' +
       '<label class="cal-sync-row cal-sync-target' + (enabled ? '' : ' is-disabled') + '">' +
         '<span>Write events to</span>' +
-        '<select id="calSyncTarget" onchange="onCalendarTargetChange(this)">' +
+        '<select id="calSyncTarget"' + off + ' onchange="onCalendarTargetChange(this)">' +
           options.join('') +
         '</select>' +
       '</label>' +
-      (enabled && !chosen ?
+      (noAccess ?
+        '<div class="cal-sync-hint" style="color:var(--accent,#1f6f5c)">' + noAccess + '</div>' :
+      enabled && !chosen ?
         '<div class="cal-sync-hint" style="color:var(--accent,#1f6f5c)">Choose a calendar to start syncing. Nothing is added until you pick one.</div>' : '') +
-      '<div class="cal-sync-actions">' +
-        '<button class="cal-sync-resync" onclick="onCalendarResync(this)">Re-sync now</button>' +
+      '<div class="app-advanced cal-sync-actions">' +
+        '<button class="app-advanced-btn"' + off + ' onclick="onCalendarResync(this)">Re-sync now</button>' +
         (typeof window.psycleCleanupDuplicates === 'function' ?
-          '<button class="cal-sync-resync" onclick="onCalendarCleanupDupes(this)">Remove duplicates</button>' : '') +
+          '<button class="app-advanced-btn"' + off + ' onclick="onCalendarCleanupDupes(this)">Remove duplicates</button>' : '') +
       '</div>' +
       '<div class="cal-sync-hint">' +
         'The calendar you pick becomes fully managed by Psync: upcoming events in it are ' +
@@ -771,7 +823,14 @@
 
   window.onCalendarSyncToggle = async function (checkbox) {
     await window.psycleSetCalendarConfig({ enabled: !!checkbox.checked });
-    renderCalendarSync();
+    renderCalendarSync(!!checkbox.checked); // switching sync ON is an in-app yes
+  };
+
+  // "Choose a calendar…", drawn while the permission was never asked: the
+  // member's tap, so this render may raise the system prompt.
+  window.onCalendarAskAccess = async function (btn) {
+    if (btn) btn.disabled = true;
+    try { await renderCalendarSync(true); } finally { if (btn) btn.disabled = false; }
   };
 
   /**
@@ -822,7 +881,11 @@
     if (r.error) return r.error;
     if (r.skipped === 'signed out') return 'Sign in to sync';
     if (r.skipped === 'busy') return 'Already syncing';
-    return r.skipped ? 'Bookings not loaded' : '';
+    if (r.skipped) return 'Bookings not loaded';
+    // Every create was refused (a read-only calendar, a failed commit): the
+    // pass ran, but nothing was written.
+    if (r.failed && !r.added) return 'Couldn\'t write to this calendar';
+    return '';
   }
 
   window.onCalendarTargetChange = async function (select) {
@@ -1046,7 +1109,11 @@
     var SLOT = 36, PAD = 16;
     var rangeX = maxX - minX || 1, rangeY = maxY - minY || 1;
     var svgW = Math.min(520, Math.max(280, slots.length * 20));
-    var svgH = Math.round(svgW * (rangeY / rangeX)) + PAD * 2;
+    // Rows never get less room than columns (the picker's rule): a shallow
+    // studio, two rows of six, grows taller instead of drawing its rows over
+    // each other. A deep studio keeps the height it always had.
+    var kX = (svgW - PAD * 2 - SLOT) / rangeX;
+    var svgH = Math.max(Math.round(svgW * (rangeY / rangeX)) + PAD * 2, Math.round(rangeY * kX) + PAD * 2 + SLOT);
     var sx = function (x) { return PAD + ((x - minX) / rangeX) * (svgW - PAD * 2 - SLOT); };
     var sy = function (y) { return PAD + ((y - minY) / rangeY) * (Math.max(100, svgH) - PAD * 2 - SLOT); };
     var h = Math.max(100, svgH);
@@ -1066,9 +1133,14 @@
       var id = Number(slot.id);
       var label = slot.label ?? slot.id;
       var cls = avoidSet.has(id) ? 'pref-avoid' : preferSet.has(id) ? 'pref-prefer' : '';
+      // Spoken as the picker's seats are (app.js _bikeSlotA11y): a button with
+      // its number and its state; Enter / Space reach it through app.js's
+      // document keydown handler, like every [role="button"] that is not a <button>.
+      var state = cls === 'pref-avoid' ? 'one you avoid' : cls === 'pref-prefer' ? 'one you prefer' : 'no preference';
       // As the bike picker: only NUMBERS go into the handler, and the label
       // (free text in Psycle's layout editor) is escaped — this is innerHTML.
       return '<g class="bike-pref-svg-slot ' + cls + '" data-slot="' + id + '" ' +
+        'role="button" tabindex="0" aria-label="Spot ' + escapeHTML(String(label)) + ', ' + state + '" ' +
         'onclick="toggleBikePref(' + Number(studioId) + ',' + id + ')" style="cursor:pointer">' +
         '<rect x="' + sx(slot.x) + '" y="' + sy(slot.y) + '" width="' + SLOT + '" height="' + SLOT + '"' +
         ' rx="6" stroke-width="1.5"/>' +
@@ -1106,7 +1178,16 @@
     prefs[key].avoid = avoid;
     prefs[key].prefer = prefer;
     saveBikePrefs(prefs);
+    // The map is rebuilt whole, so the seat that had focus is gone: put focus
+    // back on that seat (its new name says its new state). Only when focus
+    // was in the map: a tap from elsewhere leaves focus where it was.
+    var grid = document.getElementById('bikePrefGrid');
+    var hadFocus = !!(grid && document.activeElement && grid.contains(document.activeElement));
     renderBikePrefGrid();
+    if (hadFocus) {
+      var seat = document.querySelector('#bikePrefGrid [data-slot="' + Number(slotId) + '"]');
+      if (seat && typeof seat.focus === 'function') { try { seat.focus({ preventScroll: true }); } catch (e) {} }
+    }
   };
 
 
@@ -1169,7 +1250,7 @@
         if (prefs.avoid.length || prefs.prefer.length) {
           var legend = document.querySelector('.bike-legend');
           if (legend && !legend.querySelector('.pref-legend')) {
-            legend.innerHTML += '<span class="pref-legend"><i class="seat-key is-prefer"></i> Your fav</span>' +
+            legend.innerHTML += '<span class="pref-legend"><i class="seat-key is-prefer"></i> Prefer</span>' +
               '<span class="pref-legend"><i class="seat-key is-avoid"></i> Avoid</span>';
           }
         }
@@ -2034,23 +2115,23 @@
         '</div>' +
         '<div class="settings-body">' +
           '<div class="settings-section">' +
-            '<div class="settings-section-title">API health</div>' +
+            '<div class="settings-section-title" role="heading" aria-level="3">API health</div>' +
             '<div class="diag-block">' + diagApiHealthHTML(diag) + '</div>' +
           '</div>' +
           '<div class="settings-section">' +
-            '<div class="settings-section-title">Recent errors</div>' +
+            '<div class="settings-section-title" role="heading" aria-level="3">Recent errors</div>' +
             '<div class="diag-log">' + diagRecentLog('getErrorLog', 'message') + '</div>' +
           '</div>' +
           '<div class="settings-section">' +
-            '<div class="settings-section-title">Recent actions</div>' +
+            '<div class="settings-section-title" role="heading" aria-level="3">Recent actions</div>' +
             '<div class="diag-log">' + diagRecentLog('getActionLog', 'action') + '</div>' +
           '</div>' +
           '<div class="settings-section">' +
-            '<div class="settings-section-title">Environment</div>' +
+            '<div class="settings-section-title" role="heading" aria-level="3">Environment</div>' +
             '<div class="diag-block">' + diagEnvironmentHTML(diag) + '</div>' +
           '</div>' +
           '<div class="settings-section">' +
-            '<div class="settings-section-title">Tools</div>' +
+            '<div class="settings-section-title" role="heading" aria-level="3">Tools</div>' +
             '<div class="app-advanced">' +
               '<button class="app-advanced-btn" id="diagCopyBtn">Copy diagnostics</button>' +
               '<button class="app-advanced-btn" id="diagClearBtn">Clear logs</button>' +
@@ -2086,7 +2167,7 @@
     var el = document.getElementById('diagStatus');
     if (!el) return;
     el.style.display = '';
-    el.style.color = ok ? '#5dba5d' : '#e94560';
+    el.className = 'diag-status ' + (ok ? 'diag-ok' : 'diag-bad'); // the themed inks (css/settings.css), not fixed hexes
     el.textContent = msg;
     setTimeout(function () { if (el) el.style.display = 'none'; }, 3000);
   }

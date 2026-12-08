@@ -83,7 +83,7 @@ module.exports = async function (t) {
     const settings = read('js/settings.js');
     const data = between(settings, '\'<div class="settings-section" id="settingsSecData">\' +', 'Show the welcome again', 'the Data section');
     ok(/onclick="openPrivacyPolicy\(\)">Privacy policy<\/button>/.test(data), 'Settings → Data has a "Privacy policy" button');
-    ok(!/Open diagnostics/.test(settings) && !/settings-section-title">Diagnostics</.test(settings), 'no Settings section advertises Diagnostics');
+    ok(!/Open diagnostics/.test(settings) && !/settings-section-title"[^>]*>Diagnostics</.test(settings), 'no Settings section advertises Diagnostics');
     ok(/onclick="downloadBugReport\(\)">Bug report<\/button>/.test(data), 'the member\'s own route to the same facts, Bug report, is still there');
 
     const block = between(settings, "  var PRIVACY_POLICY_URL = ", '  var _diagReportText = null;', 'the privacy + five-tap block');

@@ -66,7 +66,7 @@ module.exports = async function (t) {
     const boot = (opts) => {
       opts = opts || {};
       const store = Object.assign({}, opts.store || {});
-      const log = { sets: [], mirrored: [], listeners: [] };
+      const log = { sets: [], mirrored: [], listeners: [], events: [] };
       const attrs = { 'data-theme': 'cloud' };
       const meta = { content: '#e6e9ee', setAttribute(k, v) { if (k === 'content') this.content = v; } };
       const style = { setProperty() {}, removeProperty() {} };
@@ -82,7 +82,7 @@ module.exports = async function (t) {
         window, localStorage, console, JSON, Object, String, Array, Promise,
         document: { documentElement: { style, getAttribute: (k) => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = String(v); } },
           querySelector: (sel) => (sel === 'meta[name="theme-color"]' ? meta : null), getElementById: () => null, createElement: () => ({}) },
-        PsycleEvents: { emit() {} }, getComputedStyle: () => ({ getPropertyValue: () => '' }),
+        PsycleEvents: { emit: (name, v) => log.events.push([name, v]) }, getComputedStyle: () => ({ getPropertyValue: () => '' }),
         haptic() {}, URLSearchParams, location: { search: opts.search || '' },
       });
       t.vm.runInContext(themeJs.slice(from, to), ctx, { filename: 'js/theme.js[A–A2]' });
@@ -124,6 +124,16 @@ module.exports = async function (t) {
     eq([threw, w.attrs['data-theme'], w.store.psycle_theme], [false, 'cloud', 'linen'], 'storage that refuses the rewrite: no throw, and the member still gets Cloud');
     w.log.listeners.forEach((fn) => fn());
     eq(w.attrs['data-theme'], 'cloud', '…even when the system scheme flips afterwards');
+    eq(w.log.events.filter((e) => e[0] === 'theme:changed'), [], '…and nothing says the theme changed: it did not');
+
+    // Following the system: a flip (Control Centre, sunset) changes the theme
+    // AND says so, or Membership's picker keeps pressing the chip it just left.
+    const sys = { store: {}, systemDark: false };
+    w = boot(sys);
+    sys.systemDark = true;
+    w.log.listeners.forEach((fn) => fn());
+    eq([w.attrs['data-theme'], w.log.events.filter((e) => e[0] === 'theme:changed')], ['graphite', [['theme:changed', 'graphite']]],
+      'nothing saved, the system turns dark → Graphite, and theme:changed is emitted (the picker repaints on it, js/tabs.js)');
 
     eq(typeof w.window.setAppTheme, 'function', 'setAppTheme is exposed');
     w = boot({ store: { psycle_theme: 'cloud' } });

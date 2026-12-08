@@ -27,7 +27,7 @@ Read this when you add, change or retire a theme, touch `themeBoot`, or a css/cr
 - Resolution (`_resolveTheme`): a saved `psycle_theme` that is a registry id wins (a retired id counts as the theme
   that replaced it). Anything else — nothing saved, or a legacy `"dark"` / `"light"` — follows the system:
   `prefers-color-scheme: dark` → Graphite, otherwise Cloud, and keeps following it live until an explicit choice is
-  saved.
+  saved (each live flip emits `theme:changed`, as `setAppTheme` does, so the Membership picker repaints its pressed chip).
 - The picker renders from the registry in Membership → Appearance; `?theme=id` deep-links and persists a theme.
 - **Mono themes on a phone**: Terminal and Handheld swap in a monospace body face, in which the date row's five ranges
   are wider than a phone. At ≤640px — there only, and in those two themes only — `.date-track` is a two-row grid
