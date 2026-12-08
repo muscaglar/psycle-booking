@@ -13,6 +13,8 @@ module.exports = function (t) {
   const need = {}; // selector -> Set(property)
   OLD.forEach((f) => rules(read(f)).forEach((r) => decls(r.body).forEach((d) => { if (/safe-area-inset/.test(d.value)) r.sels.forEach((s) => { (need[s] = need[s] || new Set()).add(d.prop); }); })));
   ok(Object.keys(need).length >= 10 && need['.settings-header'] && need['.settings-header'].has('padding-top'), 'the older sheets set insets on ' + Object.keys(need).length + ' selectors (the Settings header among them)');
+  ok(!!need['.confirm-overlay'] && need['.confirm-overlay'].has('padding-top') && need['.confirm-overlay'].has('padding-bottom'),
+    'the .confirm-overlay frame (confirmModal, the usual-week sheet, which can be full height) is padded by both insets');
   // The inset was deliberately moved to another part: the seat picker's sheet hands its bottom inset to the sticky action bar.
   const ALLOWED_MOVES = { '#bikeModal .modal': '#bikeModal .modal-actions' };
   const crisp = rules(read('crisp.css'));

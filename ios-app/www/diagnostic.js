@@ -327,14 +327,14 @@
 
       var banner = document.createElement('div');
       banner.id = SAFE_BANNER_ID;
-      banner.className = 'safe-mode-banner';
+      banner.className = 'app-banner safe-mode-banner';
       banner.setAttribute('role', 'alert');
-      // Layout stays inline (mirrors #sessionBanner); the amber/warning COLOURS
-      // come from the .safe-mode-banner rule in css/styles.css, shared with
-      // .app-banner, so the bar follows the theme instead of being a fixed
-      // dark-mode brown on the light themes.
-      banner.style.cssText =
-        'display:flex;padding:10px 24px;font-size:13px;align-items:center;gap:12px';
+      // Class-styled like #sessionBanner: layout, the inset rounded card and
+      // the amber COLOURS come from .app-banner (css/styles.css, crisp.css
+      // section 8, discover-layout-fix.css), its buttons from
+      // .app-banner-action / .app-banner-close. .safe-mode-banner stays for the
+      // theme ink overrides (css/theme.css). JS sets only display.
+      banner.style.display = 'flex';
 
       var msg = document.createElement('span');
       msg.textContent = 'Psycle has changed something, so parts of Psync may not work properly ' +
@@ -343,10 +343,8 @@
 
       var details = document.createElement('button');
       details.type = 'button';
+      details.className = 'app-banner-action';
       details.textContent = 'Details';
-      details.style.cssText =
-        'background:none;border:none;color:inherit;font-weight:700;cursor:pointer;' +
-        'font-size:13px;text-decoration:underline;padding:0';
       // settings.js's window.openDiagnostics is the real panel; the bare name
       // here is this module's own fallback, which only opens Settings.
       details.onclick = function () {
@@ -357,10 +355,8 @@
       var dismiss = document.createElement('button');
       dismiss.type = 'button';
       dismiss.setAttribute('aria-label', 'Dismiss');
+      dismiss.className = 'app-banner-close';
       dismiss.textContent = '×';
-      dismiss.style.cssText =
-        'margin-left:auto;background:none;border:none;color:inherit;cursor:pointer;' +
-        'font-size:16px;line-height:1';
       dismiss.onclick = function () { removeBanner(); };
       banner.appendChild(dismiss);
 

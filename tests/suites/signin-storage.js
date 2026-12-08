@@ -276,6 +276,30 @@ module.exports = async function (t) {
     eq(external, [], 'the page loads nothing from another origin');
   }
 
+  t.section('login.html: in the web sign-in popup, the links back to the app close it');
+  {
+    // openLoginPopup (js/app.js) opens this page in a 420x520 window. Its
+    // "Back to Psync" / "Open Psync" links used to load a SECOND copy of the
+    // app inside it, with the real one still open behind.
+    const loginHtml = t.readSource('login.html');
+    const block = (/<script data-popup-back>([\s\S]*?)<\/script>/.exec(loginHtml) || [])[1];
+    ok(!!block, 'login.html carries the popup-back script, in an ATTRIBUTED tag (the first bare one stays the sign-in logic)');
+    const links = loginHtml.match(/<a href="\.\/psycle-finder\.html"/g) || [];
+    eq(links.length, 2, 'the page has its two links back to the app ("Back to Psync", "Open Psync")');
+    const run = (opener) => {
+      const anchors = [0, 1].map(() => ({ on: {}, addEventListener(type, fn) { this.on[type] = fn; } }));
+      const out = { closed: 0, prevented: 0 };
+      const win = { opener, close: () => { out.closed++; } };
+      const ctx = t.vm.createContext({ window: win, document: { querySelectorAll: (sel) => (sel === 'a[href="./psycle-finder.html"]' ? anchors : []) } });
+      t.vm.runInContext(block || '', ctx, { filename: 'login.html[data-popup-back]' });
+      anchors.forEach((a) => a.on.click && a.on.click({ preventDefault: () => { out.prevented++; } }));
+      return [out.prevented, out.closed];
+    };
+    eq(run({ closed: false }), [2, 2], 'opened as a popup by the app: each link closes the popup instead of navigating');
+    eq(run(null), [0, 0], 'no opener (the iPhone and Android apps, a blocked popup, a direct visit): the links navigate as before');
+    eq(run({ closed: true }), [0, 0], 'the app tab was closed first: the links navigate, rather than leaving the member with nothing');
+  }
+
   // ── Favourites vs the iOS restore ────────────────────────────────────────
   t.section('Favourites: read again after the iOS Preferences restore; one change is applied to what is STORED');
   {

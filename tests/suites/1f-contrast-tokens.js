@@ -278,7 +278,7 @@ module.exports = function (t) {
     const m = r && /(?:^|[;\s])color\s*:\s*var\((--[a-z0-9-]+)\)/.exec(r.body);
     return m ? m[1] : sourceToken;
   }
-  // Session-expired / safe-mode banner: the waitlist chip's colours, 13px copy.
+  // Session-expired / safe-mode banner: the waitlist chip's colours.
   t.ok(decl('.app-banner, .safe-mode-banner', 'color').indexOf('var(--badge-waitlist-text') === 0 &&
     decl('.app-banner, .safe-mode-banner', 'background').indexOf('var(--badge-waitlist-bg') === 0,
     'the warning banner still takes its colours from --badge-waitlist-*');

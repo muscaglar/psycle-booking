@@ -84,14 +84,18 @@ catch (e) { document.documentElement.style.display = 'none'; }
         return true;
       } catch (e) { return false; }
     }
+    // Spoken through app.js's announce() (the fixed #srStatus region) each
+    // time the bar goes from hidden to shown. The bar itself has no role: a
+    // live region added at the moment of the message is often never read,
+    // and one that is read would be spoken twice.
+    function say() { try { if (typeof announce === 'function') announce('A new version of Psync is ready. Reload to use it.'); } catch (e) {} }
     function showBar() {
       if (!document.body) { document.addEventListener('DOMContentLoaded', showBar); return; }
       var bar = document.getElementById('updateBanner');
-      if (bar) { bar.style.display = 'flex'; return; }
+      if (bar) { if (bar.style.display !== 'flex') say(); bar.style.display = 'flex'; return; }
       bar = document.createElement('div');
       bar.id = 'updateBanner';
       bar.className = 'app-banner app-banner-info';
-      bar.setAttribute('role', 'status');
       bar.style.display = 'flex';
       var msg = document.createElement('span');
       msg.textContent = 'A new version of Psync is ready.';
@@ -112,6 +116,7 @@ catch (e) { document.documentElement.style.display = 'none'; }
       var anchor = document.getElementById('sessionBanner');
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(bar, anchor.nextSibling);
       else document.body.insertBefore(bar, document.body.firstChild);
+      say();
     }
     sw.addEventListener('controllerchange', function () {
       // Nobody is looking (hidden, or the page is under 5s old): just reload.
@@ -142,6 +147,7 @@ catch (e) { document.documentElement.style.display = 'none'; }
      component. LAST on purpose — at equal specificity it overrides the sheets above. -->
 <link rel="stylesheet" href="css/crisp.css">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Psync">
 </head>
@@ -312,6 +318,7 @@ catch (e) { document.documentElement.style.display = 'none'; }
 
 <div class="results" id="results">
   <div class="discover-empty-state">
+    <div class="tab-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
     <div class="discover-empty-title">Find your<br>next class</div>
     <div id="discoverQuickWrap">
       <div class="discover-quick-actions">

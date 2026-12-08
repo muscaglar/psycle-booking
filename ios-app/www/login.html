@@ -46,6 +46,7 @@ catch (e) { document.documentElement.style.display = 'none'; }
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -442,6 +443,20 @@ window._psycleAndroidBack = function () {
   location.href = (typeof APP_URL === 'string' && APP_URL) || './psycle-finder.html';
   return true;
 };
+</script>
+<!-- Opened by openLoginPopup (js/app.js) as a small window on the web, this
+     page's two links back to the app ("Back to Psync", "Open Psync") close it:
+     the app is still open in the tab behind it, and following the link would
+     load a second copy of Psync inside the popup. With no opener (the iPhone
+     and Android apps, a blocked popup, a direct visit) or a closed one, they
+     navigate as before. (An attribute on the tag, on purpose: the first
+     attribute-less script must stay the sign-in logic above.) -->
+<script data-popup-back>
+Array.prototype.forEach.call(document.querySelectorAll('a[href="./psycle-finder.html"]'), function (a) {
+  a.addEventListener('click', function (e) {
+    if (window.opener && !window.opener.closed) { e.preventDefault(); window.close(); }
+  });
+});
 </script>
 </body>
 </html>

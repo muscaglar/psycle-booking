@@ -1970,11 +1970,13 @@ window.addEventListener('online', function() {
 function _setOfflineBanner(show) {
   let el = document.getElementById('offlineBanner');
   if (!show) { if (el) el.style.display = 'none'; return; }
+  // Spoken once per appearance, like the session banner: the bar has no role,
+  // because a live region added (or unhidden) with its text is often never read.
+  const wasShown = !!el && el.style.display === 'flex';
   if (!el) {
     el = document.createElement('div');
     el.id = 'offlineBanner';
     el.className = 'app-banner';
-    el.setAttribute('role', 'status');
     el.innerHTML = `<span>You're offline — times and availability may be out of date.</span>
       <button type="button" class="app-banner-close" aria-label="Dismiss" onclick="this.parentNode.style.display='none'">×</button>`;
   }
@@ -1985,6 +1987,7 @@ function _setOfflineBanner(show) {
   if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling);
   else document.body.insertBefore(el, document.body.firstChild);
   el.style.display = 'flex';
+  if (!wasShown && typeof announce === 'function') announce("You're offline. Times and availability may be out of date.");
 }
 window.addEventListener('offline', function() { _setOfflineBanner(true); });
 window.addEventListener('online', function() { _setOfflineBanner(false); });

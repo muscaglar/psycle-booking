@@ -190,6 +190,8 @@
   // app stays shoved up. The real scroller is .tab-content, so the document
   // itself should never hold a scroll offset. Snap it back to 0 once focus
   // leaves all text fields (i.e. the keyboard is going away).
+  // Phone shell only (max-width: 640px, css/tabs.css): wider than that the
+  // DOCUMENT is the scroller and its offset is the member's place.
   // ═══════════════════════════════════════════════════════════════════
   function _isTextField(el) {
     return !!(el && el.matches &&
@@ -200,6 +202,7 @@
     // Defer so we run after the keyboard-dismiss + any focus move settles.
     setTimeout(function () {
       if (_isTextField(document.activeElement)) return; // moved to another field — keyboard still up
+      if (window.matchMedia && !window.matchMedia('(max-width: 640px)').matches) return; // the document scrolls here: leave it be
       window.scrollTo(0, 0);
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
       if (document.body) document.body.scrollTop = 0;

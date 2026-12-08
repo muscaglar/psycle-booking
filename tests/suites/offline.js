@@ -543,8 +543,8 @@ module.exports = async function (t) {
 
     function swWorld(o) {
       o = o || {};
-      const w = { reloads: 0, listeners: {}, bars: [], now: 1000000, session: t.makeFakeLocalStorage(), busyBtn: null, dialog: false, active: null };
-      const mkEl = () => { const e = { style: {}, children: [], setAttribute() {}, appendChild(c) { e.children.push(c); } }; return e; };
+      const w = { reloads: 0, listeners: {}, bars: [], said: [], now: 1000000, session: t.makeFakeLocalStorage(), busyBtn: null, dialog: false, active: null };
+      const mkEl = () => { const e = { style: {}, children: [], attrs: {}, setAttribute(k, v) { e.attrs[k] = v; }, appendChild(c) { e.children.push(c); } }; return e; };
       const anchor = { parentNode: { insertBefore: (bar) => { w.bars.push(bar); } }, nextSibling: null };
       const sw = o.sw === undefined ? { controller: o.controller === false ? null : {}, addEventListener: (type, fn) => { w.listeners[type] = fn; } } : o.sw;
       const doc = {
@@ -559,6 +559,7 @@ module.exports = async function (t) {
         navigator: { serviceWorker: sw }, document: doc, sessionStorage: o.noSession ? { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } } : w.session,
         location: { reload: () => { w.reloads++; } },
         _dialogOpen: () => w.dialog,
+        announce: (text) => { w.said.push(text); },
         __w: w,
       });
       t.vm.runInContext('Date.now = function () { return __w.now; };', ctx);
@@ -605,6 +606,11 @@ module.exports = async function (t) {
       t.eq(bar.style.display, 'none', 'its × dismisses it');
       s.fire();
       t.eq([s.bars.length, bar.style.display], [1, 'flex'], 'a later take-over brings the same bar back (no duplicates)');
+      t.eq(s.said, ['A new version of Psync is ready. Reload to use it.', 'A new version of Psync is ready. Reload to use it.'],
+        'spoken through announce() each time it goes from hidden to shown: once when built, once more after × and a later take-over');
+      s.fire();
+      t.eq(s.said.length, 2, '…never again while it is already on screen');
+      t.ok(!('role' in bar.attrs), 'the bar itself is not a live region (inserted with its text it is often never read, and read it would be spoken twice)');
 
       s = swWorld({ hidden: true }); s.now += 60000; s.dialog = true; s.fire();
       t.eq([s.reloads, s.bars.length], [0, 1], 'hidden but a dialog is open: the bar, not a reload');
@@ -631,6 +637,28 @@ module.exports = async function (t) {
       t.eq((rule(sel).replace(/var\(--[a-z0-9-]+\s*,\s*#[0-9a-f]{3,8}\)/gi, 'var()').match(/#[0-9a-f]{3,8}\b|rgba?\(/gi) || []), [], sel + ' has no fixed colours (tokens only)');
     });
     t.ok(/el\.id = 'offlineBanner';\s*el\.className = 'app-banner';/.test(appSrc), 'the offline bar is a plain (amber, AA-checked) .app-banner');
+    {
+      // The real _setOfflineBanner against a fake page: spoken once per appearance.
+      const from = appSrc.indexOf('function _setOfflineBanner(show) {');
+      const to = appSrc.indexOf('\n}\n', from) + 3;
+      t.ok(from !== -1 && to > from, '_setOfflineBanner can be sliced (anchor moved? update tests/suites/offline.js)');
+      let bar = null;
+      const said = [];
+      const page = {
+        body: { firstChild: null, insertBefore: (el) => { bar = el; } },
+        getElementById: (id) => (id === 'offlineBanner' ? bar : null),
+        createElement: () => ({ style: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }),
+      };
+      const c = t.vm.createContext({ document: page, announce: (text) => said.push(text) });
+      t.vm.runInContext(appSrc.slice(from, to), c, { filename: 'js/app.js[_setOfflineBanner]' });
+      c._setOfflineBanner(true);
+      c._setOfflineBanner(true);
+      t.eq(said, ["You're offline. Times and availability may be out of date."], 'the offline bar is announced when it appears, and not again while it is up');
+      c._setOfflineBanner(false);
+      c._setOfflineBanner(true);
+      t.eq(said.length, 2, '…and again when it comes back after being hidden');
+      t.ok(!!bar && !('role' in bar.attrs), 'the offline bar itself is not a live region (announce() speaks it)');
+    }
 
     // The new surfaces hold 12–13px copy: AA in EVERY theme (Handheld is the tight one).
     const themeCss = t.readSource('css/theme.css');

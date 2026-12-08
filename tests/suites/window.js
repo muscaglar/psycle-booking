@@ -721,6 +721,9 @@ module.exports = async function (t) {
     t.ok(/onclick="openLoginPopup\(\)"/.test(html) && />Sign in</.test(html) && !/search\(/.test(html), '401 with the token gone: "Sign in" — "Try again" re-sent the request unauthenticated and came straight back');
     html = fail(new Error('HTTP 403'), 'tok');
     t.ok(/onclick="search\(\{ force: true \}\)"/.test(html) && !/openLoginPopup/.test(html), '403 also classifies as auth, but the session is alive: still "Try again"');
+    t.ok(!/session has expired/i.test(html) && /didn't allow/.test(html), '…and its sentence never says the session expired: a 403 is a refusal inside a live session');
+    t.ok(/session has expired/.test(apiBox.PsycleAPI.categorizeError(401).userMessage) && apiBox.PsycleAPI.categorizeError({ status: 403, ok: false }).type === 'auth',
+      'a 401 keeps "Your session has expired", and a 403 keeps the type auth (only its sentence differs)');
     const seen = {};
     html = fail(new Error('HTTP 503'), 'tok', seen);
     // Wave 2: over a provisional window (today's key, yesterday's days) a plain

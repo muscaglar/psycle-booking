@@ -172,4 +172,31 @@ module.exports = function (t) {
   bare._busyLabel(b);
   t.eq([b.textContent, b.style.minWidth], ['…', undefined], 'no MutationObserver in the engine → no hold that nothing could release');
   t.eq(app.split("btn.textContent = '…';").length - 1, 1, "every busy label goes through _busyLabel (the one raw '…' write is inside it)");
+
+  // js/interactions.js A2 snaps the DOCUMENT back to 0 when the keyboard goes
+  // away (an iOS WKWebView drift). That is right only inside css/tabs.css's
+  // phone shell, where .tab-content scrolls; wider, the document IS the
+  // scroller and a blur used to throw the member back to the top.
+  t.section('Keyboard scroll-drift fix: only the phone shell resets the document');
+  {
+    const ix = t.readSource('js/interactions.js');
+    const a = ix.indexOf('  function _isTextField(el) {');
+    const z = ix.indexOf('  // ═══', a);
+    t.ok(a !== -1 && z > a, 'A2 can be sliced from js/interactions.js (anchors moved? update tests/suites/1g-layout-fixes.js)');
+    const blur = (phone) => {
+      let onFocusOut = null, later = null, scrolls = 0;
+      const scroller = { scrollTop: 900 };
+      const doc = { addEventListener: (type, fn) => { if (type === 'focusout') onFocusOut = fn; }, activeElement: null, scrollingElement: scroller, body: { scrollTop: 0 } };
+      const win = { matchMedia: (q) => ({ matches: phone && q === '(max-width: 640px)' }), scrollTo: () => { scrolls++; } };
+      const c = t.vm.createContext({ document: doc, window: win, setTimeout: (fn) => { later = fn; } });
+      t.vm.runInContext(ix.slice(a, z), c, { filename: 'js/interactions.js[A2]' });
+      onFocusOut({ target: { matches: () => true } });
+      if (later) later();
+      return [scroller.scrollTop, scrolls];
+    };
+    t.eq(blur(true), [0, 1], 'phone shell (max-width: 640px): leaving a text field snaps the document back to 0');
+    t.eq(blur(false), [900, 0], 'wider than a phone the document scrolls: leaving a text field keeps the member where they were');
+    t.ok(/@media \(max-width: 640px\) \{\s*html \{ height: 100%; \}\s*body \{[^}]*overflow: hidden;/.test(t.readSource('css/tabs.css')),
+      "the breakpoint A2 tests is the one where css/tabs.css's phone shell stops the document scrolling");
+  }
 };

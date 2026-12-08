@@ -122,4 +122,24 @@ module.exports = async function (t) {
   ['waitlist', 'waitlist-join', 'waitlist-offer'].forEach((kind) => t.ok(appSrc.indexOf("_recordShape('" + kind + "'") !== -1, "the '" + kind + "' sample is still taken"));
   const pureFrom = appSrc.indexOf('// ── waitlist:pure:start'), pureTo = appSrc.indexOf('// ── waitlist:pure:end');
   t.ok(appSrc.slice(pureFrom, pureTo).indexOf('_recordShape') === -1 && (hFrom < pureFrom || hFrom > pureTo), '_recordShape lives outside the DOM-free waitlist:pure block (it reads window)');
+
+  // ── The banner it raises ─────────────────────────────────────────────────
+  // It once laid itself out inline (13px, its own padding, no class on its
+  // buttons): the one square, full-bleed bar among the inset .app-banner cards,
+  // with a 9x16 dismiss button.
+  t.section('Diagnostics wiring: the Psycle-changed banner is an .app-banner like the others');
+  sb = makeSandbox();
+  const made = [];
+  const el = (tag) => { const e = { tag, style: {}, children: [], attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); } }; made.push(e); return e; };
+  const body = el('body');
+  sb.document = { body, getElementById: () => null, createElement: el };
+  body.insertBefore = (c) => { body.children.unshift(c); };
+  sb.PsycleDiag.enterSafeMode('test');
+  const bar = body.children[0];
+  t.ok(!!bar && bar.id === 'safeModeBanner' && /(^| )app-banner( |$)/.test(bar.className) && /(^| )safe-mode-banner( |$)/.test(bar.className),
+    'the banner carries .app-banner (layout, inset card) and keeps .safe-mode-banner (the theme ink rules)');
+  t.eq(bar && Object.keys(bar.style), ['display'], 'JS sets only display: no inline padding or font size to beat .app-banner');
+  const [details, dismiss] = bar ? bar.children.filter((c) => c.tag === 'button') : [];
+  t.eq([details && details.className, dismiss && dismiss.className, Object.keys((details || {}).style || {}).length + Object.keys((dismiss || {}).style || {}).length],
+    ['app-banner-action', 'app-banner-close', 0], 'Details and × are the shared banner buttons (the × gets the 44px tap area), with no inline style');
 };

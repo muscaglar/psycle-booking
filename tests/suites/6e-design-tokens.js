@@ -112,6 +112,19 @@ module.exports = function (t) {
     const r = contrast(tk['--toast-ink'], tk['--toast-bg']);
     t.ok(r >= 4.5, id + ': toast copy ' + tk['--toast-ink'] + ' on --toast-bg ' + tk['--toast-bg'] + ' is ' + r.toFixed(2) + ':1 (≥4.5)');
   });
+  // Its edge: crisp.css sets border: 0, so --toast-border is painted only by an
+  // inset hairline. Where the toast ground IS the sheet's (--bg-panel) that
+  // ring is the pill's only edge: on Terminal / Handheld it once floated as
+  // bare text over a sheet, its box blanking the buttons under it.
+  const crispToast = (/\n\.toast \{([^}]*)\}/.exec(t.readSource('css/crisp.css').replace(/\/\*[\s\S]*?\*\//g, '')) || [])[1] || '';
+  t.ok(/box-shadow:\s*inset 0 0 0 var\(--hairline\) var\(--toast-border\), var\(--shadow-float\);/.test(crispToast),
+    'crisp.css .toast draws --toast-border as an inset hairline (a ring that does not grow the box), under the float shadow');
+  themeIds.forEach((id) => {
+    const tk = themeTokens(id);
+    if (String(tk['--toast-bg']).toLowerCase() !== String(tk['--bg-panel']).toLowerCase()) return;
+    t.ok(String(tk['--toast-border']).toLowerCase() !== String(tk['--toast-bg']).toLowerCase(),
+      id + ': the toast ground is the sheet colour (' + tk['--toast-bg'] + '), so its edge --toast-border ' + tk['--toast-border'] + ' differs from it');
+  });
   // The pull-to-refresh pill wears the same ground, so it takes the same ink.
   t.eq([tokenOf(decls(themeRules, '.pull-indicator', 'background')[0]), tokenOf(decls(themeRules, '.pull-text', 'color')[0])], ['--toast-bg', '--toast-ink'],
     'the pull-to-refresh pill: toast ground, toast ink');

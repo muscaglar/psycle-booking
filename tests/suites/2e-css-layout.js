@@ -90,6 +90,26 @@ module.exports = function (t) {
     'travel notice: the notice is the containing block, the button stays unpositioned');
   t.ok(/top:\s*0/.test(notice || '') && /bottom:\s*0/.test(notice || '') && /right:\s*0/.test(notice || ''),
     'travel notice × area is bounded by the notice (never onto the instructor box above it)');
+  const crispNotice = (noComments(t.readSource('css/crisp.css')).match(/\n\.travel-notice \{([^}]*)\}/) || [])[1];
+  t.ok(!!crispNotice && /border: 0;/.test(crispNotice) && /var\(--radius-5xl\)/.test(crispNotice) && !/--accent-blue/.test(styles),
+    'travel notice: the banners\' soft Crisp card, with no hairline box and no blue stripe from an undefined token (colour means class type)');
+  t.ok(!!crispNotice && !/position|padding|margin/.test(crispNotice), '…and crisp.css sets none of its box metrics: the × area is measured from the notice\'s own box');
+
+  // Banner × (session, offline, new version, Psycle-changed): a ~9x16 glyph.
+  // The area reaches into the banner's right padding, never past the banner,
+  // and what it takes from the text side stays under the flex gap, so a tap on
+  // "Sign in again" / "Reload" / "Details" beside it is never a dismiss.
+  const bannerArea = ruleBody(tap, '.app-banner-close::after', 'width');
+  const bannerReach = ((bannerArea || '').match(/right:\s*calc\(var\((--[\w-]+)\) \* -1\)/) || [])[1];
+  const bannerPads = ['.app-banner', '.app-banner-danger'].map((sel) => ((ruleBody(styles, sel, 'padding') || '').match(/padding:\s*var\(--[\w-]+\) var\((--[\w-]+)\);/) || [])[1]);
+  const bannerGap = ((ruleBody(styles, '.app-banner', 'gap') || '').match(/gap:\s*var\((--[\w-]+)\)/) || [])[1];
+  t.ok(/(^|[\s,])\.app-banner-close\s*[,{]/.test(relSelectors),
+    'banner ×: the button is the containing block of its own area');
+  t.ok(/width:\s*var\(--tap-min\)/.test(bannerArea || '') && /height:\s*var\(--tap-min\)/.test(bannerArea || ''), 'banner × area is --tap-min square');
+  t.ok(!!bannerReach && bannerPads.every((p) => !!p && px(bannerReach) <= px(p)),
+    "banner × reaches right no further than the banner's own inline padding (" + bannerPads.join(', ') + ')');
+  t.ok(!!bannerReach && !!bannerGap && px('--tap-min') - px(bannerReach) - 9 < px(bannerGap),
+    'banner × takes less than the ' + bannerGap + ' gap from the text side: it never covers the action beside it');
 
   t.section('Tap targets: no area reaches a neighbouring control');
   // Refresh sits above Clear filters, `gap` apart; Clear wipes the filters unasked.

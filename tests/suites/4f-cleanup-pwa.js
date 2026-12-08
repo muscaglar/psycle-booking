@@ -227,6 +227,9 @@ module.exports = async function (t) {
     t.ok(login.indexOf('<meta name="theme-color"') < login.indexOf('<script id="themeBoot">') && login.indexOf('<script id="themeBoot">') < login.indexOf('<style>'),
       'login.html: meta, then script, then styles');
     t.eq((head.match(/<meta name="theme-color"/g) || []).length, 1, 'exactly one theme-color meta (theme.js updates the first it finds)');
+    [['psycle-finder.html', finder], ['login.html', login]].forEach(([f, page]) => t.ok(
+      /<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">/.test(page),
+      f + ': the standard mobile-web-app-capable meta sits beside the apple one (Chromium logs a deprecation warning on every launch without it; older iOS Safari still reads the apple one)'));
     t.ok(head.indexOf('<script id="themeBoot">') < head.indexOf('<link rel="stylesheet"'), 'it runs before the stylesheets are even requested');
     t.ok(!/js\/|css\/|fonts\//.test(finderBoot), 'nothing in it would be rewritten by build.js\'s path flattening');
     t.ok(/<html lang="en-GB" data-theme="cloud">/.test(finder) && /<html lang="en-GB" data-theme="cloud">/.test(login), 'both pages still start as Cloud if the script cannot run');

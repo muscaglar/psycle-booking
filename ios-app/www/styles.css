@@ -736,7 +736,8 @@ select:focus, input:focus {
 /* Underlined + heading ink rather than an accent colour: accent-on-amber
    is below 4.5:1 in some themes. */
 .app-banner-action { color: var(--text-heading, #fff); font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 2px; }
-.app-banner-close { margin-left: auto; background: none; border: none; color: inherit; cursor: pointer; font-size: var(--text-xl); line-height: 1; }
+/* Its hit area is the Tap targets block's ::after: the glyph keeps its size. */
+.app-banner-close { margin-left: auto; background: none; border: none; color: inherit; cursor: pointer; font-family: inherit; font-size: var(--text-xl); line-height: 1; }
 .app-banner code { background: var(--bg-deep, #111); color: var(--text, #f0f0f0); padding: 2px var(--space-2); border-radius: var(--radius-sm); }
 
 /* #offlineBanner (js/app.js) is a warning and keeps the amber above.
@@ -1913,6 +1914,11 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
   opacity: 0;
   transition: opacity var(--transition-base, 0.18s);
   padding: var(--space-6);
+  /* The app draws under the status bar (viewport-fit=cover): a full-height
+     usual-week sheet would otherwise sit under the clock / Dynamic Island and
+     run into the home indicator. 0 in a browser, so max() keeps the step. */
+  padding-top: max(var(--space-6), env(safe-area-inset-top));
+  padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
 }
 
 .confirm-overlay.show { opacity: 1; }
@@ -2042,14 +2048,16 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
 .modal-close:not(.cds-close),
 .settings-close:not(.diag-close),
 .up-seat-chip button,
-.instr-chip button { position: relative; }
+.instr-chip button,
+.app-banner-close { position: relative; }
 
 .modal-close::after,
 .settings-close:not(.diag-close)::after,
 .travel-notice-close::after,
 .onboard-skip::after,
 .up-seat-chip button::after,
-.instr-chip button::after { content: ''; position: absolute; }
+.instr-chip button::after,
+.app-banner-close::after { content: ''; position: absolute; }
 
 /* Sheet / panel ×: centred on the glyph vertically; sideways it overhangs by
    --space-4 — inside --space-5, the tightest padding any of these headers
@@ -2111,6 +2119,20 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
   right: calc(var(--space-6) * -1);
   width: var(--space-11);
   height: var(--space-11);
+  transform: translateY(-50%);
+}
+
+/* Banner × (session, offline, new version, Psycle-changed): the glyph is
+   ~9x16. Sideways the area reaches into the banner's own right padding
+   (--space-9 on a phone, at least that on desktop) and takes the rest from
+   the text side: 11px, under the --space-5 gap to "Sign in again" / "Reload"
+   / "Details", even when the text wraps on a narrow phone. Vertically it is
+   centred and stands ~2px proud of a one-line banner. */
+.app-banner-close::after {
+  top: 50%;
+  right: calc(var(--space-9) * -1);
+  width: var(--tap-min);
+  height: var(--tap-min);
   transform: translateY(-50%);
 }
 
@@ -2197,7 +2219,6 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
   padding: var(--space-3, 10px) var(--space-4, 14px);
   background: var(--bg-panel, #161616);
   border: 1px solid var(--border, #333);
-  border-left: 3px solid var(--accent-blue, #4a9eff);
   border-radius: var(--radius-md, 8px);
   font-size: var(--text-sm, 12px);
   color: var(--text-muted, #aaa);

@@ -84,6 +84,9 @@
   // ═══════════════════════════════════════════════════════════════════
   var USER_MESSAGES = {
     'auth': 'Your session has expired. Sign in again.',
+    // A 403 keeps type 'auth' but is a refusal INSIDE a live session (apiFetch
+    // expires the session only on a 401), so it never says "expired".
+    'denied': "Psycle didn't allow that just now. Try again in a moment.",
     'rate-limit': 'Too many requests to Psycle. Wait a moment, then try again.',
     'server': 'Psycle is having trouble right now. Try again shortly.',
     'schema': 'Psycle has changed something, so Psync may need an update.',
@@ -123,7 +126,7 @@
         else if (status >= 500) type = 'server';
         else if (status >= 400) type = 'unknown'; // generic client error
         else type = 'unknown';
-        return { type: type, userMessage: USER_MESSAGES[type] };
+        return { type: type, userMessage: status === 403 ? USER_MESSAGES.denied : USER_MESSAGES[type] };
       }
 
       // Error / thrown value classification by name + message.

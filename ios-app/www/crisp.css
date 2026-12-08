@@ -379,7 +379,11 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
 /* Toast — the new look: an ink pill that floats, with its type glyph in a
    round tile (the '!' / tick of styles.css, so error and success are still
    told apart by shape, not colour alone). Never class-coloured. Long lines
-   wrap: the radius is the track radius, which is a full pill at one line. */
+   wrap: the radius is the track radius, which is a full pill at one line.
+   Its edge is an inset hairline in --toast-border (inset, so the box does not
+   grow): on Terminal, Handheld and Blueprint --toast-bg IS the sheet's own
+   colour and the black float shadow does not show, so without it the pill
+   vanished over a sheet. On Cloud and Graphite the two tokens are equal. */
 .toast {
   display: flex;
   align-items: center;
@@ -388,7 +392,7 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   padding: var(--space-3) var(--space-8);
   border: 0;
   border-radius: var(--radius-7xl);
-  box-shadow: var(--shadow-float);
+  box-shadow: inset 0 0 0 var(--hairline) var(--toast-border), var(--shadow-float);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   line-height: 1.4;
@@ -1039,6 +1043,10 @@ header .theme-toggle:focus-visible { outline: var(--focus-ring); outline-offset:
   height: calc(var(--dot) * 0.75);
 }
 .day-pill.active .day-pill-dot { box-shadow: 0 0 0 var(--hairline) var(--accent-ink); }
+/* Terminal / Handheld below Bold: every class base IS --accent, the chosen
+   pill's own fill, so the dot vanished to its ring, and hollow is how a
+   waitlist place is drawn. Inverted instead, like the count chip. */
+html:is([data-theme="terminal"], [data-theme="gameboy"]):not([data-ct-intensity="bold"]) .day-pill.active .day-pill-dot { background: var(--accent-ink); }
 .day-pill:focus-visible,
 .day-hint:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
@@ -1444,10 +1452,14 @@ html[data-theme="gameboy"] .class-card[data-ct] { --cc-pill: var(--surface-2); }
 .discover-quick-btn:hover { background: var(--surface); color: var(--ink); }
 .empty-action:focus-visible,
 .discover-quick-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+/* Discover's hero matches the other three tabs' (.tab-empty .tab-empty-title,
+   9e): the same size, under the same line pictogram (.tab-empty-icon). */
 .discover-empty-title {
   color: var(--ink);
   font-family: var(--font-display);
+  font-size: var(--type-time);
   font-weight: var(--weight-black);
+  line-height: 1.05;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1576,8 +1588,10 @@ html[data-theme="gameboy"] .class-card[data-ct] { --cc-pill: var(--surface-2); }
 .modal-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* On a class tint the × sits on the surface instead. */
 .ct-card .modal-close, #bikeModal .modal-header .modal-close { background: var(--surface); }
-/* …except at "off", where the class block IS the surface. */
-html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off"] #bikeModal .modal-header .modal-close { background: var(--sunken); }
+/* …except at "off", and on Handheld below Bold (its class tint is the panel:
+   --ct-mono-tint), where the class block IS the surface. */
+html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off"] #bikeModal .modal-header .modal-close,
+html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .ct-card .modal-close, html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) #bikeModal .modal-header .modal-close { background: var(--sunken); }
 
 /* .pill-neutral — local to the sheets: the calm second button of a pair
    ("Keep it", "View my bookings"), a sunken fill in the body ink. */
@@ -1983,7 +1997,9 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
    primary. A destructive action is a CALM danger outline — and filled red
    (.is-solid, app.js _confirmTone) only where a late-cancel charge or a
    deletion that cannot be undone is being confirmed. */
-.confirm-overlay { padding: var(--space-7); }
+/* The shorthand keeps both safe-area insets styles.css gives the overlay
+   (13-safe-area.js): the usual-week sheet can be full height. */
+.confirm-overlay { padding: max(var(--space-7), env(safe-area-inset-top)) var(--space-7) max(var(--space-7), env(safe-area-inset-bottom)); }
 .confirm-dialog { padding: var(--space-9) var(--space-9) var(--space-8); }
 .confirm-title {
   font-family: var(--font-display);
@@ -2159,7 +2175,12 @@ html[data-theme="gameboy"] .find-similar-popup { box-shadow: 0 0 0 var(--hairlin
    they would lose their shape entirely. The same step down the usual-week rows
    take (and for the same reason not --surface-2: the rows carry --ct-ink-2). */
 html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken); }
+/* Handheld below Bold: its class tint IS the panel too (--ct-mono-tint:
+   --bg-panel). At Bold the member's swatches paint a real tint, so it stays. */
+html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .instructor-class-item { background: var(--sunken); }
 .instructor-class-item[data-event-id]:active { background: var(--ct-wash, var(--sunken)); }
+/* The Handheld rule above is (0,3,1), over the press's (0,3,0): give it back. */
+html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .instructor-class-item[data-event-id]:active { background: var(--ct-wash, var(--sunken)); }
 .instructor-class-item[data-event-id]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* Day over time, the day in the class's deep ink: the compact order the
    usual-week rows and My Bookings use. */
@@ -2273,6 +2294,11 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 @media (max-width: 1023px) {
   .app-banner { margin: var(--space-3) var(--space-5) 0; border-radius: var(--radius-5xl); }
 }
+/* The London-time travel notice (renderTravelNotice) wears the same soft card:
+   no hairline box and no blue stripe (colour means class type). Its position,
+   padding and margin stay in styles.css: the × tap area is measured from the
+   notice's own box. */
+.travel-notice { border: 0; border-radius: var(--radius-5xl); background: var(--surface); box-shadow: var(--shadow-soft); font-size: var(--type-caption); color: var(--text-muted); }
 
 /* ── 9. Motion ──────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
@@ -3657,7 +3683,10 @@ html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) 
   letter-spacing: 0;
   text-transform: none;
 }
-html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--surface-2); }
+/* At "off", and on Handheld below Bold (no shadows, and its class tint is the
+   panel), a surface button on the card has no shape: one shade up. */
+html[data-ct-intensity="off"] .habit-card .habit-find-btn,
+html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .habit-card .habit-find-btn { background: var(--surface-2); }
 .habit-card .habit-find-btn:hover { background: var(--surface); }
 .habit-card .habit-find-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .stats-page-empty-line { font-size: var(--type-body); }

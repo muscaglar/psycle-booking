@@ -250,6 +250,9 @@ module.exports = function (t) {
     ok(/data-tab="bookings"[^]*?<span class="tab-badge" id="tabBadge"><\/span>/.test(tabsJs) && /aria-current="page" data-tab="discover"/.test(tabsJs), 'the bar\'s hooks are untouched: data-tab, #tabBadge, aria-current');
     ok(/\.tab-btn\.active \.tab-icon \{[^}]*background:\s*var\(--accent\);[^}]*color:\s*var\(--accent-ink\);[^}]*animation:\s*none;/.test(mine), 'phone: the current tab is the filled pill behind its mark — and the mark no longer pops (size and stroke never change with state)');
     ok(!/discTitle|disc-title/.test(tabsJs) && /Find your<br>next class/.test(page), 'no headline over a loaded timetable; the EMPTY state keeps its title');
+    ok(/<div class="discover-empty-state">\s*<div class="tab-empty-icon"><svg [^>]*>[^]*?<\/svg><\/div>\s*<div class="discover-empty-title">/.test(page) &&
+      /\.discover-empty-title \{[^}]*font-size:\s*var\(--type-time\);/.test(mine),
+      'Discover\'s hero is the other tabs\' hero: a line pictogram over a --type-time title (it kept the pre-Crisp 29px title with no pictogram)');
     ok(/id="lastUpdated" class="last-updated"/.test(tabsJs) && /class="disc-clear-btn" onclick="clearFilters\(\)"/.test(tabsJs), '…and the freshness line + "Clear filters" are still built');
   }
 
@@ -316,6 +319,11 @@ module.exports = function (t) {
     ok(/width:\s*calc\(\(100% - 6 \* var\(--space-2\)\) \/ 7\)/.test(pill) && /gap:\s*var\(--space-2\)/.test(rule(mine, '.day-strip')), 'seven days fit a phone\'s width exactly (six gaps of --space-2); a longer range scrolls');
     ok(/\.day-pill\.is-empty \{[^}]*dashed/.test(mine), 'a day with nothing on is a quiet dashed outline');
     ok(mine.indexOf('.day-pill.is-empty {') < mine.indexOf('.day-pill.active {'), '…and the chosen-day rule comes after it: a chosen EMPTY day is still the graphite pill');
+    // Terminal / Handheld below Bold map every class base onto --accent, the chosen pill's fill: the
+    // held dot there was its ring alone, a hollow mark (how a waitlist place is drawn).
+    ok(/\nhtml:is\(\[data-theme="terminal"\], \[data-theme="gameboy"\]\):not\(\[data-ct-intensity="bold"\]\) \.day-pill\.active \.day-pill-dot \{ background: var\(--accent-ink\); \}/.test(mine) &&
+      /\.day-pill\.active \.day-pill-count \{[^}]*background: var\(--accent-ink\);/.test(mine),
+      'mono themes below Bold: the held dot on the chosen day is filled --accent-ink, inverted like the count chip, so it stays solid');
     // Focus + motion + engine support.
     const focusRules = mine.match(/:focus-visible[^{]*\{[^}]*\}/g) || [];
     const rings = focusRules.filter((r) => /outline:/.test(r));

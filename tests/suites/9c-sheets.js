@@ -381,6 +381,17 @@ module.exports = function (t) {
     ok(/html\[data-ct-intensity="off"\] \.instructor-class-item \{ background: var\(--sunken\); \}/.test(section), '"off": the rows step down to the sunken well instead of vanishing into the panel (tests/suites/9a-foundation.js holds their inks on it)');
     const off = section.indexOf('html[data-ct-intensity="off"] .instructor-class-item {'), pressed = section.indexOf('.instructor-class-item[data-event-id]:active {');
     ok(off !== -1 && pressed > off, '…and a press still shows: the :active rule (0,3,0) outranks it');
+    // Handheld below Bold: --ct-mono-tint is --bg-panel, so --ct-card IS the panel there too.
+    const GB = 'html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) ';
+    const gbRow = section.indexOf(GB + '.instructor-class-item { background: var(--sunken); }');
+    const gbPress = section.indexOf(GB + '.instructor-class-item[data-event-id]:active { background: var(--ct-wash, var(--sunken)); }');
+    ok(gbRow !== -1 && gbPress > gbRow, 'Handheld below Bold: the rows take the same sunken well, and (that rule being (0,3,1)) the press is given back after it');
+    const flatAll = crispAll.replace(/\/\*[\s\S]*?\*\//g, '');
+    ok(new RegExp(GB.replace(/[[\]().*+?^$|\\]/g, '\\$&') + '#bikeModal \\.modal-header \\.modal-close \\{ background: var\\(--sunken\\); \\}').test(flatAll) &&
+      flatAll.indexOf(GB + '.ct-card .modal-close,') !== -1,
+      'Handheld below Bold: the class sheet and seat picker × keep a box of their own (a surface box on a surface sheet was a bare glyph)');
+    ok(new RegExp(GB.replace(/[[\]().*+?^$|\\]/g, '\\$&') + '\\.habit-card \\.habit-find-btn \\{ background: var\\(--surface-2\\); \\}').test(flatAll),
+      'Handheld below Bold: "Find this week" steps one shade up, as at "off" (no shadows there, so a surface button had no shape)');
   }
 
   // ── css/crisp.css, section 9c ────────────────────────────────────────────
