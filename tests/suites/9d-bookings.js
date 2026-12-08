@@ -384,6 +384,18 @@ module.exports = function (t) {
     ok(/var mark = _uwMark\(row\.typeName \|\| _uwTypeOf\(en\.label\)\);/.test(row) && /'<li class="usual-week-row" data-ct="' \+ mark\.key \+ '">'/.test(row) && /_uwTimeHtml\(min\)/.test(row),
       'the confirm sheet\'s rows are the same compact component (the class the plan FOUND decides the colour)');
     ok(/escapeHTML\(name\)/.test(row) && /escapeHTML\(sub\)/.test(row) && /escapeHTML\(note\.text \|\| ''\)/.test(row) && /escapeHTML\(_uwDateLabel\(row\.date\)\)/.test(row), '…with every name still escaped');
+    // A row with no class found (nomatch / error) has only the stored label "Type · Instructor":
+    // it put the instructor in the title, every other row puts it in the sub line.
+    const rowCtx = t.vm.createContext({ String, Number, _uwTypeOf: u._uwTypeOf, _uwMark: () => ({ key: 'other', tile: '' }), _uwDateLabel: () => 'Thu 24 Sept',
+      _uwTimeHtml: () => '', _uwNoteInner: () => '', escapeHTML: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;') });
+    t.vm.runInContext(row.slice(0, row.indexOf('\n  }\n') + 4), rowCtx, { filename: 'js/tabs.js[_uwRowHtml]' });
+    const parts = (r) => { const h = rowCtx._uwRowHtml(Object.assign({ index: 0, date: '2026-09-24' }, r), {}, null, ''); return [(/usual-week-row-main">([^<]*)</.exec(h) || [])[1], (/usual-week-row-sub">([^<]*)</.exec(h) || [])[1]]; };
+    eq([parts({ eventId: null, typeName: '', instrName: '', locName: 'Oxford Circus', entry: { label: 'YOGA Flow · Bea Collins' } }),
+      parts({ eventId: 7, typeName: 'RIDE 45', instrName: 'Alex Hart', locName: 'Oxford Circus', entry: { label: 'RIDE 45 · Alex Hart' } }),
+      parts({ eventId: null, typeName: '', instrName: '', locName: '', entry: { label: 'RIDE 45' } }),
+      parts({ eventId: null, typeName: '', instrName: '', locName: '', entry: {} })],
+      [['YOGA Flow', 'Bea Collins · Oxford Circus'], ['RIDE 45', 'Alex Hart · Oxford Circus'], ['RIDE 45', undefined], ['Class', undefined]],
+      'a row with no class found reads like a found one: the type over "Instructor · Studio" (it read "YOGA Flow · Bea Collins" over "Oxford Circus")');
     ok(/class="seg usual-week-switch" role="group" aria-label="Which week"/.test(tabsSrc) && /class="seg-btn usual-week-switch-btn'/.test(tabsSrc) && /aria-pressed="' \+ active \+ '"/.test(tabsSrc),
       'the week switch is the segmented primitive, lit off aria-pressed');
   }

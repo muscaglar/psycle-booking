@@ -117,6 +117,14 @@ module.exports = function (t) {
       'past the last milestone: no hint at all (it read "Century club!") — and no row of four reached badges either');
     box = streaks([]);
     eq(box.style.display, 'none', 'no history: the section still hides');
+
+    // History holds a booking from the moment it is made: a class still to
+    // come is no class taken (All time's rule), and a week still to come is in
+    // no run. Five weeks taken, then Saturday's class and the next two Mondays booked.
+    const later = ['2026-09-19 07:00:00', '2026-09-21 07:00:00', '2026-09-28 07:00:00'].map((date, i) => ({ eventId: 'f' + i, date }));
+    box = streaks(weekly(5).concat(later));
+    eq([/<div class="streak-value">5<\/div>/.test(box.innerHTML), /Longest 5</.test(box.innerHTML), hints(box.innerHTML)], [true, true, ['5 to 10']],
+      'five weeks taken plus three classes booked ahead: "5 week streak · Longest 5" and "5 to 10" (it read "Longest 7" and "2 to 10")');
   }
 
   t.section('Declutter: a usual-slot card leads with the slot');
@@ -143,8 +151,12 @@ module.exports = function (t) {
   t.section('Declutter: headings and heroes');
   ok(/<div class="explore-title">You might like<\/div>';\s*html \+= '<div class="explore-grid">';/.test(explore), '"You might like": heading, then the cards');
   ok(/<div class="explore-title">New to you<\/div>';\s*html \+= '<div class="explore-grid">';/.test(explore), '"New to you": heading, then the cards');
-  ok(/<div class="insights-title">Lapsed favourites<\/div>';\s*html \+= '<div class="lapsed-list">';/.test(tabs), '"Lapsed favourites": heading, then the list');
-  ok(/<div class="insights-title">Instructors per month<\/div>';\s*html \+= '<div class="variety-chart">';/.test(tabs), 'the variety chart\'s heading names its unit');
+  ok(/<div class="insights-title" role="heading" aria-level="3">Lapsed favourites<\/div>';\s*html \+= '<div class="lapsed-list">';/.test(tabs), '"Lapsed favourites": heading, then the list');
+  ok(/<div class="insights-title" role="heading" aria-level="3">Instructors per month<\/div>';\s*html \+= '<div class="variety-chart">';/.test(tabs), 'the variety chart\'s heading names its unit');
+  // VoiceOver's Headings rotor stops on every Stats and Membership section title (they were plain divs).
+  const titles = tabs.match(/<div class="(?:insights-title|ms-section-title)[^>]*>/g) || [];
+  eq([titles.length >= 7, titles.filter((tag) => !/ role="heading" aria-level="[34]"/.test(tag))], [true, []],
+    'every Stats / Membership section title is a heading to a screen reader (role="heading", with its level)');
   ok(/<div class="tab-empty-title">Nothing booked<br>yet<\/div>\s*<button class="tab-empty-btn" onclick="switchTab\('discover'\)">Find a class<\/button>/.test(app),
     'My Bookings, confirmed empty: the title and the one action');
   ok(/<div class="tab-empty-title">Your stats<\/div>' \+\s*'<div class="tab-empty-sub">Sign in to see your streaks, habits and instructors\.<\/div>' \+\s*'<button class="tab-empty-btn" onclick="openLoginPopup\(\)">Sign in<\/button>/.test(tabs),

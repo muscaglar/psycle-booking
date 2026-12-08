@@ -568,10 +568,19 @@
 
     var soloCount = 0;
     var socialCount = 0;
+    // Classes TAKEN, as Overview counts them (tabs.js renderQuickStats:
+    // _takenRows / _stillToCome): history holds a booking from the moment it
+    // is made, so "Total classes" read 44 beside "All time 40".
+    var startMs = (typeof _gymClassStartMs === 'function') ? _gymClassStartMs
+      : function (d) { return new Date(String(d).replace(' ', 'T')).getTime(); };
+    var nowMs = Date.now();
 
     // From history
     for (var h = 0; h < history.length; h++) {
       if (history[h].cancelledAt) continue;
+      // Still to come: Overview's "Upcoming", not a class taken. A date
+      // nothing can place stays in, as in _takenRows.
+      if (startMs(history[h].date) > nowMs) continue;
       var isSocial = history[h].slots && history[h].slots.length > 1;
       if (isSocial) socialCount++; else soloCount++;
       var hid = nameIndex[(history[h].instrName || '').toLowerCase()];
@@ -594,6 +603,8 @@
       if (bookings[bIds[b]] && bookings[bIds[b]].waitlisted) continue; // waitlist place ≠ booked
       var evt = cache[bIds[b]];
       if (!evt || !evt.instructor_id) continue;
+      // Held, not yet started (a time nothing can place has NOT started, as _stillToCome).
+      if (!(startMs(evt.start_at) <= nowMs)) continue;
       var bid = String(evt.instructor_id);
       if (!instrStats[bid]) {
         instrStats[bid] = { name: evt._instrName || 'Unknown', count: 0, classTypes: new Set() };
@@ -842,6 +853,14 @@
       if (!silent) paintBanner();
       if (promptBtn) promptBtn.textContent = text;
     };
+    // The session this sync belongs to. A sign-out, or another member signing
+    // in (web only: in the apps sign-in reloads the page), while it runs:
+    // apiFetch then speaks for the NEW token, and app.js _swapAccountData has
+    // already emptied the leaver's history, so anything written from here on
+    // would land in the newcomer's. The run is abandoned without a word (the
+    // member who started it is gone); every write below asks first.
+    var startedWith = (typeof getBearerToken === 'function') ? getBearerToken() : '';
+    var gone = function () { return typeof getBearerToken === 'function' && getBearerToken() !== startedWith; };
 
     var allBookings = [];
     var _confirmedEmpty = false;   // Psycle answered 200 with an empty list — a complete (empty) history
@@ -874,6 +893,7 @@
                 var sep = baseUrl.includes('?') ? '&' : '?';
                 setLabel('Loading page ' + pg + ' of ' + totalPages + '…');
                 var pgRes = await apiFetch(baseUrl + sep + 'page=' + pg);
+                if (gone()) break;
                 if (!pgRes.ok) { _syncIncomplete = true; break; } // partial sync — don't mark as fully synced
                 var pgData = await pgRes.json();
                 var pgList = Array.isArray(pgData) ? pgData : (pgData.data || []);
@@ -910,6 +930,7 @@
         } catch (e) { /* date-range fallback failed */ }
       }
       if (allBookings.length === 0) {
+        if (gone()) { _syncing = false; paintBanner(); return; }
         // This branch is also where an offline / 5xx sync lands (every request
         // above failed or threw). Only Psycle actually saying "none" counts as
         // a finished sync — then it IS complete, and recording it stops the
@@ -926,6 +947,9 @@
         paintBanner(); // idle again ("Sync now" / "Re-sync"), whichever tab is up
         return;
       }
+
+      // Signed out, or another member in: no detail fetches, and no "too big" note in their storage.
+      if (gone()) { _syncing = false; paintBanner(); return; }
 
       // Update button with progress
       setLabel('Loading details (' + _plural(allBookings.length, 'booking') + ')…');
@@ -960,6 +984,7 @@
 
       // Fetch event details in batches
       for (var i = 0; i < uniqueBookings.length; i += batchSize) {
+        if (gone()) break;
         var batch = uniqueBookings.slice(i, i + batchSize);
         setLabel('Loading details (' + (i + 1) + ' of ' + uniqueBookings.length + ')…');
 
@@ -1013,6 +1038,9 @@
           } catch (e) { _syncFailedDetails++; /* entry omitted this round */ }
         }));
       }
+
+      // The member changed while the details were fetched: nothing of this run is written.
+      if (gone()) { _syncing = false; paintBanner(); return; }
 
       // Merge with existing history (new entries at the end, sorted by date).
       // Read again NOW, not the copy from before the detail fetches: a booking,

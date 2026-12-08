@@ -648,8 +648,15 @@
       var history = JSON.parse(localStorage.getItem('psycle_class_history') || '[]');
       // Coerced where it is read (app.js, pure:stored-data), like every other history reader.
       if (typeof _cleanStoredHistory === 'function') history = _cleanStoredHistory(history);
+      // "Taken a class with": history holds a booking from the moment it is
+      // made, and a class still to come is not taken yet (the Overview's rule,
+      // tabs.js _takenRows). A date nothing can place stays in.
+      var startMs = (typeof _gymClassStartMs === 'function') ? _gymClassStartMs
+        : function (d) { return new Date(String(d).replace(' ', 'T')).getTime(); };
+      var nowMs = Date.now();
       history.forEach(function (h) {
         if (h.cancelledAt) return;
+        if (startMs(h.date) > nowMs) return;
         if (h.instrId) { historyInstrIds.add(String(h.instrId)); return; }
         // Fallback: match by name
         if (h.instrName) {

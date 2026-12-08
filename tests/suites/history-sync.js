@@ -202,6 +202,28 @@ module.exports = async function (t) {
     eq(w.history().map((h) => h.eventId).sort(), ['100', '101', '900'], 'history is re-read at merge time — the old code wrote back the copy from before the requests and lost the booking');
   }
 
+  t.section('History sync: never into the next member\'s history');
+  {
+    // Web only: A signs out mid-sync and B signs in through the popup. apiFetch
+    // speaks for B's token from then on, and app.js _swapAccountData has emptied
+    // A's history, stamp and owner; nothing this run fetched may land after it.
+    const swap = (store) => ['psycle_class_history', 'psycle_history_synced', 'psycle_class_history_owner'].forEach((k) => store.removeItem(k));
+    let w;
+    w = world({ history: [], previous: past(2), onGet: (path, store) => { if (path === '/events/101') { w.setToken('other'); swap(store); } } });
+    await w.ctx._explore_syncHistory();
+    eq([w.store.getItem('psycle_class_history'), w.store.getItem('psycle_history_synced'), w.log.toasts, w.log.insights, w.log.events],
+      [null, null, [], 0, []], 'a switch during the detail requests: no history written, nothing marked synced, nothing said or repainted for the newcomer');
+    eq([w.ctx._syncing, w.log.paints[w.log.paints.length - 1]], [false, 'idle'], '…and the sync lets go of its lock, the banner idle again');
+
+    w = world({ history: [], previous: [], onGet: (path) => { if (path.indexOf('/bookings?type=previous') === 0) w.setToken('other'); } });
+    await w.ctx._explore_syncHistory();
+    eq([w.store.getItem('psycle_history_synced'), w.log.toasts], [null, []], 'an empty answer that arrives after the switch does not mark the NEWCOMER\'s history synced');
+
+    w = world({ synced: iso(NOW - 8 * DAY), history: [], previous: past(61), onGet: (path) => { if (path.indexOf('/bookings?type=previous') === 0) w.setToken(''); } });
+    await w.ctx._explore_syncHistory({ silent: true });
+    eq([w.store.getItem('psycle_history_topup_skipped'), w.log.gets.length, w.ctx._syncing], [null, 1, false], 'signed out during a top-up: no "too many" note left behind, no detail requests');
+  }
+
   t.section('History sync: the buttons behave as before');
   {
     const w = world({ history: [entry(100)], previous: past(2) });

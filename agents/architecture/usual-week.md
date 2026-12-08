@@ -5,7 +5,7 @@ Read this in full before you change anything on this path: it spends class credi
 
 **Usual week (weekly template)**: a card in My Bookings (`renderUsualWeekCard` in tabs.js, container `#usualWeekCard` kept right after `#rebookHint`, which it hides while a template exists).
 
-Each entry — and each row of the confirm sheet — is a COMPACT class component (`pure:usual-week-crisp`: tile, day, smaller time), coloured by the entry's TYPE alone (`_uwTypeOf`: the label is "Type · Instructor", and an instructor called Barrett is not Barre); at intensity `off` a row steps down to `--sunken` — NOT `--surface-2`, where Handheld's `--text-muted` (the row's `--ct-ink-2` copy) is 3.8:1; tests/suites/9a-foundation.js holds every ink on the ground a `[data-ct]` row really uses at `off`;
+Each entry — and each row of the confirm sheet — is a COMPACT class component (`pure:usual-week-crisp`: tile, day, smaller time), coloured by the entry's TYPE alone (`_uwTypeOf`: the label is "Type · Instructor", and an instructor called Barrett is not Barre); at intensity `off` a row steps down to `--sunken` — NOT `--surface-2`, where Handheld's `--text-muted` (the row's `--ct-ink-2` copy) is 3.8:1; tests/suites/9a-foundation.js holds every ink on the ground a `[data-ct]` row really uses at `off`; a sheet row with no class found (nomatch / error) splits that stored label as well, the type in the title and the instructor before the studio in the sub line, as on a found row (`_uwRowHtml`); the stepper's group is named "Spots for …" ("Spaces for …" where the studio has no map), the word its buttons say;
 
 ### The card as a disclosure
 

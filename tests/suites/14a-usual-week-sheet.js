@@ -406,7 +406,9 @@ module.exports = async function (t) {
     ok(/if \(st\.closed \|\| st\.running \|\| st\.choosing\) return;/.test(tabs) && /if \(st\.choosing \|\| e\.defaultPrevented/.test(tabs), 'while the seat map is up the sheet neither closes nor takes keys');
     // Every row has the same two controls: to a screen reader each says WHICH class it is for (escaped API text).
     ok(/var forClass = escapeHTML\(' for ' \+ \(r\.typeName \|\| 'this class'\) \+ ', ' \+ _uwDateLabel\(r\.date\)\);/.test(tabs) && /aria-label="Change spot' \+ forClass \+ '">Change spot</.test(tabs) && /role="group" aria-label="' \+ unit \+ forClass \+ '">/.test(tabs),
-      '"Change spot for RIDE 45, Mon 21 Sept" / "Seats for …": three identical names in a row told a screen reader nothing');
+      '"Change spot for RIDE 45, Mon 21 Sept" / "Spots for …": three identical names in a row told a screen reader nothing');
+    ok(/var unit = kind === 'count' \? 'Spaces' : 'Spots';/.test(tabs) && !/'Seats'/.test(tabs),
+      'the stepper\'s group is named in its buttons\' word ("Spots for RIDE 45…" over "2 spots"; it said "Seats"), "Spaces" where a studio has no map');
     ok(/label\.replace\(\/ ·\/g, '\\u00a0·'\)/.test(tabs), 'on a phone the button label runs to two lines: the "·" is bound to the words before it, so no line starts on a bare dot');
     ok(!/<label class="usual-week-pick">[^']*data-uw-change/.test(tabs) && /\(spots \|\| ''\) \+\n\s*'<\/li>';/.test(tabs), 'the seat count and "Change spot" sit UNDER the row\'s <label>, not in it: they are not part of the checkbox\'s name, and a tap on them never ticks the row');
 

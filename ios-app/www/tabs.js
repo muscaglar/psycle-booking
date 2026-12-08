@@ -204,12 +204,12 @@
       '<div id="costSection" class="cost-section" style="display:none"></div>' +
       // Appearance (theme cards) — moved out of the Settings overlay
       '<div class="ms-section">' +
-        '<div class="ms-section-title">Appearance</div>' +
+        '<div class="ms-section-title" role="heading" aria-level="3">Appearance</div>' +
         '<div id="themePicker"></div>' +
         // Class colours (Crisp Colour): strength + one swatch per class type.
         // Filled by renderClassColours; everything goes through
         // window.PsycleClassColours (js/theme.js).
-        '<div class="ms-section-title ms-section-title-sub" id="classColoursTitle">Class colours</div>' +
+        '<div class="ms-section-title ms-section-title-sub" id="classColoursTitle" role="heading" aria-level="4">Class colours</div>' +
         '<div id="classColours" class="cc-control" role="group" aria-labelledby="classColoursTitle"></div>' +
       '</div>' +
       // Settings list — each row opens the Settings panel AT its own section,
@@ -225,7 +225,7 @@
       // Sign out (signed-in only — toggled in renderMembershipInfo)
       '<button id="signOutRow" class="ms-signout" onclick="if(typeof confirmSignOut===\'function\')confirmSignOut();else if(typeof clearToken===\'function\')clearToken()" style="display:none">Sign out</button>' +
       '<div class="insights-section">' +
-        '<div class="insights-title">Favourite instructors</div>' +
+        '<div class="insights-title" role="heading" aria-level="3">Favourite instructors</div>' +
         '<div class="favs-list favs-list-short" id="favListMine"></div>' +
         '<div class="favs-group-label" id="favBookedLabel" style="margin-top:16px">Taken a class with</div>' +
         '<div class="favs-list favs-list-short" id="favListBooked"></div>' +
@@ -236,7 +236,7 @@
       // Support Psync: optional tips through the store's own in-app purchase. Hidden until renderSupportPsync()
       // finds the native plugin AND the store returns at least one of the three products: never in the web app.
       '<div class="ms-section ms-support" id="supportPsync" style="display:none">' +
-        '<div class="ms-section-title">Support Psync</div>' +
+        '<div class="ms-section-title" role="heading" aria-level="3">Support Psync</div>' +
         '<div class="ms-support-note">Psync is free. A tip is a thank-you, and unlocks nothing.</div>' +
         '<div class="ms-list" id="supportPsyncTips"></div>' +
       '</div>' +
@@ -1679,8 +1679,13 @@
     var en = row.entry || {};
     var wall = (row.startAt && typeof _templateWall === 'function') ? _templateWall(row.startAt) : null;
     var min = wall ? wall.min : (Number(en.hour) || 0) * 60 + (Number(en.minute) || 0);
-    var name = row.typeName || (row.eventId == null ? String(en.label || 'Class') : 'Class');
-    var sub = [row.instrName, row.locName].filter(Boolean).join(' · ');
+    // A row with no class found has only the stored label "Type · Instructor"
+    // (app.js _templateFromSeats): split it so the instructor sits in the sub
+    // line, as on every other row.
+    var label = en.label == null ? '' : String(en.label);
+    var lone = row.eventId == null && !row.typeName;
+    var name = row.typeName || (row.eventId == null ? (_uwTypeOf(label) || 'Class') : 'Class');
+    var sub = [row.instrName || (lone ? label.split(' · ').slice(1).join(' · ') : ''), row.locName].filter(Boolean).join(' · ');
     // The compact class component again: tile · day over a smaller time · class.
     var mark = _uwMark(row.typeName || _uwTypeOf(en.label));
     var text = mark.tile +
@@ -2037,7 +2042,7 @@
         var seats = '';
         if (!topUp) {
           var max = (sp && sp.info && sp.info.max) || r.maxSeats;
-          var unit = kind === 'count' ? 'Spaces' : 'Seats';
+          var unit = kind === 'count' ? 'Spaces' : 'Spots'; // the group says what its buttons say (decisions.md: "spot")
           seats = '<div class="seg usual-week-seats" role="group" aria-label="' + unit + forClass + '">' +
             _uwSeatOptions(r.seats, max).map(function (n) {
               var on = n === rowNeed(r);
@@ -2421,7 +2426,7 @@
     if (history.length < 2) { container.style.display = 'none'; return; }
 
     // Analyse booking patterns from full history
-    var daySlots = {}; // "friday-730" => { type, instr, loc, count }
+    var daySlots = {}; // "friday-730-Ride" => { type, instr, loc, count }: keyed by type too, so the count is that class's (as "Your usual slots")
 
     history.forEach(function (h) {
       if (h.cancelledAt || !h.date) return;
@@ -2432,7 +2437,7 @@
       // a full history, 2,000 of them and most of the time Stats took to paint.
       var dayName = DAY_NAMES_FULL[dt.getDay()].toLowerCase();
       var timeKey = dt.getHours() * 100 + dt.getMinutes();
-      var key = dayName + '-' + timeKey;
+      var key = dayName + '-' + timeKey + '-' + (h.typeName || 'Class');
       if (!daySlots[key]) {
         daySlots[key] = {
           day: dayName,
@@ -2609,15 +2614,25 @@
 
     var history = getFullHistory();
 
-    // Set of week indices with an attended class.
+    // Set of week indices with an attended class. History holds a booking from
+    // the moment it is made: a class still to come adds to no milestone (All
+    // time counts _takenRows), and a week still to come is in no run (next
+    // week's bookings ran "Longest" into the future). This week's booked class
+    // keeps the week lit, the grace below.
+    var nowMs = Date.now();
+    var thisWeek = _weekIndex(new Date());
+    var startMs = (typeof _historyStartMs === 'function') ? _historyStartMs()
+      : function (d) { return new Date(String(d).replace(' ', 'T')).getTime(); };
     var weeks = {};
     var total = 0;
     history.forEach(function (h) {
       if (h.cancelledAt || !h.date) return;
       var dt = new Date(String(h.date).replace(' ', 'T'));
       if (isNaN(dt.getTime())) return;
-      total++;
-      weeks[_weekIndex(dt)] = true;
+      var wk = _weekIndex(dt);
+      if (wk > thisWeek) return;
+      if (!(startMs(h.date) > nowMs)) total++;
+      weeks[wk] = true;
     });
 
     var weekKeys = Object.keys(weeks).map(Number).sort(function (a, b) { return a - b; });
@@ -2634,7 +2649,6 @@
 
     // Current streak: run ending at this week or last week (a one-week
     // grace so a streak isn't "broken" mid-week before you've booked).
-    var thisWeek = _weekIndex(new Date());
     var current = 0;
     if (weeks[thisWeek] || weeks[thisWeek - 1]) {
       var cursor = weeks[thisWeek] ? thisWeek : thisWeek - 1;
@@ -3021,6 +3035,10 @@
       var made = Number(sub.bookings_made) || 0;
       var max = sub.max_bookings || 0;
       var status = sub.status_detail || sub.status || 'Active';
+      // Psycle sends a machine value ('active', 'pending_cancellation'), and the
+      // Crisp layer no longer upper-cases .membership-status: sentence case.
+      status = String(status).replace(/_/g, ' ').trim();
+      status = status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Active';
       // These dates can arrive as 'YYYY-MM-DD HH:MM:SS', which iOS WebKit reads
       // as Invalid Date — parse them like the rest of the app (My Bookings
       // already does) and print nothing rather than "Invalid Date". A Date goes
@@ -3070,10 +3088,17 @@
         html += '<div class="membership-periods">' + periodRows.join('') + '</div>';
       }
 
-      // Plan price
-      var price = Number(sub.plan?.price || 0);
-      if (price > 0) {
-        html += '<div class="membership-price">£' + (price / 100).toFixed(2) + '/month</div>';
+      // Plan price, per billing period: the period is named from its own
+      // length, as My Bookings names it (_mbPeriodWord) — a weekly plan is
+      // "/week", a length that is neither gets no suffix. The price is read
+      // as renderCostTracker reads it (plan.price or price, in pence).
+      var price = Number(sub.plan?.price || sub.price || 0);
+      if (price > 0 && isFinite(price)) {
+        var _ps = parseD(sub.period_start), _pe = parseD(sub.period_end);
+        var _pWord = typeof _mbPeriodWord === 'function'
+          ? _mbPeriodWord(_ps ? _ps.getTime() : NaN, _pe ? _pe.getTime() : NaN) : 'month';
+        html += '<div class="membership-price">£' + (price / 100).toFixed(2) +
+          (_pWord === 'period' ? '' : '/' + _pWord) + '</div>';
       }
 
       html += '</div>';
@@ -3167,7 +3192,8 @@
     if (max > 0 && made > 0 && made < max) {
       // Only while the rest of the plan still fits in the days left: "Book 10
       // more" with a day to go is not advice (the pace card says what is left).
-      if (remaining <= _bookableMore(made, max, daysLeft)) {
+      // daysLeft counts today; _bookableMore adds today itself: pass the days after it.
+      if (remaining <= _bookableMore(made, max, Math.max(0, daysLeft - 1))) {
         savingsMsg = 'Book ' + remaining + ' more to hit ' + _formatGbp(costAtMax) + '/class';
       }
     } else if (max > 0 && made >= max) {
@@ -3183,10 +3209,16 @@
     html += '<div class="cost-label">Per class this period</div>'; // bookings_made is per billing period
     html += '</div>';
 
-    // Monthly spend card
+    // Plan price card, named by the period's own length (_mbPeriodWord, the
+    // word My Bookings uses): a weekly plan is not a "Monthly plan".
+    var _pMs = function (d) {
+      var x = typeof parsePsycleDate === 'function' ? parsePsycleDate(d) : (d ? new Date(String(d).replace(' ', 'T')) : null);
+      return x && !isNaN(x.getTime()) ? x.getTime() : NaN;
+    };
+    var periodWord = typeof _mbPeriodWord === 'function' ? _mbPeriodWord(_pMs(sub.period_start), _pMs(sub.period_end)) : 'month';
     html += '<div class="cost-card">';
     html += '<div class="cost-value">' + _formatGbp(priceGbp) + '</div>';
-    html += '<div class="cost-label">Monthly plan</div>';
+    html += '<div class="cost-label">' + (periodWord === 'month' ? 'Monthly plan' : periodWord === 'week' ? 'Weekly plan' : 'Plan price') + '</div>';
     html += '<div class="cost-hint">' + escapeHTML(sub.name || 'Unlimited') + '</div>';
     html += '</div>';
 
@@ -3286,15 +3318,20 @@
     if (start && end && !isNaN(start.getTime()) && !isNaN(end.getTime()) && end > start) {
       var DAY = 86400000;
       totalDays = Math.max(1, Math.round((end - start) / DAY));
-      daysElapsed = Math.min(totalDays, Math.max(0, Math.round((now - start) / DAY)));
-      daysLeft = Math.max(0, totalDays - daysElapsed);
+      // Calendar days from today through the period's last day, today
+      // included: rounding the hours flipped at noon and, before it, counted
+      // today twice ("Book 4 more" on a period's last morning).
+      var leftRaw = Math.round((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+        Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY);
+      daysLeft = Math.min(totalDays, Math.max(0, leftRaw));
+      daysElapsed = now < start ? 0 : Math.min(totalDays, Math.max(0, totalDays - leftRaw + 1));
     } else {
       // Fallback: calendar month.
       var som = new Date(now.getFullYear(), now.getMonth(), 1);
       var eom = new Date(now.getFullYear(), now.getMonth() + 1, 0);
       totalDays = eom.getDate();
       daysElapsed = Math.min(totalDays, now.getDate());
-      daysLeft = Math.max(0, totalDays - daysElapsed);
+      daysLeft = Math.max(0, totalDays - daysElapsed + 1); // today included
     }
 
     // Need at least a day of usage to project anything meaningful.
@@ -3307,7 +3344,8 @@
     var projectedCost = projected > 0 ? priceGbp / projected : priceGbp;
 
     // One-line verdict.
-    var verdict = _forecastVerdict(made, max, priceGbp, costAtMax, projected, projectedCost, daysLeft);
+    // _bookableMore (inside the verdict) adds today itself: the days after it.
+    var verdict = _forecastVerdict(made, max, priceGbp, costAtMax, projected, projectedCost, Math.max(0, daysLeft - 1));
 
     var html = '<div class="forecast-block">';
     html += '<div class="forecast-head">';
@@ -3739,12 +3777,16 @@
     if (sub && sub.period_end) {
       var end = new Date(String(sub.period_end).replace(' ', 'T'));
       if (!isNaN(end.getTime()) && end > now) {
-        return Math.max(0, Math.round((end - now) / 86400000));
+        // Calendar days from today through the period's last day, today
+        // included (period_end is the first day of the NEXT period): rounding
+        // the hours counted today twice before noon.
+        return Math.max(0, Math.round((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+          Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000));
       }
     }
-    // Fallback: days left in current calendar month
+    // Fallback: days left in current calendar month, today included
     var endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    return Math.max(0, endOfMonth.getDate() - now.getDate());
+    return Math.max(0, endOfMonth.getDate() - now.getDate() + 1);
   }
 
 
@@ -3780,7 +3822,7 @@
     var data = _classTypeBreakdown(catCounts, (typeof CATEGORY_MAP !== 'undefined') ? CATEGORY_MAP : []);
 
     var html = '<div class="ctd-head">' +
-      '<div class="insights-title">Class types</div>' +
+      '<div class="insights-title" role="heading" aria-level="3">Class types</div>' +
       '<div class="ctd-total">' + _plural(data.total, 'class', 'classes') + '</div>' +
     '</div>';
     html += '<div class="ctd-bar" aria-hidden="true">' +
@@ -3839,7 +3881,7 @@
     if (lapsed.length === 0) { container.style.display = 'none'; return; }
     container.style.display = '';
 
-    var html = '<div class="insights-title">Lapsed favourites</div>';
+    var html = '<div class="insights-title" role="heading" aria-level="3">Lapsed favourites</div>';
     html += '<div class="lapsed-list">';
     for (var i = 0; i < lapsed.length; i++) {
       var name = lapsed[i][0];
@@ -3863,7 +3905,10 @@
     var container = document.getElementById('varietySection');
     if (!container) return;
 
-    var history = getFullHistory();
+    // Classes TAKEN only (the All time tile's rows): history holds a booking
+    // from the moment it is made, so a month that had not begun got a column.
+    var history = (typeof _takenRows === 'function' && typeof _historyStartMs === 'function')
+      ? _takenRows(getFullHistory(), Date.now(), _historyStartMs()) : getFullHistory();
     if (history.length < 5) { container.style.display = 'none'; return; }
 
     // Group by month, count unique instructors and total classes
@@ -3889,7 +3934,7 @@
 
     container.style.display = '';
     // The heading carries the chart's unit; it used to need a subtitle for it.
-    var html = '<div class="insights-title">Instructors per month</div>';
+    var html = '<div class="insights-title" role="heading" aria-level="3">Instructors per month</div>';
     html += '<div class="variety-chart">';
     for (var i = 0; i < sorted.length; i++) {
       var key = sorted[i][0];

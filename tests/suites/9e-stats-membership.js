@@ -282,6 +282,58 @@ module.exports = function (t) {
     ok(!/glow/.test(body('#tab-membership .theme-chip.active')), '…and neither has the chosen theme chip: an ink ring');
   }
 
+  t.section('css/crisp.css: Stats, the usual-week card and an instructor\'s classes on a 320pt phone');
+  {
+    const flat = noComments(crispCss);
+    ok(/\.stats-bar \.is-side \.stat-value \{ min-width: 2ch; text-align: end;/.test(flat),
+      'the hero\'s side figures hold two tabular numerals, right-aligned: "11 This month" over "4 Upcoming" start their labels on one line');
+    ok(/\n\.streak-text \{ flex: none; \}/.test(flat) && !/\.streak-text \{[^}]*min-width: 0/.test(flat),
+      'the streak\'s text keeps its width: it shrank under the week bars below 340px');
+    const legend = flat.indexOf('.ctd-legend {');
+    const narrow = flat.indexOf('@media (max-width: 389px) {\n  .ctd-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n}');
+    ok(legend !== -1 && narrow > legend, 'the Class types legend takes two columns below 390px ("Stre… 14"), after the three-column rule it overrides');
+    const uwBase = flat.indexOf('#usualWeekCard .usual-week-entry {');
+    const uwNarrow = flat.indexOf('@media (max-width: 359px) {\n  #usualWeekCard .usual-week-when { min-width: 0; }\n  #usualWeekCard .usual-week-entry { gap: var(--space-3); }\n}');
+    ok(uwBase !== -1 && uwNarrow > flat.indexOf('#usualWeekSheet .usual-week-row-when {'),
+      'the usual-week CARD drops its time column\'s floor on a 320pt phone, after the rules it overrides (the sheet keeps its column)');
+    const rowBase = flat.indexOf('.instructor-class-item {');
+    const rowNarrow = flat.indexOf('  .instructor-class-item { gap: var(--space-3); padding-inline: var(--space-4); }');
+    ok(rowBase !== -1 && rowNarrow > rowBase && /@media \(max-width: 359px\) \{\s*\.history-modal, \.instructor-modal \{ padding: var\(--space-3\); \}/.test(flat),
+      'an instructor\'s class rows trim their insets on a 320pt phone, AFTER the row rule (before it, the equal selector lost the tie)');
+  }
+
+  t.section("Membership card: the plan's status and price in the member's words");
+  {
+    const box = { style: {}, innerHTML: '' };
+    const periodWord = t.loadPure('js/app.js', 'bookings-crisp')._mbPeriodWord;
+    const opener = '  function renderMembershipInfo() {';
+    const src = grab(tabsSrc, opener, '  }');
+    ok(src.length > 0, 'renderMembershipInfo found in js/tabs.js (anchor moved?)');
+    const card = (sub) => {
+      const ctx = t.vm.createContext({
+        console, Object, Math, Number, String, Date, isFinite, isNaN,
+        document: { getElementById: (id) => (id === 'membershipInfo' ? box : null) }, window: {},
+        renderSupportPsync: () => {}, _activeSubscription: sub, currentUser: null,
+        escapeHTML: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
+        parsePsycleDate: (v) => (v ? new Date(String(v).replace(' ', 'T')) : null),
+        _mbPeriodWord: periodWord,
+      });
+      t.vm.runInContext(src, ctx, { filename: 'js/tabs.js[renderMembershipInfo]' });
+      ctx.renderMembershipInfo();
+      return box.innerHTML;
+    };
+    const field = (html, cls) => (new RegExp('<div class="' + cls + '">([^<]*)</div>').exec(html) || [])[1];
+    const sub = (o) => Object.assign({ name: 'Monthly 30', status: 'active', bookings_made: 3, max_bookings: 30,
+      period_start: '2026-09-03 00:00:00', period_end: '2026-10-03 00:00:00', plan: { price: 14000 } }, o);
+    eq([sub({}), sub({ status: 'pending_cancellation' }), sub({ status: '' }), sub({ status_detail: 'Paused until 1 Oct' })].map((s) => field(card(s), 'membership-status')),
+      ['Active', 'Pending cancellation', 'Active', 'Paused until 1 Oct'],
+      "Psycle's machine value in sentence case: 'active' read in lower case under the plan name, an underscore showed through");
+    const week = { period_start: '2026-09-21 00:00:00', period_end: '2026-09-28 00:00:00' };
+    eq([sub({}), sub(week), sub({ period_end: '2026-09-13 00:00:00' }), sub(Object.assign({ plan: undefined, price: 3500 }, week))].map((s) => field(card(s), 'membership-price')),
+      ['£140.00/month', '£140.00/week', '£140.00', '£35.00/week'],
+      'the price per period named by its length, as My Bookings names it (a weekly plan read "/month"); a price at the top level is read too');
+  }
+
   // ── 5. Share images + the sign-in page ───────────────────────────────────
   t.section('Share images: the new chrome, faces and class colours');
   {

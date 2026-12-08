@@ -522,7 +522,7 @@ header .theme-toggle {
 .ms-account-avatar {
   flex: none; width: 52px; height: 52px;
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-full); /* a circle — and square on Handheld, like .header-avatar */
   background: var(--accent-soft, #e3efe9);
   color: var(--accent, #1f6f5c);
   font: 700 16px/1 var(--font-body); letter-spacing: 0.03em;

@@ -181,13 +181,13 @@ module.exports = async function (t) {
     const stamp = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-') +
       ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
     const daysFromNow = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return stamp(d); };
-    const tracker = (sub) => {
+    const tracker = (sub, extra) => {
       const el = { style: {}, innerHTML: '' };
-      const ctx = t.loadPure('js/tabs.js', 'cost-forecast', {
+      const ctx = t.loadPure('js/tabs.js', 'cost-forecast', Object.assign({
         document: { getElementById: (id) => (id === 'costSection' ? el : null) },
         escapeHTML: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
         _activeSubscription: sub,
-      });
+      }, extra || {}));
       t.vm.runInContext([grab(tabsSrc, '  function renderCostTracker() {', '  }'), grab(tabsSrc, '  function _forecastHtml(', '  }'),
         grab(tabsSrc, '  function _formatGbp(', '  }'), grab(tabsSrc, '  function _daysLeftInBillingPeriod(', '  }')].join('\n'), ctx, { filename: 'js/tabs.js[cost tracker]' });
       ctx.renderCostTracker();
@@ -206,6 +206,28 @@ module.exports = async function (t) {
     ok(el.style.display === '' && !/Infinity|NaN/.test(el.innerHTML) && /Too few days left/.test(el.innerHTML), 'unlimited plan: no Infinity / NaN, and the days still bound the advice');
     eq([tracker(plan({ price: 0, max_bookings: 12, bookings_made: 3 })).style.display, tracker(plan({ price: 'abc', max_bookings: 12, bookings_made: 3 })).style.display,
       tracker(plan({ price: undefined, max_bookings: 12, bookings_made: 3 })).style.display], ['none', 'none', 'none'], 'no usable price: the tracker hides (a non-numeric one read "£NaN")');
+
+    // The price card names the period from its length, with My Bookings' own
+    // word (_mbPeriodWord): a weekly plan read "Monthly plan".
+    const word = { _mbPeriodWord: t.loadPure('js/app.js', 'bookings-crisp')._mbPeriodWord };
+    const label = (o) => (/<div class="cost-label">(Monthly plan|Weekly plan|Plan price)<\/div>/.exec(tracker(plan(Object.assign({ max_bookings: 12, bookings_made: 3 }, o)), word).innerHTML) || [])[1];
+    eq([label({}), label({ period_start: daysFromNow(-5), period_end: daysFromNow(2) }), label({ period_start: daysFromNow(-8), period_end: daysFromNow(2) }),
+      label({ period_start: undefined, period_end: undefined })], ['Monthly plan', 'Weekly plan', 'Plan price', 'Plan price'],
+      'a 30-day period is a "Monthly plan", a 7-day one a "Weekly plan"; any other length, or none, is the "Plan price"');
+
+    // Days left are calendar days, today included, at any hour: rounding the
+    // hours flipped at noon and, before it, counted today twice — on a
+    // period's last morning it read "Book 4 more to beat £10.00/class".
+    const clock = (ms) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(ms); } static now() { return ms; } };
+    const at = (sub, day, hour) => tracker(sub, { Date: clock(new Date(2026, 8, day, hour).getTime()) }).innerHTML;
+    const lastDay = plan({ max_bookings: 0, bookings_made: 10, period_start: '2026-08-26 00:00:00', period_end: '2026-09-26 00:00:00' });
+    const midway = plan({ max_bookings: 12, bookings_made: 6, period_start: '2026-09-03 00:00:00', period_end: '2026-09-26 00:00:00' });
+    eq([at(lastDay, 25, 10) === at(lastDay, 25, 13), at(midway, 23, 10) === at(midway, 23, 13)], [true, true], 'the same screen at 10:00 and at 13:00');
+    const morning = at(lastDay, 25, 10);
+    ok(/day 31 of 31 · 1 day left</.test(morning) && /Too few days left to beat £10\.00\/class/.test(morning) && !/Book 4 more/.test(morning),
+      'the last morning of the period: "1 day left", and four more is not advice');
+    const mid = at(midway, 23, 10);
+    ok(/day 21 of 23 · 3 days left</.test(mid) && /3 days to go</.test(mid), '23 Sept of a 3 Sept period: day 21, with today and two more to go (it read "day 20 of 23" until noon)');
   }
 
   // ── 3. Past / started ────────────────────────────────────────────────────

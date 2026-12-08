@@ -2196,6 +2196,15 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   white-space: nowrap;
   color: var(--ct-ink-2, var(--text-muted));
 }
+/* A 320pt phone (a zoomed SE or mini, a small Android): the ≤640px insets
+   still left a class name 40-50px wide, one word a line. Trim the insets and
+   the row's gaps; keep the tile and the status. After the row rules: an equal
+   selector wins by coming later. */
+@media (max-width: 359px) {
+  .history-modal, .instructor-modal { padding: var(--space-3); }
+  .history-modal .modal, .instructor-modal .modal { padding: var(--space-8) var(--space-5); }
+  .instructor-class-item { gap: var(--space-3); padding-inline: var(--space-4); }
+}
 .instructor-actions { gap: var(--space-3); padding: 0; }
 .instructor-actions .pill-btn { flex: 1 1 0; margin-top: var(--space-6); }
 
@@ -2969,6 +2978,14 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 }
 #usualWeekCard .usual-week-what { font-weight: var(--weight-semibold); line-height: 1.35; color: var(--ct-ink); }
 #usualWeekCard .usual-week-where { font-weight: var(--weight-medium); color: var(--ct-ink-2); }
+/* A 320pt phone: the time is always 24-hour, zero-padded and tabular, so every
+   row's column is the same width without the floor, and the class line takes
+   the slack back ("RIDE 45 · Al…" read whole). The card only; the sheet keeps
+   its column. */
+@media (max-width: 359px) {
+  #usualWeekCard .usual-week-when { min-width: 0; }
+  #usualWeekCard .usual-week-entry { gap: var(--space-3); }
+}
 /* "2 seats" (an entry that books more than one) LEADS the second line, in the
    class's deep ink: the ellipsis takes the END of a line, and the count — it is
    what the entry spends — must never be what it eats. It brings the line break
@@ -3320,7 +3337,8 @@ html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) 
 .stats-bar .is-hero .stat-value { font-size: var(--type-numeral); line-height: 0.8; letter-spacing: -0.01em; }
 .stats-hero-side { display: grid; row-gap: var(--space-4); }
 .stats-bar .stat-card.is-side { display: flex; align-items: baseline; gap: var(--space-4); }
-.stats-bar .is-side .stat-value { min-width: 1.1ch; font-size: var(--type-time); line-height: 1; }
+/* Two tabular digits, right-aligned: "11 This month" over "4 Upcoming" puts both labels on one line. */
+.stats-bar .is-side .stat-value { min-width: 2ch; text-align: end; font-size: var(--type-time); line-height: 1; }
 
 /* Everything else the tiles used to scroll sideways for: quiet surface tiles. */
 .stats-more {
@@ -3371,7 +3389,8 @@ html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) 
   font-variant-numeric: tabular-nums;
   color: var(--text-heading);
 }
-.streak-text { min-width: 0; }
+/* The text keeps its width (its label never wraps); the bars take what is left and clip the oldest weeks. It shrank under the bars on a 320pt phone. */
+.streak-text { flex: none; }
 .streak-main .streak-label {
   margin: 0;
   font-family: var(--font-display);
@@ -3512,6 +3531,10 @@ html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) 
 .ctd-item .ct-dot { width: var(--space-4); height: var(--space-4); }
 /* The mono body face of Terminal and Handheld is wider: two columns there. */
 [data-theme="terminal"] .ctd-legend, [data-theme="gameboy"] .ctd-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Below 390px a third of the row cannot hold "Strength" beside a 3-digit count ("Stre… 14" at 320): two columns there too. */
+@media (max-width: 389px) {
+  .ctd-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .ctd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ctd-count {
   font-family: var(--font-display);

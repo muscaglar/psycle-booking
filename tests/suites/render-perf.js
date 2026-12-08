@@ -335,6 +335,17 @@ module.exports = function (t) {
     ctx.renderRecommendations();
     ok(/Fridays at 07:30/.test(box.innerHTML) && /2x booked/.test(box.innerHTML), 'two Friday 7:30s (space- and T-form alike) are one routine, named in 24-hour time');
     ok(!/Invalid|NaN/.test(box.innerHTML), 'an unreadable date is skipped — it used to become an "Invalid dates at NaN:NaNam" card');
+
+    // One slot, two classes: the count belongs to the class it names (keyed by
+    // type too, as "Your usual slots" just below it). A newer Yoga in a Ride
+    // regular's Monday 07:00 slot became "YOGA Flow · Bo · Victoria · 5x booked".
+    const mixed = [{ typeName: 'YOGA Flow', instrName: 'Bo', locName: 'Victoria', date: '2026-09-14 07:00:00' }]
+      .concat(['2026-08-17', '2026-08-24', '2026-08-31', '2026-09-07'].map((d) => ({ typeName: 'RIDE 45', instrName: 'Alex', locName: 'Bank', date: d + ' 07:00:00' })));
+    const cards = (html) => html.split(/<div class="reco-card [^>]*>/).slice(1).map((c) => c.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+    hist.splice(0, hist.length, ...mixed);
+    ctx.renderRecommendations();
+    eq(cards(box.innerHTML), ['Mondays at 07:00 RIDE 45 Alex · Bank 4x booked', 'Mondays at 07:00 YOGA Flow Bo · Victoria 1x booked'],
+      'four Rides and one Yoga at Monday 07:00: two cards, each with its own count');
   }
 
   // ── Class History modal ──────────────────────────────────────────────────

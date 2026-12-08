@@ -112,6 +112,60 @@ module.exports = async function (t) {
       'a class taken: offered — by the very rows the image draws from');
   }
 
+  // The Instructors page and Membership's "Taken a class with" read the same
+  // history: they counted next week's bookings too ("Total classes 44" beside
+  // "All time 40", an instructor only booked under "Tried once").
+  t.section('Stats: the instructor map and "Taken a class with" count classes TAKEN, as Overview does');
+  {
+    const NOW = Date.parse('2026-09-18T15:00:00Z'); // 16:00 in London
+    const london = t.loadPure('js/app.js', 'gym-time')._gymClassStartMs;
+    const history = [
+      { eventId: '1', date: '2026-09-10 07:00:00', instrName: 'Bea Collins' },
+      { eventId: '2', date: '2026-09-11 07:00:00', instrName: 'Bea Collins', slots: [3, 4] },
+      { eventId: '3', date: '2026-09-25 07:00:00', instrName: 'Bea Collins' },               // booked, next week
+      { eventId: '4', date: '2026-09-25 07:30:00', instrName: 'Dee Okoro', slots: [5, 6] },  // only ever booked
+      { eventId: '5', date: '2026-09-08 07:00:00', instrName: 'Dee Okoro', cancelledAt: '2026-09-07T10:00:00Z' },
+      { eventId: '9', date: 'garbage', instrName: 'Alex Hart' },                              // nothing can place it: stays
+    ];
+    const exploreSrc = t.readSource('js/explore.js');
+    const ctx = t.vm.createContext({
+      console, Object, Math, Set, String, Date: fixedDate(NOW),
+      buildNameIndex: () => ({ 'bea collins': 'b', 'dee okoro': 'd', 'alex hart': 'a' }),
+      getHistory: () => history,
+      _gymClassStartMs: london,
+      _eventCache: {
+        20: { instructor_id: 'a', start_at: '2026-09-17 07:00:00', _instrName: 'Alex Hart' }, // held, taken yesterday
+        21: { instructor_id: 'd', start_at: '2026-09-26 07:00:00', _instrName: 'Dee Okoro' }, // held, next week
+        22: { instructor_id: 'd', start_at: 'garbage', _instrName: 'Dee Okoro' },              // held, cannot be placed: not started
+      },
+      _myBookings: { 20: {}, 21: {}, 22: {} },
+    });
+    t.vm.runInContext(grab(exploreSrc, '  function computeInstructorMap(', '  }'), ctx, { filename: 'js/explore.js[computeInstructorMap]' });
+    const m = ctx.computeInstructorMap([]);
+    eq([m.totalBookings, m.uniqueCount, m.soloCount, m.socialCount, m.triedOnce, m.mostBooked.map((e) => e[0] + ':' + e[1].count).sort()],
+      [4, 2, 2, 1, 0, ['a:2', 'b:2']],
+      'Bea twice and Alex twice (one held class taken yesterday): next week\'s Bea, Dee\'s two-seat booking and a held time nothing can place are not classes taken');
+
+    const settingsSrc = t.readSource('js/settings.js');
+    const el = (id) => ({ id, innerHTML: '', style: {} });
+    const els = { favListMine: el('favListMine'), favListBooked: el('favListBooked'), favBookedLabel: el('favBookedLabel') };
+    const store = { psycle_class_history: JSON.stringify(history.concat([{ eventId: '6', date: '2026-09-28 07:00:00', instrId: 'c' }])) };
+    const fctx = t.vm.createContext({
+      console, Object, Math, Set, String, JSON, Date: fixedDate(NOW),
+      document: { getElementById: (id) => els[id] || null },
+      localStorage: { getItem: (k) => (k in store ? store[k] : null) },
+      favouriteInstructors: new Set(),
+      instructors: [{ id: 'b', full_name: 'Bea Collins' }, { id: 'd', full_name: 'Dee Okoro' }, { id: 'a', full_name: 'Alex Hart' }, { id: 'c', full_name: 'Cal Reyes' }],
+      _gymClassStartMs: london,
+      favRowHTML: (i) => '[' + i.full_name + ']',
+      escapeHTML: (s) => String(s),
+    });
+    t.vm.runInContext(grab(settingsSrc, '  function renderFavList() {', '  }'), fctx, { filename: 'js/settings.js[renderFavList]' });
+    fctx.renderFavList();
+    eq(els.favListBooked.innerHTML, '[Alex Hart][Bea Collins]',
+      'Membership\'s "Taken a class with": Bea (taken) and Alex (a date nothing can place) — not Dee or Cal, who are only booked');
+  }
+
   // ── b. Instructor variety ────────────────────────────────────────────────
   t.section('Stats: "Instructor variety" has a column per MONTH — not per unreadable date');
   {
@@ -129,6 +183,20 @@ module.exports = async function (t) {
     box.innerHTML.replace(/<div class="variety-label">([^<]*)<\/div>/g, (m, l) => { labels.push(l); return m; });
     eq(labels, ['Aug', 'Sep'], 'two months, two columns — "garbage" used to add one labelled "ge", a month 13 one labelled "13"');
     ok(/title="Aug: 2 instructors, 2 classes"/.test(box.innerHTML) && /title="Sep: 1 instructor, 2 classes"/.test(box.innerHTML), '…and the rows it cannot place are in no month\'s count');
+
+    // With the module's own helpers in reach (as in the app), a class still
+    // to come is not one taken: a month that has not begun gets no column.
+    const taken = { innerHTML: '', style: {} };
+    const ctx2 = t.vm.createContext({ console, Object, Math, Set, String, parseInt, Date,
+      document: { getElementById: (id) => (id === 'varietySection' ? taken : null) },
+      getFullHistory: () => history.concat([{ date: '2099-01-05 07:00:00', instrName: 'Eden' }, { date: '2099-01-12 07:00:00', instrName: 'Eden' }]),
+      _takenRows: t.loadPure('js/tabs.js', 'year-review')._takenRows,
+      _historyStartMs: () => (d) => new Date(String(d).replace(' ', 'T')).getTime() });
+    t.vm.runInContext(pureRegion(appSrc, 'copy') + '\n' + grab(tabsSrc, '  function renderVarietyTrend(', '  }'), ctx2, { filename: 'js/tabs.js[variety-taken]' });
+    ctx2.renderVarietyTrend();
+    const takenLabels = [];
+    taken.innerHTML.replace(/<div class="variety-label">([^<]*)<\/div>/g, (m, l) => { takenLabels.push(l); return m; });
+    eq(takenLabels, ['Aug', 'Sep'], 'two classes booked for a month still to come: no "Jan" column built from bookings alone');
   }
 
   // ── d. The lit date pill ─────────────────────────────────────────────────

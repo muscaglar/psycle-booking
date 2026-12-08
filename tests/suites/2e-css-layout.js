@@ -219,6 +219,8 @@ module.exports = function (t) {
   const literal = (noComments(redesign).match(/border-radius:\s*[^;]+;/g) || [])
     .filter((d) => !/var\(--radius-/.test(d) && !/:\s*(0|50%);/.test(d));
   t.eq(literal, ['border-radius: 9px;'], 'only the 9px calendar nav keeps a literal radius');
+  t.ok(/\.ms-account-avatar \{[^}]*border-radius: var\(--radius-full\);/.test(noComments(redesign)),
+    'the Membership avatar is a circle through the token, so it is square on Handheld like the header avatar beside it (a literal 50% kept it round)');
   t.eq([root['--radius-4xl'], root['--radius-5xl']], ['16px', '18px'], '--radius-4xl / --radius-5xl continue the scale');
   const gb = tokensOf('[data-theme="gameboy"]');
   const radii = Object.keys(root).filter((k) => k.indexOf('--radius-') === 0);
