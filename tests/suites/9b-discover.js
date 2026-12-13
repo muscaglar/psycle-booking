@@ -260,7 +260,9 @@ module.exports = function (t) {
     // The wordmark alone (2026-12-13): no theme toggle (Cloud is the one theme) and no initials avatar (the
     // account is the Membership tab, one tap away, and its plan card names the member).
     ok(!/<button/.test(header) && !/settingsGear|header-avatar|theme-toggle|themeToggle/.test(header), 'the header holds no button: no theme toggle, no avatar');
-    eq((header.match(/<a [^>]*>/g) || []).map((a) => (/class="([^"]+)"/.exec(a) || [])[1]), ['signin-pill'], '…its one control is the signed-out Sign in pill');
+    // P8 (2026-12-13): signed out, each tab's own hero is the way in — the header has no Sign in of its own,
+    // until a session EXPIRES (showSessionExpired puts one in #authPill: tests/suites/session.js).
+    ok(!/<a /.test(header) && /<div class="auth-pill" id="authPill"><\/div>/.test(header), '…and no link: #authPill is empty in the markup (signed out, each tab\'s hero offers Sign in)');
     eq([rule(mine, '.header-avatar'), rule(mine, 'header .theme-toggle')], ['', ''], 'css/crisp.css styles neither any more');
     // Only padding-block on the bars themselves: discover-layout-fix.css insets them to the content column on desktop.
     const bare = mine.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
@@ -277,7 +279,8 @@ module.exports = function (t) {
     ok(/<div class="discover-empty-state">\s*<div class="tab-empty-icon"><svg [^>]*>[^]*?<\/svg><\/div>\s*<div class="discover-empty-title">/.test(page) &&
       /\.discover-empty-title \{[^}]*font-size:\s*var\(--type-time\);/.test(mine),
       'Discover\'s hero is the other tabs\' hero: a line pictogram over a --type-time title (it kept the pre-Crisp 29px title with no pictogram)');
-    ok(/id="lastUpdated" class="last-updated"/.test(tabsJs) && /class="disc-clear-btn" onclick="clearFilters\(\)"/.test(tabsJs), '…and the freshness line + "Clear filters" are still built');
+    ok(!/lastUpdated|last-updated|refresh-link/.test(tabsJs + page) && /class="disc-clear-btn" onclick="clearFilters\(\)"/.test(page),
+      '…no freshness line ("Updated … · Refresh" went, 2026-12-13: the timetable refreshes itself, and a pull refreshes it by hand); "Clear filters" is in the page');
   }
 
   // ── CSS contract ─────────────────────────────────────────────────────────

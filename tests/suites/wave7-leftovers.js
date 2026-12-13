@@ -305,8 +305,8 @@ module.exports = async function (t) {
     // The seat picker printed "Thu 24 Sep" over a pager heading of "Thursday 24 September", and
     // My Bookings, history and the usual week then said "Sept" (what Intl's en-GB short month prints).
     const shortMonths = appSrc.match(/\['Jan',\s*'Feb',[^\]]*\]/g) || [];
-    ok(shortMonths.length === 4 && shortMonths.every((a) => /'Aug',\s*'Sept',\s*'Oct'/.test(a)),
-      'every hand-written short-month array in js/app.js (picker header, waitlist line, Booked sheet, calendar legend) spells September "Sept", as the rest of the app does');
+    ok(shortMonths.length === 5 && shortMonths.every((a) => /'Aug',\s*'Sept',\s*'Oct'/.test(a)),
+      'every hand-written short-month array in js/app.js (picker header, waitlist line, Booked sheet, calendar legend, the range button) spells September "Sept", as the rest of the app does');
   }
 
   // ── i. The Monday-reminder tap ───────────────────────────────────────────

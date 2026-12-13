@@ -94,8 +94,11 @@ module.exports = async function (t) {
       'left open from Sunday into Monday it follows the calendar (setDateQuick re-derives: the week about to open)');
     t.ok(/nextweek: 'Next week'/.test(grab(appSrc, 'function _searchLabel(')), '_searchLabel names the preset (it printed the raw start date)');
     // The Filters bar's summary used to name it too. It no longer prints a date
-    // at all: the date row is always on screen, with its own pill lit.
-    t.ok(!/_dateQuickMode|startDate/.test(grab(appSrc, 'function updateFiltersSummary(')), 'updateFiltersSummary prints no date — raw or named (the lit pill says it)');
+    // at all: the range button beside Filters says it (2026-12-13, P20).
+    const sumFn = grab(appSrc, 'function updateFiltersSummary(');
+    t.ok(!/startDate|_dateRangeLabel|_searchLabel/.test(sumFn) && (sumFn.match(/_dateQuickMode/g) || []).length === 2 &&
+      /mode: typeof _dateQuickMode !== 'undefined' \? _dateQuickMode : 'week',/.test(sumFn),
+      'updateFiltersSummary prints no date — raw or named (the range button says it); it reads the range only to ask whether "Clear" has more to do');
     t.ok(/<button class="date-quick-btn"[^>]*onclick="setDateQuick\('nextweek'\)"[^>]*>Next week<\/button>\s*<button class="date-quick-btn"[^>]*setDateQuick\('2week'\)/.test(t.readSource('psycle-finder.html')),
       "psycle-finder.html: the 'Next week' pill sits right before '14 days'");
   }

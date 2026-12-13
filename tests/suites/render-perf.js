@@ -75,9 +75,8 @@ module.exports = function (t) {
     const busy = grab(appSrc, 'function _bookingsListBusy(');
     ok(/_dialogOpen\(\)/.test(busy) && /\.find-similar-popup/.test(busy) && /style\.transform/.test(busy) && /\.some\(_mbInFlight\)/.test(busy),
       '"in use" = a dialog / the picker, the Similar popup, a card mid-swipe, a button waiting on Psycle');
-    const label = grab(appSrc, 'function _tickLastUpdated(');
-    ok(/nodeValue/.test(label) && !/innerHTML/.test(label) && !/renderFromWindow|_renderWindowInPlace/.test(tick + label),
-      '"Updated 3m ago" is a text-node swap: the Refresh button is not rebuilt and Discover\'s list is never re-rendered from here');
+    ok(!/renderFromWindow|_renderWindowInPlace|_tickLastUpdated/.test(tick),
+      'Discover\'s list is never re-rendered from here (and there is no "Updated 3m ago" left to tick: the line went, 2026-12-13)');
     ok(/_minuteTimer = setInterval\(_minuteTick, 60000\);/.test(tick) && (appSrc.match(/setInterval\(_minuteTick/g) || []).length === 1, 'one 60-second timer drives all of it');
   }
 

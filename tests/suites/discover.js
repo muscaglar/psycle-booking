@@ -492,7 +492,7 @@ module.exports = async function (t) {
     // condition inverted (fresh counts stripped on every return, aged ones kept).
     // A context of its own — mk()'s `var _cardCountsFresh` clashes with the `let`.
     const MIN = 60 * 1000;
-    const hw = { removed: 0, selectors: [], timers: [], cleared: [], labels: 0 };
+    const hw = { removed: 0, selectors: [], timers: [], cleared: [] };
     const doc = {
       hidden: false, handlers: {},
       addEventListener(type, fn) { doc.handlers[type] = fn; },
@@ -503,7 +503,6 @@ module.exports = async function (t) {
       document: doc, window: win,
       setTimeout: (fn, ms) => { hw.timers.push({ fn, ms }); return hw.timers.length; },
       clearTimeout: (id) => { hw.cleared.push(id); },
-      renderLastUpdated: () => { hw.labels++; },
     });
     t.vm.runInContext(hook, hctx, { filename: 'js/app.js[counts hooks]' });
     const resume = (hidden, stamp) => { hw.removed = 0; hw.selectors = []; doc.hidden = hidden; win._windowFetchedAt = stamp; doc.handlers.visibilitychange(); return hw.removed; };
@@ -518,7 +517,7 @@ module.exports = async function (t) {
     hctx._armCountsExpiry(Date.now() - 10 * MIN);
     eq([hw.timers.length, Math.abs(hw.timers[0].ms - (20 * MIN + 1000)) < 2000], [1, true], 'counts printed from 10-minute-old data are due off in 20 minutes (30 − their age), just past the limit');
     hw.timers[0].fn();
-    eq([hw.removed, hw.selectors, hw.labels], [3, ['#results .cc-spots[data-count]'], 1], 'when it fires the counts come off and the "Updated …" label is repainted (it does not tick by itself)');
+    eq([hw.removed, hw.selectors], [3, ['#results .cc-spots[data-count]']], 'when it fires the counts come off');
     ok(!/revalidate|_discoverResumed|apiFetch|search\(/.test(hook.slice(hook.indexOf('function _armCountsExpiry('))), '…with no refetch: a visible tab must not poll Psycle every half hour');
     hctx._armCountsExpiry(Date.now());
     hctx._armCountsExpiry(Date.now());

@@ -548,21 +548,28 @@ module.exports = function (t) {
     const pin = px((/--disc-pin: ([^;]+);/.exec(grid) || [])[1]);
     const tabBar = px('calc(var(--tap-min) + var(--space-6))');
     ok(pin > tabBar && pin - tabBar <= 24, 'it pins ' + (pin - tabBar) + 'px under the sticky tab bar (' + tabBar + 'px: --tap-min + its block padding)');
-    ok(/#tab-discover > \.disc-header,\s*#tab-discover > #travelNotice,\s*#tab-discover > \.results \{ grid-column: 2; \}/.test(block), 'the freshness line, the travel notice and #results (the day strip and the cards live in it) take the right-hand column');
+    ok(/#tab-discover > #travelNotice,\s*#tab-discover > \.results \{ grid-column: 2; \}/.test(block), 'the travel notice and #results (the day strip and the cards live in it) take the right-hand column');
+    ok(!/disc-header/.test(crisp + tabsSrc + appSrc + t.readSource('psycle-finder.html')), 'there is no freshness line any more (the owner, 2026-12-13): no .disc-header row in the grid, the page, or the code that built it');
     const col = rule(block, '#tab-discover > .controls');
-    ok(/grid-column: 1;/.test(col) && /grid-row: 1 \/ span 3;/.test(col) && /position: sticky;/.test(col) && /top: var\(--disc-pin\);/.test(col), 'the filters: column one, down every row, pinned');
+    ok(/grid-column: 1;/.test(col) && /grid-row: 1 \/ span 2;/.test(col) && /position: sticky;/.test(col) && /top: var\(--disc-pin\);/.test(col), 'the filters: column one, down every row, pinned');
     ok(/max-height: calc\(100vh - var\(--disc-pin\) - var\(--space-7\)\);/.test(col) && /overflow-y: auto;/.test(col), 'taller than the window (an open calendar, many studios) it scrolls by itself');
     // At scroll 0 the column sits BELOW its pinned place (the header above the tab bar is not sticky), so its
     // foot is under the window's edge. Contained, the wheel stopped at the column's end with the instructor
     // box still cut off, and nothing moved until the pointer left the column.
     ok(!/overscroll-behavior/.test(block), '…and hands the scroll ON to the page at its end: the page moves, the column pins, and its last control comes into the window (`overscroll-behavior: contain` trapped the wheel at the top of the page)');
-    // Three occupied `auto` rows share a spanning item's height EQUALLY: with the travel notice up and a short
-    // list, a blank band opened under the freshness line and another under the notice. Only a flexible track
-    // takes the space of an item that spans it.
-    ok(/grid-template-rows: auto auto 1fr;/.test(grid), 'the rows are explicit — auto · auto · 1fr — so the filter column\'s height goes to the LAST row alone (no bands above the travel notice and the list when the list is short)');
+    // Occupied `auto` rows share a spanning item's height EQUALLY: with the travel notice up and a short
+    // list, a blank band opened under the notice. Only a flexible track takes the space of an item that spans it.
+    ok(/grid-template-rows: auto 1fr;/.test(grid), 'the rows are explicit — auto · 1fr — so the filter column\'s height goes to the LAST row alone (no band under the travel notice when the list is short)');
     eq((/grid-row: 1 \/ span (\d+);/.exec(col) || [])[1], String(((/grid-template-rows: ([^;]+);/.exec(grid) || [])[1] || '').split(/\s+/).length), '…and the column spans exactly the rows that are named');
     ok(/max-width: none;/.test(col) && /margin: 0 calc\(var\(--space-2\) \* -1\);/.test(col), 'the scroll box keeps room for the pills\' shadows and focus rings, and the margin gives it back');
     ok(/#tab-discover \.instr-dropdown \{ top: auto; bottom: 100%;/.test(block), 'a scroll box would cut off a list opening below its LAST control: the instructor matches open upward here');
+    // P12 (2026-12-13): "Clear filters" heads the column it acts on — it sat over the timetable, on the
+    // freshness line, away from every filter.
+    ok(/#tab-discover #controlsPanel > \.disc-clear-btn \{ align-self: flex-end; \}/.test(block), '"Clear filters" heads the filter column, at its end (it sat over the timetable)');
+    // P8 (2026-12-13): signed out over the hero the column steps aside (9b.3) — and leaves no empty rail.
+    ok(/body\.disc-signed-out #tab-discover\.active \{ grid-template-columns: minmax\(0, 1fr\); \}/.test(block)
+      && /body\.disc-signed-out #tab-discover > #travelNotice,\s*body\.disc-signed-out #tab-discover > \.results \{ grid-column: 1; \}/.test(block),
+      'signed out over the hero, the page is ONE column: the hero is not pushed right of an empty filter rail');
     // The mono themes went with Cloud-only (2026-12-13): one column width for everyone.
     ok(!/data-theme/.test(block), 'no theme widens the column any more (Terminal\'s and Handheld\'s monospace rail went with them)');
     // Results: a readable measure at the panel's 1080 and at the narrowest desktop.
@@ -572,7 +579,7 @@ module.exports = function (t) {
     ok(at(1024) >= 560 && at(1440) <= 700, 'cards are ' + at(1024) + 'px at 1024 and ' + at(1440) + 'px on a wide window — a readable measure (they were 1032px, the action far from the name)');
     // By construction, nothing of this reaches a phone or a tablet.
     const outside = s9b.slice(0, a) + s9b.slice(a + block.length);
-    ['#tab-discover.active {', '#tab-discover > .controls', '#tab-discover > .results', '#tab-discover > .disc-header', '--disc-rail', '--disc-pin', '.instr-dropdown'].forEach((needle) => {
+    ['#tab-discover.active {', '#tab-discover > .controls', '#tab-discover > .results', '--disc-rail', '--disc-pin', '.instr-dropdown', '#controlsPanel > .disc-clear-btn'].forEach((needle) => {
       ok(outside.indexOf(needle) === -1, '"' + needle + '" appears only inside the >= 1024px block');
     });
     ok(!/:has\(/.test(block) && !/!important/.test(block), 'no :has() and no !important in it (tests/suites/9b-discover.js holds the whole section to that)');
@@ -602,7 +609,12 @@ module.exports = function (t) {
 
   t.section('10c: "Clear filters" is there only while a filter is on');
   {
-    ok(/'<button type="button" id="discClearBtn" class="disc-clear-btn" onclick="clearFilters\(\)" hidden>Clear filters<\/button>'/.test(tabsSrc), 'it is built hidden (nothing is on at the first paint), with an id the painter can find');
+    const page = t.readSource('psycle-finder.html');
+    const head = page.indexOf('<div class="controls filters-collapsed" id="controlsPanel">');
+    const btn = page.indexOf('<button type="button" id="discClearBtn" class="disc-clear-btn" onclick="clearFilters()" hidden>Clear filters</button>');
+    ok(btn !== -1 && head !== -1 && btn > head && btn < page.indexOf('id="controlsBar"', head),
+      'it is in the page, hidden (nothing is on at the first paint), the FIRST thing in the filter column (2026-12-13: it heads the column it acts on, not the timetable)');
+    ok(!/discClearBtn/.test(tabsSrc), 'tabs.js builds it no more: in the markup, the launch-time paint always finds it (it used to be built after it, and had to ask for a repaint)');
     ok(/\.disc-clear-btn\[hidden\] \{ display: none; \}/.test(s9b), '[hidden] is said in CSS too: alone it loses to any display rule');
     // The SHIPPED painter, over a fake page (modelled on tests/suites/8a-filters.js).
     const chrome = between(appSrc, '// ── pure:filter-summary:start', '// ── pure:filters:start ── (DOM-free date-range helpers', 'the filter-summary chrome');
@@ -637,7 +649,13 @@ module.exports = function (t) {
     eq(w.clear.hidden, true, 'nothing on → hidden (it used to sit there with nothing to clear)');
     w.ctx.selectedLocations.add('4');
     w.ctx.updateFiltersSummary();
-    eq([w.clear.hidden, /class="controls-clear"/.test(w.summary.innerHTML)], [false, true], 'a studio chosen → shown — exactly when the Filters bar grows its own "Clear" (one rule for both)');
+    eq([w.clear.hidden, /class="controls-clear"/.test(w.summary.innerHTML)], [false, false],
+      'ONE studio chosen → shown at the head of the column (the panel is always open there, and its pills have no ×) — while the row of chips below 1024px leaves its one chip\'s × to say it (_summaryWantsClear)');
+    w.ctx.selectedTimeBands.add('early');
+    w.ctx.updateFiltersSummary();
+    eq([w.clear.hidden, /class="controls-clear"/.test(w.summary.innerHTML)], [false, true], 'two filters → both: the row of chips grows its own "Clear"');
+    w.ctx.selectedTimeBands.clear();
+    w.ctx.updateFiltersSummary();
     w.clear.hidden = 'stale';
     w.ctx.updateFiltersSummary();
     eq(w.clear.hidden, false, 'the same chips again: the painter returns early — AFTER the button was put right');
@@ -649,25 +667,7 @@ module.exports = function (t) {
     eq(w.clear.hidden, true, 'the last filter off → hidden again');
     let threw = false;
     try { world({ noButton: true }).ctx.updateFiltersSummary(); } catch (e) { threw = true; }
-    ok(!threw, 'no such button in the page (tabs.js has not built it yet): no throw');
-    // …which is the order of a WARM launch: the reference lists come from the 24h cache, app.js paints its one
-    // launch-time summary, and initTabs (setTimeout 50) builds the button afterwards — hidden. With starred
-    // instructors pre-selected and no saved filters to restore, nothing painted the summary again: a filter on,
-    // and no "Clear filters" (the bar's own Clear is hidden at >= 1024px). initTabs asks for itself.
-    {
-      const built = tabsSrc.indexOf('discoverPanel.appendChild(discHeader);');
-      const asked = tabsSrc.indexOf("if (typeof updateFiltersSummary === 'function') updateFiltersSummary();", built);
-      ok(built !== -1 && asked !== -1 && asked < tabsSrc.indexOf('discoverPanel.appendChild(controls);', built),
-        'initTabs repaints the summary as soon as the button is in the page — it does not wait for whoever paints it next');
-      // The button the painter finds then: shown when a filter is already on, left hidden otherwise.
-      const late = world({ noButton: true });
-      late.ctx.selectedInstructors.add('1');
-      late.ctx.updateFiltersSummary();            // app.js at launch: no button yet
-      late.doc.getElementById = ((get) => (id) => (id === 'discClearBtn' ? late.clear : get(id)))(late.doc.getElementById);
-      late.clear.hidden = true;                   // initTabs builds it `hidden`…
-      late.ctx.updateFiltersSummary();            // …and asks
-      eq(late.clear.hidden, false, 'the same chips as at launch (the painter returns early) — and the late button is still shown');
-    }
+    ok(!threw, 'no such button in the page: no throw');
 
     // Enter on "Clear filters" hides the button that holds the focus (display: none): the focus fell
     // to <body>. It is handed on, the way a removed chip's is.

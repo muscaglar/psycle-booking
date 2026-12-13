@@ -71,28 +71,10 @@
     controls.parentNode.insertBefore(discoverPanel, controls);
 
     // Crisp Colour: no headline over a loaded timetable (the boards go straight
-    // from the wordmark to the date row; "Find your next class" stays the title
-    // of the EMPTY state in #results). What is left is one quiet line:
-    // freshness / refresh, and "Clear filters" where the Filters bar is hidden.
-    var discHeader = document.createElement('div');
-    discHeader.className = 'disc-header';
-    var discActions = document.createElement('div');
-    discActions.className = 'disc-actions';
-    // "Clear filters" starts hidden: app.js updateFiltersSummary shows it only
-    // while a filter is on (it used to sit there with nothing to clear).
-    discActions.innerHTML =
-      '<span id="lastUpdated" class="last-updated"></span>' +
-      '<button type="button" id="discClearBtn" class="disc-clear-btn" onclick="clearFilters()" hidden>Clear filters</button>';
-    discHeader.appendChild(discActions);
-    discoverPanel.appendChild(discHeader);
-    // …and is put right NOW rather than by whoever paints the summary next: on a
-    // warm launch (the three reference lists come from the 24h cache) app.js's
-    // one launch-time updateFiltersSummary() runs before this function has built
-    // the button. A member whose starred instructors were pre-selected, with no
-    // saved filters to restore, then had a filter on and no way to clear it at
-    // >= 1024px (the Filters bar's own Clear is hidden there). It sets `hidden`
-    // before its "same chips" early return, so this costs nothing otherwise.
-    if (typeof updateFiltersSummary === 'function') updateFiltersSummary();
+    // from the wordmark to the Filters bar; "Find your next class" stays the
+    // title of the EMPTY state in #results), and no line of its own either: the
+    // "Updated … · Refresh" line went (the owner, 2026-12-13), and "Clear
+    // filters" is the head of the desktop filter column (psycle-finder.html).
 
     // (Top unified search bar removed — the filters cover instructor/studio/type.)
 

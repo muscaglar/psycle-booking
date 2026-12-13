@@ -9,7 +9,7 @@ module.exports = async function (t) {
 
   // ── _addDaysStr ──────────────────────────────────────────────────────────
   t.section('Filters: date arithmetic (js/app.js pure:filters)');
-  t.ok(['_addDaysStr', '_dateModeWindow', '_windowEndDate', '_datePillState', '_restoredDateState', '_nextEventsPageStart']
+  t.ok(['_addDaysStr', '_dateModeWindow', '_windowEndDate', '_datePillState', '_dateRangeLabel', '_restoredDateState', '_nextEventsPageStart']
     .every((n) => typeof F[n] === 'function'), 'the pure:filters regions define every helper');
   t.eq(F._addDaysStr('2026-09-17', 0), '2026-09-17', 'addDays: +0 is the same day');
   t.eq(F._addDaysStr('2026-09-30', 1), '2026-10-01', 'addDays: rolls over a month end');
@@ -79,6 +79,22 @@ module.exports = async function (t) {
   t.eq(F._datePillState('today', '2026-09-16', '1', TODAY), { label: null, picked: '2026-09-16' }, 'app left open past midnight: "Today" is not lit over yesterday');
   t.eq(F._datePillState(null, 'garbage', '1', TODAY), { label: null, picked: null }, 'a malformed start date is never printed');
   t.eq(F._datePillState(null, '', '', TODAY), { label: null, picked: null }, 'empty inputs → nothing lit');
+
+  // ── _dateRangeLabel ──────────────────────────────────────────────────────
+  // P20 option c (2026-12-13): below 1024px the date row folds into ONE range button at the head of the
+  // Filters bar. It must say every range the row can hold — a preset, a picked day, and the spans a
+  // shortcut or the planner writes, which light no pill at all.
+  t.section('Filters: what the range button says (_dateRangeLabel)');
+  const say = (mode, start, days) => F._dateRangeLabel(F._datePillState(mode, start, days, TODAY), start, days);
+  t.eq([say('today', TODAY, '1'), say('tomorrow', '2026-09-18', '1'), say('week', TODAY, '6'), say('2week', TODAY, '13'), say('nextweek', ...(() => { const w = F._dateModeWindow('nextweek', TODAY); return [w.startDate, String(w.daysAhead)]; })())],
+    ['Today', 'Tomorrow', '7 days', '14 days', 'Next week'], 'a preset says its own word — the word its pill says');
+  t.eq(say(null, '2026-09-19', '1'), 'Sat 19 Sept', 'a picked day says the day, as the calendar button prints it (en-GB, "Sept")');
+  t.eq(say('week', '2026-09-19', '1'), 'Sat 19 Sept', 'the planner moved the date under a stale mode: the DAY, never "7 days"');
+  t.eq(say(null, TODAY, '7'), '17–24 Sept', 'a span no pill names (Find similar writes start + 7) says its first and last day');
+  t.eq(say('today', '2026-09-28', '8'), '28 Sept – 6 Oct', '…across a month end, both months named');
+  t.eq(say(null, '2026-12-28', '8'), '28 Dec – 5 Jan', '…and across a year end');
+  t.eq([say(null, 'garbage', '1'), say(null, '', ''), F._dateRangeLabel(null, TODAY, '0'), F._dateRangeLabel(undefined, undefined, undefined)], ['Dates', 'Dates', 'Dates', 'Dates'],
+    'nothing it can read: "Dates" — never "NaN" or an empty button');
 
   // ── _restoredDateState ───────────────────────────────────────────────────
   t.section('Filters: saved date filter → restored state');

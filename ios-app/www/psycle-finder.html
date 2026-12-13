@@ -161,9 +161,9 @@ catch (e) { document.documentElement.style.display = 'none'; }
     <h1>Psync</h1>
   </div>
   <div class="header-right">
-  <div class="auth-pill" id="authPill">
-    <a href="#" onclick="event.preventDefault();if(typeof openLoginPopup==='function')openLoginPopup();else location.href='./login.html'" class="signin-pill">Sign in</a>
-  </div>
+  <!-- Empty until a session expires (app.js showSessionExpired puts a
+       "Sign in" pill here): signed out, each tab's own hero is the way in. -->
+  <div class="auth-pill" id="authPill"></div>
   </div>
 </header>
 
@@ -223,14 +223,42 @@ catch (e) { document.documentElement.style.display = 'none'; }
   For secure access, serve locally: <code>npx serve -l 8080</code> then open <code>http://localhost:8080</code>
 </div>
 
-<!-- Discover's filters. The date row is always on screen; Time / Location /
-     Class Type / Instructor sit behind ONE Filters bar, collapsed at every
-     launch below 1024px (.filters-collapsed is in the markup so the first paint
-     is already collapsed; app.js toggleFilters keeps it in step). At
-     >=1024px the CSS keeps the panel open and hides the bar. -->
+<!-- Discover's filters. Below 1024px the Filters bar's row leads with the
+     range button (#dateRangeBtn: the calendar mark and the range on screen);
+     it opens ONE card under the row — the five ranges over the month grid —
+     and every other filter (Time / Location / Class Type / Instructor) sits
+     behind the Filters button, collapsed at every launch (.filters-collapsed
+     is in the markup so the first paint is already collapsed; app.js
+     toggleFilters keeps it in step). The filters that are on are a row of
+     chips of their own (#controlsSummary) under the bar. At >=1024px the CSS
+     keeps the panel open and hides the bar: the date row is the filter
+     column's first row, as it always was, under "Clear filters". -->
 <div class="controls filters-collapsed" id="controlsPanel">
-  <!-- No visible "Date" label: the group carries the name. -->
-  <div class="control-group controls-dates" role="group" aria-label="Date">
+  <!-- At >=1024px only, and only while a filter is on (updateFiltersSummary
+       sets `hidden`): the head of the filter column it acts on. -->
+  <button type="button" id="discClearBtn" class="disc-clear-btn" onclick="clearFilters()" hidden>Clear filters</button>
+
+  <!-- The Filters bar. updateFiltersSummary() (app.js) gives the button
+       its count and spoken name, and fills #controlsSummary below. -->
+  <div class="controls-bar" id="controlsBar">
+    <!-- Below 1024px: the date row, folded into one button that says the
+         range ("7 days", "Next week", "Sat 26 Sept"); _syncDatePills writes
+         the words and the name, _mirrorDatePillAria aria-expanded. -->
+    <button type="button" class="date-range-btn" id="dateRangeBtn" onclick="toggleDatePicker()" aria-expanded="false" aria-controls="dateGroup" aria-label="7 days, date range"><svg class="date-range-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 2.5v4M16 2.5v4" stroke-linecap="round"/></svg><span class="date-range-label" id="dateRangeLabel">7 days</span></button>
+    <!-- No chevron anywhere on Discover (the owner's direction): the bar leads
+         with a sliders mark and, while the panel is open, is lit (crisp.css). -->
+    <button type="button" class="controls-toggle" id="controlsToggle" aria-expanded="false" aria-controls="controlsBody" onclick="toggleFilters()">
+      <svg class="controls-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h9"/><path d="M17 8h3"/><circle cx="15" cy="8" r="2"/><path d="M4 16h3"/><path d="M11 16h9"/><circle cx="9" cy="16" r="2"/></svg>
+      <span class="controls-toggle-label">Filters</span>
+      <span class="controls-count" id="controlsCount" aria-hidden="true" hidden></span>
+    </button>
+  </div>
+
+  <!-- The date row. No visible "Date" label: the group carries the name.
+       Below 1024px it is the card #dateRangeBtn opens (shown while
+       #controlsPanel has .dates-open) and its own calendar button gives way to
+       that one; at >=1024px it is always on screen, as before. -->
+  <div class="control-group controls-dates" id="dateGroup" role="group" aria-label="Date">
     <div class="date-presets">
       <button class="date-quick-btn date-pick" id="pickDateBtn" onclick="toggleDatePicker()" aria-label="Pick a date" aria-expanded="false" aria-controls="datePicker" title="Pick a date"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 2.5v4M16 2.5v4" stroke-linecap="round"/></svg></button>
       <!-- Crisp Colour: the five ranges share ONE segmented track beside the
@@ -252,19 +280,10 @@ catch (e) { document.documentElement.style.display = 'none'; }
     <input type="hidden" id="daysAhead" value="6">
   </div>
 
-  <!-- The Filters bar. While the panel is collapsed, updateFiltersSummary()
-       (app.js) fills #controlsSummary with one removable chip per active
-       filter, plus "Clear"; the bar's count and spoken name come from there too. -->
-  <div class="controls-bar" id="controlsBar">
-    <!-- No chevron anywhere on Discover (the owner's direction): the bar leads
-         with a sliders mark and, while the panel is open, is lit (crisp.css). -->
-    <button type="button" class="controls-toggle" id="controlsToggle" aria-expanded="false" aria-controls="controlsBody" onclick="toggleFilters()">
-      <svg class="controls-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h9"/><path d="M17 8h3"/><circle cx="15" cy="8" r="2"/><path d="M4 16h3"/><path d="M11 16h9"/><circle cx="9" cy="16" r="2"/></svg>
-      <span class="controls-toggle-label">Filters</span>
-      <span class="controls-count" id="controlsCount" aria-hidden="true" hidden></span>
-    </button>
-    <div class="controls-summary" id="controlsSummary"></div>
-  </div>
+  <!-- The filters that are on, a row of their own under the bar (below
+       1024px, while the panel is collapsed): one removable chip each, and
+       "Clear" where it does more than one chip's × (updateFiltersSummary). -->
+  <div class="controls-summary" id="controlsSummary"></div>
 
   <div class="controls-body" id="controlsBody">
   <!-- Time of day + "Available only". The pills are painted by renderTimePills()

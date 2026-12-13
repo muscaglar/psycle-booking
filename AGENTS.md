@@ -76,7 +76,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | rebuilding the index (`npm run agents:index`), or re-proving that the split lost nothing | agents/tools/build-index.mjs · agents/tools/check-split.mjs | run them, do not read them (29,200 · 2,200) |
 | an old "CLAUDE.md → section" reference | agents/architecture/README.md | 800 |
 | any js/ module for the first time (state, events, wrappers) | core-patterns.md | 800 |
-| what a whole tab shows, before changing part of it | tab-structure.md | 1,450 |
+| what a whole tab shows, before changing part of it | tab-structure.md | 1,850 |
 | a flow end to end (booking, history sync, find similar) | user-flows.md | 550 |
 | booking, cancelling (which control cancels one seat, which the whole booking), clash warnings, no-layout studios | booking.md | 2,450 |
 | the class sheet, seat picker, `confirmModal`, the Booked sheet | sheets-and-dialogs.md | 1,900 |
@@ -84,7 +84,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | "Your usual week": card, review sheet, spot suggestion, the run | usual-week.md | 4,650 |
 | the offline queue, failed cancels, the saved copy | offline.md | 1,300 |
 | My Bookings: render commit, the plan-usage bars, card actions, the footer row, More menu, next-class pill | bookings-tab.md | 2,100 |
-| search, filters, the Filters bar, the timetable window cache | discover.md | 2,500 |
+| search, filters, the Filters bar and its chips, the range button (the date row on a phone), signed-out Discover, the timetable window cache | discover.md | 3,700 |
 | the day strip / pager, the held-day dot, or the swipe rules | day-pager.md | 2,650 |
 | the Monday 12:00 release, the iOS Monday reminder, how far ahead Psycle books | monday-release.md | 2,500 |
 | Stats sub-pages, a section's title and its card | stats.md | 1,000 |
@@ -92,7 +92,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | sign-in, session states, account switch, stored data, settings import | session-and-accounts.md | 1,400 |
 | parsing, comparing or printing a class time | time.md | 1,500 |
 | class history, its sync, the notify bell | history-and-notify.md | 350 |
-| any CSS: tokens, type sizes and weights by role, one surface, the three button looks, the Crisp Colour layer's rules, the z-index ladder and overlay frames | design-system.md | 3,900 |
+| any CSS: tokens, type sizes and weights by role, one surface, the three button looks, the Crisp Colour layer's rules, the z-index ladder and overlay frames, the header that steps aside on a phone | design-system.md | 3,900 |
 | the theme (Cloud, the only one), `themeBoot`, retired theme ids, a rule that "does not take" on Cloud | theming.md | 1,150 |
 | class-type colours, `data-ct`, pictograms, the Class colours control | class-type-colours.md | 900 |
 | the class card (Discover and My Bookings wear the same one) | class-card.md | 1,100 |

@@ -185,7 +185,7 @@ module.exports = async function (t) {
   p2 = w.ctx.checkAuth(); // what clearToken does
   await p2;
   t.eq(w.fetches.length, 1, 'signed-out check needs no request');
-  t.eq(w.els.authPill.innerHTML.indexOf('Sign in') !== -1, true, 'signed out: Sign-in pill is back');
+  t.eq(w.els.authPill.innerHTML, '', 'signed out: the header holds no Sign-in pill — every tab\'s own hero offers it, saying why (2026-12-13, P8)');
   w.fetches[0].resolve(jsonRes(200, PROFILE));
   await p1;
   t.eq(w.ctx.currentUser, null, "a /profile answer for a token that is gone is never applied");
@@ -313,7 +313,7 @@ module.exports = async function (t) {
   t.eq(sw.resyncs, [true], 'sign-out: Discover "Booked" buttons are released');
   t.eq(sw.events.map((e) => e[0]), ['auth:changed'], 'sign-out: announces auth:changed — and never bookings:loaded');
   t.eq(sw.events[0][1], { signedIn: false, initial: false, unverified: false }, 'sign-out: signedIn:false');
-  t.ok(sw.els.authPill.innerHTML.indexOf('Sign in') !== -1, 'sign-out: Sign-in pill back');
+  t.eq(sw.els.authPill.innerHTML, '', 'sign-out: no Sign-in pill in the header (the heroes are the way back in)');
   t.ok(sw.removedKeys.indexOf('psycle_waitlist_places') !== -1, 'sign-out: waitlist memory still cleared');
 
   sw = await signedInWorld();

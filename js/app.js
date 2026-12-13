@@ -1222,6 +1222,25 @@ function updateDiscoverEmptyState() {
   // "My favourites" is dead weight until favourites exist
   const fav = document.getElementById('qaFavs');
   if (fav) fav.style.display = favouriteInstructors && favouriteInstructors.size > 0 ? '' : 'none';
+  _markSignedOutDiscover(signedIn);
+}
+
+// Signed out, the hero ("Find your next class" + Sign in) is all Discover can
+// show, and the range button, the Filters bar and its chips above it work on
+// nothing: they step aside (css/crisp.css, body.disc-signed-out) until there is
+// something for them to act on. ONLY while the hero IS the content: an expired
+// session keeps its timetable on screen (showSessionExpired clears the token,
+// the banner says so), and a filtered list must keep the chips that say it is
+// filtered — so never while the session banner is up, and never over a list
+// (restoreLastResults paints one at a signed-out launch, after this has run:
+// it asks again). Saved filters and the range are untouched, only out of sight.
+function _markSignedOutDiscover(signedIn) {
+  const body = document.body;
+  if (!body || !body.classList) return;
+  const banner = document.getElementById('sessionBanner');
+  const expired = !!banner && banner.style.display === 'flex';
+  const hero = !!document.querySelector('#results .discover-empty-state');
+  body.classList.toggle('disc-signed-out', !signedIn && !expired && hero);
 }
 
 // ── pure:session:start ── (DOM-free helpers; tests/suites/session.js evaluates this block)
@@ -1547,7 +1566,10 @@ async function _checkAuthOnce(token) {
   if (!token) {
     currentUser = null;
     _authUnverified = false;
-    pill.innerHTML = `<a href="#" onclick="event.preventDefault();openLoginPopup()" class="signin-pill">Sign in</a>`;
+    // No Sign-in pill in the header: every tab's own hero offers it, with the
+    // words that say why. (An EXPIRED session gets one — showSessionExpired:
+    // its list stays up, with no hero, once the banner is dismissed.)
+    pill.innerHTML = '';
     updateDiscoverEmptyState();
     _emitAuthChanged(false);
     return;
@@ -1894,6 +1916,9 @@ function showSessionExpired() {
     announce('Your session has expired. Sign in again to carry on.', true);
   }
   banner.style.display = 'flex';
+  // The ONE state with a Sign-in pill in the header (2026-12-13): the banner can
+  // be dismissed, and what stays on screen — Discover's list, a non-empty My
+  // Bookings — has no hero to sign in from. Signed out, the heroes are the way in.
   const pill = document.getElementById('authPill');
   pill.innerHTML = `<a href="#" onclick="event.preventDefault();openLoginPopup()" class="signin-pill">Sign in</a>`;
   updateDiscoverEmptyState();
@@ -2214,12 +2239,27 @@ function _filterSummaryChips(state, maps) {
 function _filtersBarName(count) {
   return count > 0 ? 'Filters, ' + count + ' active' : 'Filters';
 }
+
+// "Clear" in the row of chips says each thing once, too: with ONE chip its ×
+// already lifts that filter, so Clear is there only where it does more — two
+// or more chips; a shortcut's set-aside filters held (window._focusStash: × on
+// the last instructor chip would bring them BACK, Clear forgets them); a date
+// that is not the default week (Clear resets it, and below 1024px the ranges
+// are two taps away); or the panel open (its chips are hidden, Clear stays).
+//   o: { stash, mode (_dateQuickMode), open }
+function _summaryWantsClear(chipCount, o) {
+  const s = o || {};
+  if (!(chipCount > 0)) return false;
+  return chipCount >= 2 || !!s.stash || s.mode !== 'week' || s.open === true;
+}
 // ── pure:filter-summary:end ──
 
-// The Filters bar's digest: a count on the bar and one removable chip per
-// active filter in #controlsSummary (the chips show while the panel is
-// collapsed — css/redesign.css), plus "Clear" while anything is on. The date
-// is not repeated here: its row is always on screen.
+// The Filters bar's digest: a count on the bar (drawn only while the panel is
+// open — collapsed, the chips ARE the count; it stays in the bar's spoken
+// name) and one removable chip per active filter in #controlsSummary, the row
+// under the bar (the chips show while the panel is collapsed —
+// css/redesign.css). The date is not repeated here: the range button says it.
+// "Clear" there follows _summaryWantsClear (above).
 function updateFiltersSummary() {
   _mirrorDatePillAria(); // every date-row change ends up here (triggerAutoSearch, restoreFilters, the presets)
   const el = document.getElementById('controlsSummary');
@@ -2239,11 +2279,13 @@ function updateFiltersSummary() {
   });
 
   const bar = document.getElementById('controlsToggle');
+  const panel = document.getElementById('controlsPanel');
   const count = document.getElementById('controlsCount');
   if (count) { count.textContent = chips.length ? String(chips.length) : ''; count.hidden = !chips.length; }
   if (bar) bar.setAttribute('aria-label', _filtersBarName(chips.length));
-  // The header's "Clear filters" (>=1024px, where this bar is hidden) follows
-  // the same rule as the bar's own "Clear" below: there only while a filter is on.
+  // "Clear filters" at the head of the filter column (>=1024px, where this bar
+  // is hidden) is there while ANY filter is on: the panel is always open there,
+  // which is when the bar's own "Clear" below is always there too.
   const clearAll = document.getElementById('discClearBtn');
   if (clearAll) {
     // Enter on it clears the last filter, and hiding (display: none) the button
@@ -2266,7 +2308,11 @@ function updateFiltersSummary() {
   // studios, times and instructors stay neutral.
   const html = chips.map(c =>
     `<button type="button" class="filter-chip" data-kind="${escapeHTML(c.kind)}" data-id="${escapeHTML(c.id)}"${c.kind === 'category' ? ` data-ct="${escapeHTML(String(c.id).toLowerCase())}"` : ''} onclick="removeFilterChip(this)" aria-label="Remove filter: ${escapeHTML(c.name || c.label)}"><span class="filter-chip-label">${escapeHTML(c.label)}</span><span class="filter-chip-x" aria-hidden="true">×</span></button>`
-  ).join('') + (chips.length ? '<button type="button" class="controls-clear" onclick="clearFilters()" aria-label="Clear all filters">Clear</button>' : '');
+  ).join('') + (_summaryWantsClear(chips.length, {
+    stash: typeof window !== 'undefined' && !!window._focusStash,
+    mode: typeof _dateQuickMode !== 'undefined' ? _dateQuickMode : 'week',
+    open: !!panel && !!panel.classList && !panel.classList.contains('filters-collapsed'),
+  }) ? '<button type="button" class="controls-clear" onclick="clearFilters()" aria-label="Clear all filters">Clear</button>' : '');
   if (el._summaryHtml === html) return; // same chips: nothing to rebuild under a finger or a focus ring
   el._summaryHtml = html;
   // A removed chip takes the focus with it: it goes to the chip now in its
@@ -2380,6 +2426,29 @@ function _datePillState(mode, startDate, daysAhead, todayStr) {
   return { label: null, picked: (isDate && days === 1) ? startDate : null };
 }
 
+// What the range button says (below 1024px it stands for the whole date row):
+// the preset's own word ("7 days"), a picked day ("Sat 26 Sept", as the
+// calendar button prints it), or the span a shortcut or the planner set
+// ("24–30 Sept", "28 Sept – 4 Oct" — the window runs start + days).
+// `st` is _datePillState's answer for the same inputs.
+function _dateRangeLabel(st, startDate, daysAhead) {
+  const s = st || {};
+  if (s.label) return s.label;
+  const ymd = iso => (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? String(iso).split('-').map(Number) : null);
+  if (s.picked && ymd(s.picked)) {
+    const [y, m, d] = ymd(s.picked);
+    return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+  const days = parseInt(daysAhead, 10);
+  const a = ymd(startDate);
+  if (!a || !(days > 0)) return 'Dates';
+  const b = ymd(_windowEndDate(startDate, days));
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+  return a[1] === b[1] && a[0] === b[0]
+    ? `${a[2]}–${b[2]} ${MON[b[1] - 1]}`
+    : `${a[2]} ${MON[a[1] - 1]} – ${b[2]} ${MON[b[1] - 1]}`;
+}
+
 // Saved date filter → the state to restore. Presets are re-derived from today
 // (they shift daily). A picked date only survives while it is still ahead:
 // render() drops started classes, so restoring last Saturday would open the
@@ -2439,13 +2508,30 @@ function _revealActiveDatePill() {
 // "Today, button" lit or not. .active is written from many places (here, the
 // presets, onDateInputChange), so it is mirrored rather than set beside each
 // one. The calendar button's .active means "open, or carrying a date": it
-// says whether its calendar is expanded instead.
+// says whether its calendar is expanded instead — and so does the range
+// button, whose card (the ranges over the month grid, below 1024px) is shown
+// while #controlsPanel carries .dates-open: every open and close of the
+// calendar ends up here, so this is where that class is put right too.
 function _mirrorDatePillAria() {
   const picker = document.getElementById('datePicker');
+  const open = !!picker && picker.style.display !== 'none';
   document.querySelectorAll('.date-quick-btn').forEach(b => {
-    if (b.id === 'pickDateBtn') b.setAttribute('aria-expanded', String(!!picker && picker.style.display !== 'none'));
+    if (b.id === 'pickDateBtn') b.setAttribute('aria-expanded', String(open));
     else b.setAttribute('aria-pressed', String(b.classList.contains('active')));
   });
+  const range = document.getElementById('dateRangeBtn');
+  if (range) range.setAttribute('aria-expanded', String(open));
+  const panel = document.getElementById('controlsPanel');
+  if (panel && panel.classList) panel.classList.toggle('dates-open', open);
+}
+
+// The button that opens the calendar, for a focus to be handed back to: the
+// range button where it is drawn (below 1024px), else the calendar button
+// beside the ranges. (getClientRects: a display:none button has no boxes.)
+function _datePickerTrigger() {
+  const range = document.getElementById('dateRangeBtn');
+  if (range && typeof range.getClientRects === 'function' && range.getClientRects().length) return range;
+  return document.getElementById('pickDateBtn');
 }
 
 // Paint the date row from state (mode + the two inputs), never from whichever
@@ -2480,12 +2566,37 @@ function _syncDatePills() {
   // Lit while it carries a date, and while its calendar is open.
   const picker = document.getElementById('datePicker');
   btn.classList.toggle('active', !!st.picked || (!!picker && picker.style.display !== 'none'));
+  // The range button says the same range in words: it is the date row below
+  // 1024px. Its name starts with them (what a voice-control user says).
+  const range = document.getElementById('dateRangeBtn');
+  const words = document.getElementById('dateRangeLabel');
+  if (range && words) {
+    const text = _dateRangeLabel(st, document.getElementById('startDate')?.value || '', document.getElementById('daysAhead')?.value);
+    if (words.textContent !== text) words.textContent = text;
+    range.setAttribute('aria-label', text + ', date range');
+  }
   _mirrorDatePillAria(); // search() repaints this row without going through updateFiltersSummary
 }
 
 function setDateQuick(mode) {
   if (typeof _releaseDateRow === 'function') _releaseDateRow(); // a pill tap: the date row is the member's own again
   _applyDateQuick(mode);
+  if (typeof _closeFoldedDates === 'function') _closeFoldedDates();
+}
+
+// Below 1024px the five ranges sit in the card the range button opened: a
+// range chosen there answers it, as a picked day does (pickCalDate), and the
+// focus that was in the card goes back to the range button. Wider, the ranges
+// are their own row and the calendar is left as it was.
+function _closeFoldedDates() {
+  const el = document.getElementById('datePicker');
+  const range = document.getElementById('dateRangeBtn');
+  if (!el || !range || el.style.display === 'none' || _datePickerTrigger() !== range) return;
+  const card = document.getElementById('dateGroup');
+  const had = !!card && card.contains(document.activeElement);
+  el.style.display = 'none';
+  _syncDatePills();
+  if (had && typeof range.focus === 'function') range.focus();
 }
 
 // The preset itself. Split from setDateQuick because THAT name is the one
@@ -2549,9 +2660,10 @@ function applyFiltersCollapsedState() {
 function toggleFilters() {
   _filtersCollapsed = !_filtersCollapsed;
   applyFiltersCollapsedState();
-  // The chips were out of sight while the panel was open, and a star toggled in
-  // its instructor list changes what "Favourites" means: repaint on the way back.
-  if (_filtersCollapsed) updateFiltersSummary();
+  // Both ways: open, "Clear" is there whatever the chips (_summaryWantsClear);
+  // and the chips were out of sight while the panel was open, and a star
+  // toggled in its instructor list changes what "Favourites" means.
+  updateFiltersSummary();
 }
 applyFiltersCollapsedState();
 
@@ -2952,7 +3064,6 @@ function renderFromWindow(filters, quiet) {
   }
   render(window._windowEvents, window._windowRelations, filters, true);
   if (typeof refreshFacetCounts === 'function') refreshFacetCounts();
-  renderLastUpdated();
 }
 
 // "Available only" never hides the member's own class — but the launch render
@@ -2984,7 +3095,8 @@ let _calMonth = null; // { y, m }
 // calendar's to take: focus in it, on its button, or nowhere (Safari never
 // focuses a clicked button, and stepping a month rebuilds the arrow — calStep
 // hands focus on only when it was in the calendar) — Escape in the instructor
-// search box is not ours.
+// search box is not ours. Below 1024px "its button" is the range button and
+// "in it" is the whole card the range button opened, the five ranges included.
 let _datePickerKeysWired = false;
 function _wireDatePickerKeys(el, btn) {
   if (_datePickerKeysWired) return;
@@ -2993,10 +3105,13 @@ function _wireDatePickerKeys(el, btn) {
     if (e.key !== 'Escape' || e.defaultPrevented || el.style.display === 'none') return;
     if (_ownKeysOverlayUp()) return; // a confirm / the tour / the usual-week sheet is on top
     const at = document.activeElement;
-    if (at && at !== document.body && at !== btn && !el.contains(at)) return;
+    const to = (typeof _datePickerTrigger === 'function' && _datePickerTrigger()) || btn;
+    const card = to !== btn ? document.getElementById('dateGroup') : null;
+    if (card && card.contains(at)) { /* in the folded card: ours */ }
+    else if (at && at !== document.body && at !== btn && at !== to && !el.contains(at)) return;
     e.preventDefault();
     toggleDatePicker(); // its close branch: hidden, pills and aria-expanded re-synced
-    if (btn && typeof btn.focus === 'function') btn.focus();
+    if (to && typeof to.focus === 'function') to.focus();
   });
 }
 
@@ -3015,6 +3130,9 @@ function toggleDatePicker() {
     el.style.display = '';
     if (btn) btn.classList.add('active');
     _mirrorDatePillAria(); // aria-expanded (the close branch gets there through _syncDatePills)
+    // Below 1024px the ranges were out of sight until now: the lit one is
+    // brought into its row (it can scroll at 320px).
+    if (typeof _revealActiveDatePill === 'function') _revealActiveDatePill();
   } else {
     el.style.display = 'none';
     _syncDatePills(); // stays lit if it is carrying a picked date
@@ -3048,7 +3166,10 @@ function pickCalDate(ds) {
   // Last: onDateInputChange un-lights every pill, the calendar button included.
   // The chosen day is printed on that button — it was shown nowhere before.
   _syncDatePills();
-  if (had) { const btn = document.getElementById('pickDateBtn'); if (btn && typeof btn.focus === 'function') btn.focus(); }
+  if (had) {
+    const btn = typeof _datePickerTrigger === 'function' ? _datePickerTrigger() : document.getElementById('pickDateBtn');
+    if (btn && typeof btn.focus === 'function') btn.focus();
+  }
 }
 // Days (YYYY-MM-DD) that have classes in the cached window — drives the dots.
 function _classDays() {
@@ -3165,8 +3286,8 @@ function _renderWindowInPlace(isRetry) {
 // It is only "live" while it still equals _searchSeq — a superseded search
 // keeps running until its requests return, but will never render or commit.
 let _fetchingSeq = 0;
-// One revalidate per range at a time: renderLastUpdated() repaints on every
-// chip tap and used to hand back a live Refresh link mid-refresh.
+// One revalidate per range at a time: a pull, the resume and the release timer
+// that land together share one fetch (each costs a request per studio).
 let _revalInFlight = null; // { key, silent, moved, promise }
 // A background refresh that failed is not retried for a minute — every chip
 // tap over a stale window asks for one, and each costs a request per studio.
@@ -3208,10 +3329,8 @@ function revalidateWindow(opts) {
     return _revalInFlight.promise;
   }
   _revalInFlight = run;
-  renderLastUpdated(); // "Refreshing…"
   run.promise = _runRevalidate(run, range).catch(() => {
     if (_revalInFlight === run) _revalInFlight = null;
-    renderLastUpdated();
     return false;
   });
   return run.promise;
@@ -3243,7 +3362,6 @@ async function _runRevalidate(run, range) {
     _persistWindow(run.key, result.events, result.relations);
     _buildFacetClasses(result.events, result.relations);
     _renderWindowInPlace();
-    renderLastUpdated(); // also when the re-render was deferred
     return true;
   }
   if (err) {
@@ -3281,7 +3399,6 @@ async function _runRevalidate(run, range) {
   // unless a newer run has taken this one's place (it swaps the placeholder
   // itself). A view that moved to another range is left alone in there.
   if (!_revalInFlight && document.querySelector('#results .empty-loading')) _renderWindowInPlace();
-  renderLastUpdated();
   return false;
 }
 
@@ -3337,42 +3454,19 @@ function _discoverResumed(isRetry) {
   if (_rollDiscoverForward()) return;
   const sel = currentWindowDates();
   if (!_windowCovers(sel.startDate, sel.endDateStr)) return; // nothing loaded for this view (or a search is on its way)
-  renderLastUpdated(); // "Updated 3m ago" does not tick on its own
   if (_anyStartedBetween(window._windowEvents, _windowRenderedAt, Date.now())) _renderWindowInPlace();
   _revalidateIfStale();
 }
 document.addEventListener('visibilitychange', function () { _discoverResumed(); });
 
-// ── "Last updated" + manual refresh (Discover filters) ──────────────
-function _relativeTime(ts) {
-  if (!ts) return '';
-  const m = Math.floor((Date.now() - ts) / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return m + 'm ago';
-  const h = Math.floor(m / 60);
-  if (h < 24) return h + 'h ago';
-  const d = Math.floor(h / 24);
-  return d === 1 ? 'yesterday' : d + 'd ago';
-}
-
-function renderLastUpdated() {
-  const el = document.getElementById('lastUpdated');
-  if (!el) return;
-  if (!window._windowFetchedAt) { el.innerHTML = ''; return; }
-  // Painted from state, not by the click handler: every chip tap repaints this
-  // label, and a refresh in flight (manual or background) must stay "Refreshing…".
-  el.innerHTML = 'Updated ' + _relativeTime(window._windowFetchedAt) + ' · ' +
-    (_revalInFlight
-      ? '<button type="button" class="refresh-link" disabled>Refreshing…</button>'
-      : '<button type="button" class="refresh-link" onclick="refreshWindow()">Refresh</button>');
-}
-
-// Manual refresh (the link above, and pull-to-refresh on Discover) — silently
-// re-fetch the window (results stay visible while loading) and restamp "last
-// updated". Returns the promise so the pull indicator can resolve with it.
+// ── Pull-to-refresh on Discover ──────────────────────────────────────
+// interactions.js's pull calls this: silently re-fetch the window (the list
+// stays up while it loads) and re-render it in place. Returns the promise so
+// the pull indicator can resolve with it. (There is no "Updated … · Refresh"
+// line any more — the owner's call, 2026-12-13: the timetable refreshes itself
+// when its numbers are old, and stale counts are not printed.)
 async function refreshWindow() {
   try { await revalidateWindow(); } catch (e) {}
-  renderLastUpdated();
 }
 
 // ── Monday noon: the new booking week opens ─────────────────────────
@@ -3746,7 +3840,6 @@ async function search(opts) {
         _windowRenderedAt = Date.now();
         render(allEvents, relations, filters, true);
         _buildFacetClasses(allEvents, relations);
-        renderLastUpdated();
       }
     }
 
@@ -7725,7 +7818,6 @@ function _armCountsExpiry(dataAt) {
   _countsExpireTimer = setTimeout(() => {
     _countsExpireTimer = null;
     document.querySelectorAll('#results .cc-spots[data-count]').forEach(el => el.remove());
-    if (typeof renderLastUpdated === 'function') renderLastUpdated();
   }, SPOTS_MAX_AGE_MS - (Date.now() - dataAt) + 1000);
 }
 
@@ -8695,7 +8787,6 @@ function renderLocationChips() {
     return `<button class="loc-chip${active ? ' active' : ''}${dim}" aria-pressed="${active}" onclick="toggleLocation('${l.id}')">${escapeHTML(l.name.replace('Psycle ', ''))}${badge}</button>`;
   }).join('');
   _repaintKeepingFocus(box, html);
-  updateLocationHint();
 }
 
 function toggleLocation(id) {
@@ -8709,12 +8800,6 @@ function toggleLocation(id) {
   }
   refreshFacetCounts();
   triggerAutoSearch();
-}
-
-function updateLocationHint() {
-  const hint = document.getElementById('locationHint');
-  if (!hint) return;
-  hint.textContent = selectedLocations.size === 0 ? '· all studios' : '';
 }
 
 // Feature 7 removed — "Today at Psycle" auto-load was noisy.
@@ -8745,6 +8830,9 @@ function restoreLastResults() {
       dataAt: Number(saved.at) || 0,
     };
     render(saved.events, saved.relations, filters, true);
+    // A list is up: whatever filtered it is said again (signed out at launch,
+    // updateDiscoverEmptyState had hidden the controls over the hero).
+    _markSignedOutDiscover(!!currentUser || !!getBearerToken());
     return true;
   } catch (e) {
     console.warn('[psycle] restoreLastResults failed:', e);
@@ -9176,9 +9264,10 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (document.getElementById('psycleConfirmOverlay')) return;
   if (!e.target || !e.target.closest || !e.target.closest('#controlsPanel')) return;
-  // The Filters bar, its chips and "Clear" are buttons with a job of their own:
-  // Enter there opens the panel / lifts a filter, and must not ALSO search.
-  if (e.target.closest('#controlsBar')) return;
+  // The Filters bar (the range button and Filters), the chips and "Clear" under
+  // it, and "Clear filters" are buttons with a job of their own: Enter there
+  // opens the calendar or the panel / lifts a filter, and must not ALSO search.
+  if (e.target.closest('#controlsBar, #controlsSummary, #discClearBtn')) return;
   search();
 });
 
@@ -10279,19 +10368,9 @@ function _bookingsListBusy(list) {
   return Array.from(list.querySelectorAll('button')).some(_mbInFlight);
 }
 
-// "Updated 3m ago": only the words. The Refresh button beside them (focus, a
-// "Refreshing…" in flight) is renderLastUpdated's and is not rebuilt.
-function _tickLastUpdated() {
-  const el = document.getElementById('lastUpdated');
-  if (!el || !window._windowFetchedAt || !el.firstChild || el.firstChild.nodeType !== 3) return;
-  const text = 'Updated ' + _relativeTime(window._windowFetchedAt) + ' · ';
-  if (el.firstChild.nodeValue !== text) el.firstChild.nodeValue = text;
-}
-
 function _minuteTick() {
   if (document.hidden) return;
   const nowMs = Date.now();
-  _tickLastUpdated();
   const list = document.getElementById('upcomingList');
   // Only over cards renderMyBookings put there — never the skeleton, the saved
   // copy or the empty list (their own paths repaint them).
@@ -14217,10 +14296,14 @@ window._psycleAndroidBack = function () {
     } else if (what === 'close-datepicker') {
       // As the calendar's own Escape and pickCalDate do: the arrow or the day
       // that holds focus is about to be hidden.
+      // Below 1024px the card is the whole date group (the ranges with the
+      // month grid) and its button is the range button.
       const at = document.activeElement;
-      const hand = !at || at === document.body || _androidBackFocusWithin(document.getElementById('datePicker'));
+      const to = typeof _datePickerTrigger === 'function' ? _datePickerTrigger() : document.getElementById('pickDateBtn');
+      const card = to && to.id === 'dateRangeBtn' ? document.getElementById('dateGroup') : document.getElementById('datePicker');
+      const hand = !at || at === document.body || _androidBackFocusWithin(card);
       toggleDatePicker(); // its close branch
-      if (hand) _androidBackFocus(document.getElementById('pickDateBtn'));
+      if (hand) _androidBackFocus(to);
     } else if (what === 'collapse-filters') {
       // A tap on the bar leaves focus on the bar.
       const hand = _androidBackFocusWithin(document.getElementById('controlsBody'));

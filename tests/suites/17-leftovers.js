@@ -83,7 +83,7 @@ module.exports = async function (t) {
     w.doc.getElementById = () => null;
     w.ctx.calStep(1);
     eq([w.ctx.__month(), w.focused.length], [{ y: 2026, m: 9 }, 0], 'no #datePicker in the page: the month still steps, nothing throws');
-    ok(/if \(at && at !== document\.body && at !== btn && !el\.contains\(at\)\) return;/.test(grab(appSrc, 'function _wireDatePickerKeys(', '}')),
+    ok(/else if \(at && at !== document\.body && at !== btn && at !== to && !el\.contains\(at\)\) return;/.test(grab(appSrc, 'function _wireDatePickerKeys(', '}')),
       'Escape still takes "focus nowhere" as its own: that is what a pointer press on an arrow leaves in Safari');
   }
 

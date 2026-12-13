@@ -242,7 +242,7 @@ module.exports = async function (t) {
   // ── The gesture helper, shipped lines over a fake element ────────────────
   t.section('Swipe: window._psycleSwipe over a fake element (shipped lines)');
   {
-    const sectionD = inter.slice(inter.indexOf('// D. Sideways swipe between pages'), inter.lastIndexOf('})();'));
+    const sectionD = inter.slice(inter.indexOf('// D. Sideways swipe between pages'), inter.indexOf('// E. The header steps aside (phones)'));
     ok(sectionD.length > 500 && inter.indexOf('// D. Sideways swipe between pages') > inter.indexOf('// C. Filter Persistence'),
       'section D sits after Filter Persistence (tests/suites/bookings-card.js evaluates everything between the B and C banners on its own)');
     const world = (o) => {

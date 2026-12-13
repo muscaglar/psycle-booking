@@ -29,45 +29,21 @@ header h1 {
 header h1::after { content: none; } /* drop the old accent full-stop */
 .header-right { display: flex; align-items: center; gap: var(--space-3); }
 
-/* ── Discover: header row (freshness / refresh + clear filters, top-right) ── */
-.disc-header {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  margin-bottom: 4px;
-}
-.disc-actions {
-  flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
-  padding-top: 6px; text-align: right;
-}
-/* 14px line-height here and on .disc-clear-btn, not 1.3 (= 14.3px): the hit
-   areas below are counted in whole pixels — see the note there. */
-.disc-actions .last-updated {
-  font: var(--weight-copy) 11px/14px var(--font-body); color: var(--ink-3, #9a9c9f); white-space: nowrap;
-}
-.disc-actions .refresh-link { color: var(--accent, #1f6f5c); font: inherit; }
+/* ── Discover: "Clear filters" (>= 1024px, the head of the filter column) ── */
 .disc-clear-btn {
   background: none; border: none; padding: 0; width: auto;
   color: var(--ink-3, #9a9c9f); font: var(--weight-copy) 11px/14px var(--font-body);
   cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap;
 }
-/* Both are 14px-tall text links stacked 5px apart. Each gets an invisible hit
-   area that grows AWAY from the other, and the 5px between them is split
-   unevenly on purpose: Refresh takes the 4px nearest to it, Clear filters
-   takes nothing above its own box, and the last 1px belongs to neither. They
-   used to reach 2px each: the middle of the gap was equally close to both, and
-   in a browser a tap there went to Clear filters — which wipes the filters
-   without asking. Now the middle is Refresh's, and only a tap on (or a hair
-   above) Clear filters itself can clear.
-   The row nobody owns is Refresh's bottom + 4 (probe it there: a browser tests
-   a point as the 1px square below it, so anything past + 4 already touches
-   Clear filters' first row). It is a whole pixel only because both links are
-   whole pixels tall — at 14.3px every edge sat on .3 and it was a fifth of one. */
-.disc-actions .refresh-link, .disc-clear-btn { position: relative; }
-.disc-actions .refresh-link::after, .disc-clear-btn::after { content: ''; position: absolute; }
-.disc-actions .refresh-link::after {
-  inset: calc(var(--space-6) * -1) calc(var(--space-3) * -1) calc(var(--space-1) * -1) calc(var(--space-6) * -1);
-}
+/* A text link: an invisible hit area grown UP and sideways, and only as far as
+   the filter column's own padding (crisp.css 9b.9 — past it, the scroll box
+   would grow a sideways scroll). Never DOWN: below it is the date row, whose
+   calendar button it must never reach (a tap there clears every filter
+   without asking). */
+.disc-clear-btn { position: relative; }
 .disc-clear-btn::after {
-  inset: 0 calc(var(--space-3) * -1) calc(var(--space-6) * -1) calc(var(--space-6) * -1);
+  content: ''; position: absolute;
+  inset: calc(var(--space-1) * -1) calc(var(--space-2) * -1) 0 calc(var(--space-6) * -1);
 }
 
 /* ── Discover: filter rows (section label + horizontal-scroll pills) ─────── */
@@ -91,16 +67,20 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 .controls-body { display: flex; flex-direction: column; flex-wrap: nowrap !important; gap: 14px; }
 
 /* ── Discover: the Filters bar ─────────────────────────────────────────────
-   The date row is always on screen. Time / Location / Class Type / Instructor
-   sit behind ONE bar, collapsed at every launch (#controlsPanel carries
-   .filters-collapsed — js/app.js toggleFilters). While collapsed, the active
-   filters ride beside the bar as removable chips: #controlsSummary is
-   display:contents, so they share the bar's row and wrap under it, and the
-   results move down by exactly the rows the chips need. No height animation
-   and no overflow on the panel — the instructor dropdown opens past its edge.
-   At >=1024px the panel is always open and the bar is hidden (styles.css). */
+   Below 1024px the bar's row is [range button][Filters]: the date row folds
+   into the range button, whose card (the five ranges over the month grid)
+   opens under the row while #controlsPanel carries .dates-open (js/app.js
+   _mirrorDatePillAria). Time / Location / Class Type / Instructor sit behind
+   Filters, collapsed at every launch (#controlsPanel carries
+   .filters-collapsed — js/app.js toggleFilters). The filters that are on are a
+   row of their own under the bar (#controlsSummary): removable chips, wrapping
+   onto as many lines as they need, and "Clear" at the row's end. No height
+   animation and no overflow on the panel — the instructor dropdown opens past
+   its edge. At >=1024px the panel is always open and the bar and the chips
+   are hidden (styles.css): the date row is the column's first row again. */
 .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.controls-summary { display: contents; }
+.controls-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.controls-summary:empty { display: none; }
 .controls-toggle {
   position: relative; flex: none; width: auto;
   display: inline-flex; align-items: center; gap: 8px;
@@ -113,14 +93,18 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   letter-spacing: 0; text-transform: none;
   cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
 }
-/* How many filters are on — the one accent in the row, so it reads at a glance. */
+/* How many filters are on — the one accent in the row, so it reads at a
+   glance. Drawn only while the panel is open (its chips are hidden then):
+   collapsed, the chips under the bar ARE the count, and the bar's spoken name
+   still says it ("Filters, 2 active"). */
 .controls-count {
   min-width: 19px; height: 19px; padding: 0 6px;
   border-radius: var(--radius-full); display: inline-flex; align-items: center; justify-content: center;
   font: var(--weight-strong) 11px/1 var(--font-body); font-variant-numeric: tabular-nums;
   background: var(--accent, #1f6f5c); color: var(--accent-ink, #fff);
 }
-.controls-count[hidden] { display: none; }
+.controls-count[hidden],
+.controls.filters-collapsed .controls-count { display: none; }
 /* (No chevron on the bar: Discover carries none. Its leading sliders mark and
    its lit open state are drawn in css/crisp.css.) */
 
@@ -164,9 +148,13 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 }
 @media (max-width: 1023px) {
   .controls.filters-collapsed > .controls-body { display: none; }
-  /* "Clear" lives in the Filters bar on these widths: the header's own
-     "Clear filters" would be the same action twice on one phone screen. */
+  /* "Clear" lives in the row of chips on these widths: "Clear filters" would
+     be the same action twice on one phone screen. */
   .disc-clear-btn { display: none; }
+  /* The date row is the range button's card: shown only while it is open, and
+     its own calendar button gives way to the range button that opened it. */
+  .controls:not(.dates-open) > .controls-dates { display: none; }
+  .controls-dates .date-quick-btn.date-pick { display: none; }
 }
 .control-group { gap: 8px; }
 .control-group > label,

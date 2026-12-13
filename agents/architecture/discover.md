@@ -12,17 +12,21 @@ and the Strength / Reformer sub-pills, read from the `type` name `_buildFacetCla
 
 ### The Filters bar
 
-**Filters bar + chips** (js/app.js, css/redesign.css "Discover: the Filters bar", `#controlsPanel` in psycle-finder.html): the date row sits outside the collapsible body and is always on screen; Time / Location / Class Type / Instructor live in `#controlsBody` behind `#controlsToggle` — a real `<button aria-expanded aria-controls="controlsBody">` whose spoken name carries the count (`_filtersBarName`: "Filters, 3 active").
+**Filters bar + chips** (js/app.js, css/redesign.css "Discover: the Filters bar", `#controlsPanel` in psycle-finder.html). Below 1024px Discover opens on ONE row, `#controlsBar` = [range button][Filters] (2026-12-13, P20 option c): `#dateRangeBtn` (a calendar mark + the range in words, "Range button" below) and `#controlsToggle`. Under it, only while a filter is on, the row of chips (`#controlsSummary`); then the day strip. Time / Location / Class Type / Instructor live in `#controlsBody` behind `#controlsToggle` — a real `<button aria-expanded aria-controls="controlsBody">` whose spoken name carries the count (`_filtersBarName`: "Filters, 3 active"). The markup order is `#discClearBtn` · `#controlsBar` · the date row (`#dateGroup`) · `#controlsSummary` · `#controlsBody`: the reading and focus order, so the range button's card opens right under it and the chips sit over the day strip.
 
 Collapsed = class `filters-collapsed` on `#controlsPanel` (in the markup, so the first paint is already collapsed) + `let _filtersCollapsed = true`; NOT persisted — it stays as the member left it for the page session only. `toggleFilters()` flips the class and `aria-expanded` and nothing else: no search, no scroll, no inline display, no focus call.
 
-The collapse rule exists only inside `@media (max-width: 1023px)`; at ≥1024px the panel is always open and css/styles.css hides the bar.
+The collapse rule exists only inside `@media (max-width: 1023px)`; at ≥1024px the panel is always open and css/styles.css hides the bar and the row of chips (the date row is the column's first row again, under "Clear filters").
+
+### Range button
+
+Below 1024px the date row folds into `#dateRangeBtn` (P20 option c, the owner 2026-12-13). It says the range in words — `_dateRangeLabel` (`pure:filters`): the preset's own word ("7 days"), a picked day as the calendar button prints it ("Sat 19 Sept"), or a span no pill names (Find similar's start + 7: "17–24 Sept", "28 Sept – 6 Oct"); "Dates" for what it cannot read — written by `_syncDatePills` into `#dateRangeLabel`, and its `aria-label` starts with the same words (", date range"). It calls `toggleDatePicker()` like `#pickDateBtn`, so ONE calendar serves both: `_mirrorDatePillAria` (every open and close ends there) puts `aria-expanded` on both buttons and `.dates-open` on `#controlsPanel`, and css/redesign.css shows `#dateGroup` below 1024px only while `.dates-open` — a card (crisp 9b.4: one surface, the five ranges on their track over the month grid) with its own `#pickDateBtn` hidden. A range tapped in the card closes it (`setDateQuick` → `_closeFoldedDates`, as `pickCalDate` does for a day), and focus that was in the card — Escape, a picked day, Android Back — goes back to `_datePickerTrigger()`: the range button where it has boxes, else `#pickDateBtn`. Lit while open, as the open Filters button is (the sunken well, an ink ring). decisions.md §3 has what is still open (a custom range).
 
 ### Filter summary chips
 
 Chips: `_filterSummaryChips(state, maps)` (`pure:filter-summary`) → `[{kind, id, label}]` in panel order — studios ("Psycle " dropped) · class types (a narrowed sub-type row reads on its parent, "Strength · Upper") · time bands · "Available only" · instructors; when the selected instructors ARE the starred set and there are 2+, they read as ONE chip ("Favourites"). The count on the bar = the number of chips.
 
-`updateFiltersSummary()` paints them as buttons (`data-kind` / `data-id`, "Remove filter: …") plus Clear (`clearFilters()`, which also resets the date row), skips the DOM write when nothing changed and hands focus on after a removal.
+`updateFiltersSummary()` paints them as buttons (`data-kind` / `data-id`, "Remove filter: …") into their own row under the bar (a wrapping flex row, `display: none` while `:empty`), skips the DOM write when nothing changed and hands focus on after a removal. Clear (`clearFilters()`, which also resets the date row) follows the chips only where it does more than a chip's × (P7, 2026-12-13 — `_summaryWantsClear`, `pure:filter-summary`): two or more chips; a shortcut's set-aside filters held (`window._focusStash` — × on the last instructor chip would bring them back); a range that is not the default week (`_dateQuickMode !== 'week'`); or the panel open. `toggleFilters()` repaints the row both ways for that last reason. Collapsed, the bar's count is not drawn — the chips ARE the count; it stays in the bar's spoken name and on the bar while the panel is open.
 
 `removeFilterChip` → `_removeFilter(kind, id)` calls the SAME global the panel's own control calls (`toggleLocation` / `toggleCategory` / `toggleTimeBand` / `toggleAvailableOnly` / `removeInstructor` — the copies interactions.js wraps with `saveFilters`), only while that filter is really on (a stale chip never switches a filter ON), so the `_focusStash` release, the save, the facet counts and the live re-filter are that function's own.
 
@@ -30,31 +34,33 @@ Chips are hidden while the panel is open (its own pills show the state); the cou
 
 ### Header Clear filters button
 
-The header's "Clear filters" (`#discClearBtn.disc-clear-btn`) is hidden below 1024px — the bar carries Clear there — and at ≥1024px it is there only while a filter is on: tabs.js builds it `hidden` and `updateFiltersSummary` sets `hidden = !chips.length` BEFORE its early return (the same rule as the bar's own "Clear").
-
-`initTabs` calls `updateFiltersSummary()` itself as soon as the button is in the page: on a warm launch (reference lists from the 24h cache) app.js's one launch-time summary runs BEFORE the button exists, and a member whose starred instructors were pre-selected (no saved filters to restore) had a filter on and no Clear.
+"Clear filters" (`#discClearBtn.disc-clear-btn`) is the FIRST child of `#controlsPanel` in psycle-finder.html — the head of the desktop filter column, at its end (crisp 9b.9 `align-self: flex-end`; P12, 2026-12-13: it sat over the timetable, on the old freshness line). Hidden below 1024px — the row of chips carries Clear there — and at ≥1024px there while ANY filter is on (`updateFiltersSummary` sets `hidden = !chips.length` BEFORE its early return): the panel is always open there, which is when the row's own Clear is always there too. Being in the markup, the launch-time paint always finds it (tabs.js used to build it after that paint, and had to ask for a repaint). Its hit area (redesign.css) grows up and sideways only as far as the column's padding, never down into the date row.
 
 When the hide takes the button that holds the focus (Enter on it), the focus is handed to the lit date range (`#controlsPanel .date-quick-btn.active`) — never left to fall to `<body>`.
 
 ### Desktop Discover
 
-**Desktop Discover** (css/crisp.css 9b.9, all inside `@media (min-width: 1024px)`): `#tab-discover.active` is a two-column grid — `#controlsPanel` a 352px filter column pinned under the sticky tab bar, scrolling by itself when taller than the window (so the instructor matches open UPWARD there; NO `overscroll-behavior: contain` — at the top of the page the column sits below its pinned place with its foot under the window's edge, and only the chained page scroll brings its last control up), and `.disc-header` / `#travelNotice` / `#results` (day strip + cards, ~590–650px) on the right.
+**Desktop Discover** (css/crisp.css 9b.9, all inside `@media (min-width: 1024px)`): `#tab-discover.active` is a two-column grid — `#controlsPanel` a 352px filter column pinned under the sticky tab bar, scrolling by itself when taller than the window (so the instructor matches open UPWARD there; NO `overscroll-behavior: contain` — at the top of the page the column sits below its pinned place with its foot under the window's edge, and only the chained page scroll brings its last control up), and `#travelNotice` / `#results` (day strip + cards, ~590–650px) on the right.
 
-The rows are explicit — `grid-template-rows: auto auto 1fr`, the column spanning all three: left to `auto`, three OCCUPIED rows share the taller filter column's height equally (blank bands under the freshness line and the travel notice over a short list); only a flexible track takes a spanning item's space alone.
+The rows are explicit — `grid-template-rows: auto 1fr`, the column spanning both: left to `auto`, OCCUPIED rows share the taller filter column's height equally (a blank band under the travel notice over a short list); only a flexible track takes a spanning item's space alone. Signed out over the hero (`body.disc-signed-out`, "Signed out" below) the column is hidden and the grid is ONE column: no empty rail beside the hero.
 
 Pinning needs `.tab-content` to be `overflow: clip` while Discover is up — a `:has()` rule of its own in css/tabs.css beside Stats' (9b may hold no `:has()`); without it the column scrolls with the page. tests/suites/10c-polish.js holds it, and that none of it exists below 1024px.
 
 ### Filters summary updates and Enter in the Filters bar
 
-The summary follows stars through `PsycleState.subscribe('favouriteInstructors')`; `switchTab('discover')` re-reads the chips too (no DOM write when nothing changed). Enter inside `#controlsBar` never also runs `search()`.
+The summary follows stars through `PsycleState.subscribe('favouriteInstructors')`; `switchTab('discover')` re-reads the chips too (no DOM write when nothing changed). Enter inside `#controlsBar`, `#controlsSummary` or on `#discClearBtn` never also runs `search()`.
+
+### Signed out
+
+Signed out, the hero ("Find your next class" + Sign in) is all Discover can show, and the range button, Filters and the chips act on nothing: `_markSignedOutDiscover` (from `updateDiscoverEmptyState`, and again from `restoreLastResults` once a list is up) puts `disc-signed-out` on `<body>` — a body class, not `:has()` — only while there is no token, the session-expired banner is not showing and `#results` holds the hero; crisp 9b.3 then hides `#controlsPanel` (P8, 2026-12-13). Saved filters are untouched, only out of sight. An expired session keeps its list AND its controls; session-and-accounts.md has the header's Sign in.
 
 ### Crisp Colour on the Filters bar
 
-Crisp Colour (css/crisp.css `crisp:9b-discover`): the bar carries NO chevron — it leads with a sliders mark and, while the panel is open, is LIT (accent fill); colour means class type, so only a `category` chip gets `data-ct` (its key lower-cased) and wears its class wash, as do the panel's class-type pills (`data-ct` + a pictogram tile) and the two sub-pill rows (`#strengthSubPills data-ct="strength"`, `#reformerSubPills data-ct="pilates"`); studios, time bands and instructors stay neutral (lit = the sunken well with an ink ring).
+Crisp Colour (css/crisp.css `crisp:9b-discover`): the bar carries NO chevron — it leads with a sliders mark and, while the panel is open, is LIT (the sunken well with an ink ring; its count keeps the accent disc); colour means class type, so only a `category` chip gets `data-ct` (its key lower-cased) and wears its class wash, as do the panel's class-type pills (`data-ct` + a pictogram tile) and the two sub-pill rows (`#strengthSubPills data-ct="strength"`, `#reformerSubPills data-ct="pilates"`); studios, time bands and instructors stay neutral (lit = the sunken well with an ink ring).
 
 ### Date track and pill rows
 
-The five date ranges share one segmented track (`.date-track`, a plain wrapper inside `.date-presets`, which still scrolls when the track cannot fit).
+The five date ranges share one segmented track (`.date-track`, a plain wrapper inside `.date-presets`, which still scrolls when the track cannot fit). At ≥1024px the row is the filter column's first row; below, it is the range button's card ("Range button" above).
 
 The calendar (`renderCalendar`, behind `#pickDateBtn`) dots a day only inside the loaded window (`_calDotSpan`: `window._windowKey` from today on, cut at `window._windowHeldEnd` while an adopted cache is provisional), and its legend names that span ("Days with classes, 23–29 Sept"); a one-day window, or nothing loaded, draws no dots and no legend, so a day never fetched never reads as empty.
 
@@ -81,8 +87,9 @@ Every pill row in the panel is one side-scrolling line below 1024px EXCEPT the T
   week); same day: drops classes that have started and revalidates if stale.
 - *Monday 12:00 London release*: see "Monday-noon release" in [monday-release.md](monday-release.md) — a timetable fetched before the latest release is
   never fresh.
-- *Pull-to-refresh* (interactions.js) and the Refresh link both call `refreshWindow()`; on My Bookings the pull
-  re-reads `/bookings`.
+- *Pull-to-refresh* (interactions.js) calls `refreshWindow()` — the one manual refresh: the "Updated … · Refresh"
+  line went on 2026-12-13 (the owner: "not needed"), with its painter and its minute tick.
+  On My Bookings the pull re-reads `/bookings`.
 
 `_persistWindow` removes the cache again if 64K more would not fit beside it — a cache must never be what fills
 the bucket.

@@ -496,15 +496,22 @@ header h1 {
   color: var(--ink);
 }
 
-.auth-pill a.signin-pill {
+/* The header holds a "Sign in" only after a session EXPIRED (js/app.js
+   showSessionExpired): signed out, each tab's hero is the way in. It is the
+   QUIET OUTLINE (9a's .pill-outline), so a hero's filled Sign in stays the one
+   primary — and keeps that look under the pointer: styles.css's own :hover
+   (0,3,1) would flash the accent fill, so it is answered here at the same weight. */
+.auth-pill a.signin-pill,
+.auth-pill a.signin-pill:hover {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
   padding: 0 var(--space-7);
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 var(--hairline) var(--line-strong);
   font-family: var(--font-body);
   font-size: var(--type-meta);
   font-weight: var(--weight-strong);
@@ -614,35 +621,32 @@ header h1 {
   }
 }
 
-/* ── 9b.3 Discover: the page, and its one quiet line ──────────────
-   No headline over a loaded timetable. What is left of the old hero row is
-   freshness + Refresh (and, where the Filters bar is hidden, "Clear filters"),
-   right-aligned like the boards' header slot. The two links keep the stacked
-   hit areas redesign.css gives them (tests/suites/3d-leftovers.js). */
+/* ── 9b.3 Discover: the page ──────────────────────────────────────
+   No headline over a loaded timetable, and no line of its own: the
+   "Updated … · Refresh" line went (the owner, 2026-12-13 — the timetable
+   refreshes itself, a pull refreshes it by hand). The page opens on the
+   Filters bar. */
 #tab-discover { padding: var(--space-1) var(--space-7) calc(var(--space-12) + var(--space-9)); }
 @media (min-width: 1024px) {
   #tab-discover { padding-inline: var(--space-9); }
 }
-.disc-header { justify-content: flex-end; margin-bottom: 0; }
-.disc-actions { padding-top: 0; }
-.disc-actions .last-updated:empty { display: none; }
-/* "Clear filters" is there only while a filter is on (js/app.js
-   updateFiltersSummary sets `hidden`); said here because [hidden] alone loses
-   to any display rule. */
+/* "Clear filters" (>= 1024px, the head of the filter column — 9b.9) is there
+   only while a filter is on (js/app.js updateFiltersSummary sets `hidden`);
+   said here because [hidden] alone loses to any display rule. */
 .disc-clear-btn[hidden] { display: none; }
-.disc-actions .last-updated,
 .disc-clear-btn {
   font-family: var(--font-body);
   font-size: var(--type-meta);
   font-weight: var(--weight-label);
   line-height: var(--space-8);
   color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
 }
-.disc-actions .refresh-link { color: var(--ink); font-weight: var(--weight-strong); text-decoration: underline; text-underline-offset: 0.2em; }
-.disc-actions .refresh-link:disabled { color: var(--ink-3); text-decoration: none; }
-.disc-actions .refresh-link:focus-visible,
 .disc-clear-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+/* Signed out, while the hero IS the content (js/app.js _markSignedOutDiscover:
+   no token, no expired-session banner, no list), the range button, Filters and
+   the chips act on nothing: they step aside. Saved filters are only out of
+   sight. At >= 1024px the filter column folds with them (9b.9). */
+body.disc-signed-out #controlsPanel { display: none; }
 
 .controls { margin-top: var(--space-1); gap: var(--space-3); background: var(--ground); }
 .controls-body { gap: var(--space-6); padding-top: var(--space-2); }
@@ -662,7 +666,52 @@ header h1 {
    five ranges. The track is a .seg in all but name: sunken, flat, the chosen
    range RAISED on it in the surface with the soft shadow (2026-12-13, P16
    option c). The row itself still scrolls sideways when the track cannot fit
-   (320px): the block padding is room for that shadow inside the scroll box. */
+   (320px): the block padding is room for that shadow inside the scroll box.
+   Below 1024px the whole row folds into the RANGE BUTTON at the head of the
+   Filters bar (2026-12-13, P20): the calendar mark and the range in words; it
+   opens one card under the bar — the track over the month grid. */
+.date-range-btn {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  height: var(--tap-min);
+  padding: 0 var(--space-5) 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-surface);
+  font-family: var(--font-body);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-base), color var(--transition-base);
+}
+.date-range-icon { flex: none; display: block; }
+/* Open, it is LIT as the open Filters button is (the sunken well, an ink ring). */
+.date-range-btn[aria-expanded="true"] { background: var(--sunken); color: var(--ink); box-shadow: inset 0 0 0 var(--hairline) var(--ink); }
+.date-range-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@media (max-width: 1023px) {
+  /* The card: ONE surface — the five ranges on their track, then the month
+     grid, which loses its own card inside it. */
+  #controlsPanel > .controls-dates {
+    gap: var(--space-6);
+    padding: var(--space-5);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-surface);
+  }
+  #controlsPanel > .controls-dates > .date-picker {
+    margin-top: 0;
+    padding: 0 var(--space-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
 #tab-discover .date-presets {
   align-items: center;
   gap: var(--space-3);
@@ -794,7 +843,8 @@ header h1 {
 }
 /* Open, the bar is LIT as a chosen filter is (the sunken well, an ink ring),
    not filled: the accent fill is the chosen day's and the primary actions'.
-   Its count keeps the accent disc. */
+   Its count keeps the accent disc, and is drawn only then (collapsed, the
+   chips under the bar ARE the count — redesign.css). */
 .controls:not(.filters-collapsed) .controls-toggle { background: var(--sunken); color: var(--ink); box-shadow: inset 0 0 0 var(--hairline) var(--ink); }
 
 .filter-chip {
@@ -1461,22 +1511,21 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
     --disc-pin: calc(var(--tap-min) + var(--space-6) + var(--space-7));
     display: grid;
     grid-template-columns: var(--disc-rail) minmax(0, 1fr);
-    /* The filter column spans all three rows and is often the taller side (a
+    /* The filter column spans both rows and is often the taller side (a
        short list, an empty state). Left to `auto` rows, its height was shared
        out EQUALLY once every row held something — with the travel notice up, a
-       blank band opened under the freshness line and another under the notice,
-       and the first card sat a third of a window low. Space for an item that
-       spans a flexible track goes to that track alone: the last row takes it. */
-    grid-template-rows: auto auto 1fr;
+       blank band opened under the notice, and the first card sat low. Space
+       for an item that spans a flexible track goes to that track alone: the
+       last row takes it. */
+    grid-template-rows: auto 1fr;
     column-gap: var(--space-10);
     align-items: start;
   }
-  #tab-discover > .disc-header,
   #tab-discover > #travelNotice,
   #tab-discover > .results { grid-column: 2; }
   #tab-discover > .controls {
     grid-column: 1;
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 2;
     position: sticky;
     top: var(--disc-pin);
     max-height: calc(100vh - var(--disc-pin) - var(--space-7));
@@ -1499,10 +1548,17 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   /* The column is a scroll box, so a list opening BELOW its last control would
      be cut off at the column's foot: the instructor matches open upward here. */
   #tab-discover .instr-dropdown { top: auto; bottom: 100%; margin: 0 0 var(--space-1); }
+  /* "Clear filters" heads the column it acts on, at its end (it sat over the
+     timetable, away from every filter): one quiet line above the date row. */
+  #tab-discover #controlsPanel > .disc-clear-btn { align-self: flex-end; }
+  /* Signed out (9b.3), the column has stepped aside: the hero takes the page. */
+  body.disc-signed-out #tab-discover.active { grid-template-columns: minmax(0, 1fr); }
+  body.disc-signed-out #tab-discover > #travelNotice,
+  body.disc-signed-out #tab-discover > .results { grid-column: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab-btn, .tab-bar .tab-icon, .date-quick-btn.date-pick, .date-track .date-quick-btn,
+  .tab-btn, .tab-bar .tab-icon, .date-quick-btn.date-pick, .date-range-btn, .date-track .date-quick-btn,
   .controls-toggle, .loc-chip, .cat-pill, .sub-pill, .day-pill, .class-card[data-ct] .book-btn { transition: none; }
   .class-card[data-ct] .book-btn:active { transform: none; }
 }

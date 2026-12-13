@@ -78,7 +78,7 @@ Without the @capacitor/app plugin Capacitor leaves Back to Android, which FINISH
   A new flow that writes with neither mark must be named in `_androidBackBusy`.
 
 ### Focus after Back
-- **Focus**: three closers hide the element that holds keyboard / TalkBack focus and hand it nowhere, so the actor does — read BEFORE the closer runs, `preventScroll` each time: the calendar → `#pickDateBtn` (focus was in `#datePicker` or on `<body>`, as its own Escape judges it); the Filters panel → `#controlsToggle` (focus was in `#controlsBody`); a tab's panel → `.tab-btn[data-tab="discover"]` (focus was in that panel). Every other layer's closer restores focus itself.
+- **Focus**: three closers hide the element that holds keyboard / TalkBack focus and hand it nowhere, so the actor does — read BEFORE the closer runs, `preventScroll` each time: the calendar → the button that opened it, `_datePickerTrigger()` (the range button below 1024px, `#pickDateBtn` wider; focus was in the calendar — the range button's whole card, `#dateGroup` — or on `<body>`, as its own Escape judges it); the Filters panel → `#controlsToggle` (focus was in `#controlsBody`); a tab's panel → `.tab-btn[data-tab="discover"]` (focus was in that panel). Every other layer's closer restores focus itself.
 
 ### Welcome cover, exceptions and login.html
 - The welcome as a COVER (`is-holding`, the launch restore still in flight) is not a layer Back closes: Skip there would write "welcome seen" for a newcomer who never saw it.
