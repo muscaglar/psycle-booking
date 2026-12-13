@@ -1588,7 +1588,7 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
     transform: translateY(-2px);
     box-shadow: 0 4px 16px rgba(0,0,0,0.25);
   }
-  .stat-card:hover, .cost-card:hover, .reco-card:hover {
+  .stat-card:hover {
     transform: translateY(-1px);
     box-shadow: 0 2px 12px rgba(0,0,0,0.2);
   }

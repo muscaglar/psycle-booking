@@ -167,10 +167,11 @@ module.exports = function (t) {
     eq([q._queueFallbackLabel('2026-06-06T18:30:00'), q._queueFallbackLabel('2026-06-01 07:05:00')], ['a class on Sat 6 at 18:30', 'a class on Mon 1 at 07:05'], 'offline queue: the fallback name of a class (js/reliability.js)');
 
     // Every site that prints a time hands its digits to the formatter. Counted, not listed: a new
-    // call site is welcome, a vanished one means somebody is formatting by hand again.
+    // call site is welcome, a vanished one means somebody is formatting by hand again. (js/tabs.js
+    // had six until "Your routine" and "Your usual slots" became one list, 2026-12-13, P15.)
     const calls = (src) => (src.replace(/^\s*\/\/.*$/gm, '').match(/\b_clock(24|Of)\(/g) || []).length;
     const counts = { 'js/app.js': calls(appSrc), 'js/tabs.js': calls(tabsSrc), 'js/features.js': calls(t.readSource('js/features.js')), 'js/reliability.js': calls(t.readSource('js/reliability.js')) };
-    ok(counts['js/app.js'] >= 16 && counts['js/tabs.js'] >= 6 && counts['js/features.js'] >= 2 && counts['js/reliability.js'] >= 1, 'call sites: ' + JSON.stringify(counts));
+    ok(counts['js/app.js'] >= 16 && counts['js/tabs.js'] >= 5 && counts['js/features.js'] >= 2 && counts['js/reliability.js'] >= 1, 'call sites: ' + JSON.stringify(counts));
     const fn = (src, opener, closer) => { const ls = src.split('\n'); const a = ls.findIndex((l) => l.startsWith(opener)); const b = ls.findIndex((l, i) => i > a && l === closer); return a === -1 || b === -1 ? '' : ls.slice(a, b + 1).join('\n'); };
     const sites = {
       'the seat picker\'s header': [fn(appSrc, 'function showBikePicker(', '}'), /_timeStr = _clock24\(_d\.getHours\(\), _d\.getMinutes\(\)\)/],
@@ -183,8 +184,8 @@ module.exports = function (t) {
       'the class sheet\'s hero': [fn(appSrc, 'window.openClassDetail = function (eventId) {', '};'), /'<span class="cds-time t-time is-sheet">' \+ clock \+ '<\/span>'/],
       '"Book again?" hint': [fn(appSrc, 'function renderRebookHint() {', '}'), /timeStr = _clock24\(pred\.hour, pred\.minute\)/],
       'Saved copy · HH:MM': [fn(appSrc, 'function _snapshotLabel(', '}'), /hhmm = _clock24\(d\.getHours\(\), d\.getMinutes\(\)\)/],
-      'Stats "Your usual slots" (Mondays ~07:00)': [fn(tabsSrc, '  function renderHabitSlots() {', '  }'), /timeLabel = _clock24\(s\.hour, topMinute\)/],
-      'Stats "Your routine" (Fridays at 07:30)': [fn(tabsSrc, '  function renderRecommendations(', '  }'), /time: _clock24\(dt\.getHours\(\), dt\.getMinutes\(\)\)/],
+      // One list since 2026-12-13 (P15): a slot is a weekday, an EXACT start and a class type.
+      'Stats "Your usual slots" (Mondays at 07:30)': [fn(tabsSrc, '  function renderHabitSlots() {', '  }'), /timeLabel = _clock24\(s\.hour, s\.minute\)/],
       // The busiest hour at ITS most-voted minute ("18:30"), never a bare hour dressed as a time ("18:00"): tests/suites/year-review.js.
       'Year in review "Favourite time"': [fn(tabsSrc, '  function _computeYearReview(', '  }'), /favTime = _clock24\(Number\(topHour\[0\]\), topMinute\)/],
     };

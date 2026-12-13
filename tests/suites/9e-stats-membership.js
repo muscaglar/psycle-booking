@@ -162,6 +162,24 @@ module.exports = function (t) {
     ok(/<div class="cc-time"><span class="cc-time-h">18:30<\/span><span class="cc-dur">45 min<\/span><\/div><div class="cc-info">/.test(
       withTime._ccControlHtml(withTime._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''))), '…the very block a Discover card prints: "18:30" over "45 min"');
     ok(/<button type="button" class="pill-btn pill-quiet cc-reset" data-cc-reset="1" data-cc-focus="reset">Reset colours<\/button>/.test(html), '"Reset colours" is offered while something differs from the defaults');
+    // 2026-12-13 (P13): the eight rows and Reset fold behind ONE disclosure, "Colour per class
+    // type"; the preview and Off · Soft · Bold stay out of it.
+    const toggles = tags(/<button type="button" class="cc-rows-toggle"[^>]*>/g);
+    eq([toggles.length, /aria-expanded="false"/.test(toggles[0] || ''), /aria-controls="ccRowsFold"/.test(toggles[0] || '')], [1, true, true],
+      'one disclosure button, closed by default, naming the wrapper it opens');
+    ok(/>Colour per class type<\/span><span class="cc-rows-toggle-chev" aria-hidden="true">›<\/span><\/button><div class="cc-rows-fold" id="ccRowsFold" hidden><div class="cc-rows">/.test(html),
+      '…"Colour per class type", then the hidden wrapper with the rows in it');
+    const foldAt = html.indexOf('id="ccRowsFold"');
+    ok(html.indexOf('cc-preview') < foldAt && html.indexOf('aria-label="Colour strength"') < foldAt && html.indexOf('class="cc-row"') > foldAt && html.indexOf('data-cc-reset') > foldAt && /Reset colours<\/button><\/div>$/.test(html),
+      '…the preview and the strength before it; every row and Reset inside it');
+    const open = ctx._ccControlHtml(ctx._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''), true);
+    ok(/class="cc-rows-toggle" aria-expanded="true"/.test(open) && /<div class="cc-rows-fold" id="ccRowsFold">/.test(open), 'open: aria-expanded="true" and the wrapper shown');
+    ok(/var _ccFoldOpen = false;/.test(tabsSrc) && /if \(held && \/\^\(row:\|sw:\|reset\$\)\/\.test\(held\)\) _ccFoldOpen = true;/.test(tabsSrc),
+      'closed at every launch (memory only), and opened whenever focus is put back on a row, a swatch or Reset — never into a hidden part');
+    ok(/if \(t\.hasAttribute\('data-cc-fold'\)\) \{\s*\/\/[^\n]*\n\s*_ccFoldOpen = !_ccFoldOpen;\s*if \(!_ccFoldOpen\) _ccOpenKey = '';\s*renderClassColours\(\);/.test(tabsSrc),
+      'a tap on it opens or folds it; folding it away closes a row left open inside');
+    ok(/\.cc-rows-fold\[hidden\] \{ display: none; \}/.test(crispCss) && /\.cc-rows-toggle\[aria-expanded="true"\] \.cc-rows-toggle-chev \{ transform: rotate\(90deg\); \}/.test(crispCss),
+      'the stylesheet keeps the folded wrapper hidden, and turns the chevron when it is open');
     const atDefault = ctx._ccControlHtml(ctx._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''));
     ok(/data-cc-focus="reset" disabled>Reset colours/.test(atDefault) && !/cc-note/.test(atDefault), '…and disabled at the defaults');
     ok(!/cc-note|Shown at Bold only/.test(tabsSrc), 'no "Shown at Bold only in this theme" note is left (it was for Terminal / Handheld)');
@@ -185,7 +203,9 @@ module.exports = function (t) {
     ok(/class="ctd-seg" data-ct="' \+ c\.ct \+ '"/.test(types) && /class="ctd-item" data-ct="' \+ c\.ct \+ '"/.test(types) && !/\.color|background:/.test(types),
       'the class-type bar and its legend say which type (data-ct); css/crisp.css colours them');
     const card = grab(exploreSrc, '  function instrCard(profile, whyLabel) {', '  }');
-    ok(/class="explore-type-tag" data-ct="' \+ ct \+ '"/.test(card) && !/style="color|cat\.color|#888/.test(card), 'instructor-card tags the same way (the base colour as text was ~2.5:1 on dark panels)');
+    ok(/<span class="ctd-item" data-ct="' \+ ct \+ '"><span class="ct-dot" aria-hidden="true"><\/span>' \+ escapeHtml\(label\) \+ '<\/span>/.test(card) && !/style="color|cat\.color|#888/.test(card),
+      'instructor-card class types say which type the same way — the Class types legend\'s dot and name (2026-12-13, P10: no filled wash where nothing is picked)');
+    ok(!/explore-type-tag/.test(card + noComments(crispCss) + noComments(t.readSource('css/explore.css'))), '…the filled tag and its rules are gone');
     // A theme's token block is a bare attribute selector (the theme picker's
     // swatches relied on it until the picker went; the suites still find a block that way).
     const ids = [];
@@ -223,10 +243,9 @@ module.exports = function (t) {
     eq(ids, ['cloud'], 'the themes in the registry (Cloud alone since 2026-12-13)');
     // [ink, ground, what it is, the floor] — every pair the 9e rules put together.
     const PAIRS = [
-      ['--bg-panel', '--text', 'a reached milestone: the surface on the ink', 4.5],
       ['--text', '--bg-panel', 'the main cost figure', 4.5],
       ['--text-heading', '--border', 'the heading ink on the hairline fill', 4.5],
-      ['--text-muted', '--bg-deep', 'a later milestone, captions in a sunken well (cost tiles, forecast, Settings rows)', 4.5],
+      ['--text-muted', '--bg-deep', 'captions in a sunken well (Settings rows)', 4.5],
       ['--text-muted', '--bg', 'muted text on the ground', 4.5],
       ['--text-muted', '--bg-panel', 'captions on a card', 4.5],
       ['--text-ghost', '--bg-panel', 'quiet labels on a card (This month, Longest, axis labels)', 4.5],
@@ -250,15 +269,20 @@ module.exports = function (t) {
     });
     const section = noComments(crispCss.slice(crispCss.indexOf('/* == crisp:9e-stats-membership == */')));
     const body = (sel) => { const at = section.indexOf('\n' + sel + ' {'); return at === -1 ? '' : section.slice(section.indexOf('{', at) + 1, section.indexOf('}', at)); };
-    ok(/background: var\(--sunken\); box-shadow: inset 0 0 0 var\(--hairline\) var\(--text\);/.test(body('.milestone-badge.earned')) && /color: var\(--text\);/.test(body('.milestone-badge.earned .milestone-num')),
-      'a reached milestone is LIT — the sunken well, an ink ring, the ink numeral (2026-12-13, P16: the look of a chosen filter, not a fill)');
+    // The milestone pills went (2026-12-13, P15): the next milestone is one line under All time.
+    ok(!/milestone/.test(section.replace(/\/\*[\s\S]*?\*\//g, '')) && /\.stats-bar \.is-hero \.streak-hint \{/.test(section), 'no milestone rules are left; All time\'s "N to M" line has its own');
     ok(/background: var\(--sunken\);\s*box-shadow: none;/.test(body('.stats-switcher')) && /background: var\(--surface\);\s*color: var\(--text\);\s*box-shadow: var\(--shadow-soft\);/.test(body('.stats-switcher-tab[aria-selected="true"]')),
       'the Stats switcher is the segmented control of P16 option c: a flat sunken track, the chosen page raised in the surface with the body ink');
     ok(!/var\(--accent/.test(body('.stats-switcher-tab[aria-selected="true"]')), '…no accent fill on it (the accent is for the chosen day and a primary action)');
-    ok(/background: transparent;/.test(body('#tab-membership .cost-card')) && /box-shadow: inset var\(--hairline\) 0 0 0 var\(--line\);/.test(body('#tab-membership .cost-card + .cost-card')),
-      'no sunken box inside a surface (2026-12-13, P21): the cost figures sit on the card, a hairline between them');
-    ok(/background: var\(--surface\);[^}]*box-shadow: inset 0 0 0 calc\(var\(--space-1\) \/ 2\) var\(--text\);/.test(body('#tab-membership .cost-card.cost-main')), '…the figure that matters keeps its ink edge (a current state)');
-    ok(/background: transparent;[^}]*box-shadow: inset 0 var\(--hairline\) 0 0 var\(--line\);/.test(body('#tab-membership .cost-savings, #tab-membership .forecast-block')), '…and the savings and forecast lines sit under a hairline, not in a well');
+    ok(/background: transparent; box-shadow: none;/.test(body('#tab-membership .cost-card')) && /box-shadow: inset 0 var\(--hairline\) 0 0 var\(--line\);/.test(body('#tab-membership .cost-cards')),
+      'no sunken box inside a surface (2026-12-13, P21): the cost figures sit on the card, ONE hairline above their group (P14)');
+    ok(/background: transparent; box-shadow: none;/.test(body('#tab-membership .cost-card.cost-main')) && /font-size: var\(--type-time\);/.test(body('#tab-membership .cost-main .cost-value')) &&
+      /font-size: var\(--type-title\);/.test(body('#tab-membership .cost-value')),
+      '…ONE large figure, with no ink edge (nothing there is selected); every other figure at the title size (P14)');
+    ok(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[^}]*overflow: visible;/.test(t.readSource('css/tabs.css').slice(t.readSource('css/tabs.css').indexOf('\n.cost-cards {'))) &&
+      !/overflow-x: auto/.test(t.readSource('css/tabs.css').slice(t.readSource('css/tabs.css').indexOf('\n.cost-cards {'), t.readSource('css/tabs.css').indexOf('\n.cost-card {'))),
+      '…two to a row, nothing scrolling sideways (the third figure was cut at the edge, the fourth out of sight)');
+    ok(/background: transparent;/.test(body('#tab-membership .cost-savings')) && !/forecast-block/.test(section + tabsSrc), '…and the savings line sits on the card, not in a well (the forecast block is gone: its figures joined the group)');
     ok(/background: var\(--sunken\)/.test(body('.settings-panel .app-row')), 'a row inside the Settings panel (a surface that floats) is still the sunken well');
   }
 
@@ -270,7 +294,9 @@ module.exports = function (t) {
     ok(/min-height: var\(--tap-lg\)/.test(body('.cc-row-btn')) && /min-height: var\(--tap-lg\)/.test(body('.ms-signout')) && /min-height: var\(--tap-min\)/.test(body('.explore-sync-btn')) &&
       /min-height: var\(--tap-min\)/.test(body('.habit-card .habit-find-btn')) && /min-height: var\(--tap-min\)/.test(body('.explore-card-action')) && /min-height: var\(--tap-min\)/.test(body('.share-insights-btn')),
       'rows, Sign out and every pill are at least a fingertip tall');
-    ['.cc-swatch', '.cc-row-btn', '.year-review-btn', '.share-insights-btn', '.explore-sync-btn', '.stats-switcher-tab'].forEach((sel) => {
+    ok(/min-height: var\(--tap-lg\)/.test(body('.cc-rows-toggle')) && /min-height: var\(--tap-min\)/.test(body('.history-sync-btn')),
+      '…and the two added 2026-12-13: "Colour per class type" (a row) and the foot line\'s Re-sync (a text action, a fingertip tall)');
+    ['.cc-swatch', '.cc-row-btn', '.cc-rows-toggle', '.year-review-btn', '.share-insights-btn', '.explore-sync-btn', '.history-sync-btn', '.stats-switcher-tab'].forEach((sel) => {
       ok(new RegExp(sel.replace(/[.#[\]]/g, '\\$&') + ':focus-visible \\{ outline: var\\(--focus-ring\\)').test(section), sel + ' shows the body-ink focus ring');
     });
     ok(/\.cc-swatches\[hidden\] \{ display: none; \}/.test(section), 'a closed swatch panel stays closed (a display rule would beat the attribute)');
@@ -337,6 +363,96 @@ module.exports = function (t) {
       'the price per period named by its length, as My Bookings names it (a weekly plan read "/month"); a price at the top level is read too');
   }
 
+  // 2026-12-13 (P14): ONE plan card — who, the plan with its status and price on one line, the
+  // period with the days left, the usage; one upcoming period is one line. The avatar card went.
+  t.section('Membership card: who, the plan, the period — each fact once');
+  {
+    const box = { style: {}, innerHTML: '' };
+    const NOW = new Date(2026, 8, 23, 10, 0, 0).getTime(); // 23 Sept 2026
+    const fixed = class extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } };
+    const src = grab(tabsSrc, '  function renderMembershipInfo() {', '  }') + '\n' + grab(tabsSrc, '  function _daysLeftInBillingPeriod(', '  }');
+    const card = (sub, user) => {
+      const ctx = t.vm.createContext({
+        console, Object, Math, Number, String, Date: fixed, isFinite, isNaN,
+        document: { getElementById: (id) => (id === 'membershipInfo' ? box : null) }, window: {},
+        renderSupportPsync: () => {}, _activeSubscription: sub, currentUser: user === undefined ? { first_name: 'Sam', last_name: 'Lee', email: 'sam@example.com' } : user,
+        escapeHTML: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
+        parsePsycleDate: (v) => (v ? new Date(String(v).replace(' ', 'T')) : null),
+        _mbPeriodWord: t.loadPure('js/app.js', 'bookings-crisp')._mbPeriodWord,
+      });
+      t.vm.runInContext(src, ctx, { filename: 'js/tabs.js[renderMembershipInfo]' });
+      ctx.renderMembershipInfo();
+      return box.innerHTML;
+    };
+    const text = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    const sub = (o) => Object.assign({ name: 'Monthly 30', status: 'active', bookings_made: 9, max_bookings: 30,
+      period_start: '2026-08-27 00:00:00', period_end: '2026-09-26 00:00:00', plan: { price: 14000 } }, o);
+    let html = card(sub({ upcoming_billing_periods: [{ start: '2026-09-26 00:00:00', end: '2026-10-26 00:00:00', pausable: true }] }));
+    eq(text(html), 'Sam Lee sam@example.com Monthly 30 Active £140.00/month Current period: 27 Aug 2026 – 25 Sept 2026 · 3 days left 9 of 30 classes used (21 remaining) Next period: 26 Sept 2026 – 26 Oct 2026 · Pausable',
+      'name and email first, then "Monthly 30 · Active" with the price, the period with its days left, the usage — and one upcoming period on one line');
+    ok(/^<div class="membership-card"><div class="membership-who"><div class="membership-name">Sam Lee<\/div><div class="membership-email">sam@example\.com<\/div><\/div><div class="membership-planline"><div class="membership-plan">Monthly 30<\/div><div class="membership-status">Active<\/div><div class="membership-price">£140\.00\/month<\/div><\/div>/.test(html),
+      '…one card (no avatar card above it); the plan, its status and its price keep an element each');
+    ok(!/ms-account|membership-pausable|Upcoming periods/.test(html), '…no initials, no "Upcoming periods" heading over one row, "Pausable" a word and not a pill');
+    html = card(sub({ upcoming_billing_periods: [{ start: '2026-09-26 00:00:00', end: '2026-10-26 00:00:00', pausable: true }, { start: '2026-10-26 00:00:00', end: '2026-11-26 00:00:00' }] }));
+    ok(/<div class="membership-upcoming-title">Upcoming periods<\/div><div class="membership-periods"><div class="membership-period-item">26 Sept 2026 – 26 Oct 2026 <span class="membership-pausable">Pausable<\/span><\/div><div class="membership-period-item">26 Oct 2026 – 26 Nov 2026<\/div><\/div>/.test(html),
+      'two or three upcoming periods keep their heading and list');
+    eq(/· 1 day left</.test(card(sub({ period_end: '2026-09-24 00:00:00' }))), true, '"1 day left", not "1 days left"');
+    eq(text(card(sub({ period_start: undefined, period_end: undefined, max_bookings: 0 }), null)).replace(/\d+ days? left/, 'N days left'), 'Monthly 30 Active £140.00 N days left this period',
+      'no period Psycle sent that can be read: the days left still get a line of their own (the cost tracker no longer says them) — and no account, no who lines');
+    ok(/<div class="membership-who"><div class="membership-email">x@example\.com<\/div><\/div>/.test(card(sub({}), { email: 'x@example.com' })), 'no name on the account: the email alone (never "You")');
+    html = card(null, { first_name: 'Sam', email: 's@example.com', stats: { credits_remaining: 3 }, available_credits: [{ name: '5 classes', remaining: 3, expires_at: '2026-12-01 00:00:00' }] });
+    eq(text(html), 'Sam s@example.com Credit pack Pay as you go 3 credits remaining 5 classes: 3 credits · expires 1 Dec 2026',
+      'a credit pack: the same card — who, "Credit pack · Pay as you go", the credits, one pack on one line');
+    ok(/<div class="membership-planline"><div class="membership-plan">Credit pack<\/div><div class="membership-status">Pay as you go<\/div><\/div>/.test(html) && !/Your packs/.test(html), '…two packs or more keep their "Your packs" list');
+  }
+  {
+    // The tab's order (P14): what is the member's first, then the settings, then the tip jar, Sign out and the about block.
+    const panel = (/membershipPanel\.innerHTML =([\s\S]*?);\n/.exec(tabsSrc) || [])[1] || '';
+    const at = ['id="membershipInfo"', 'id="costSection"', '>Favourite instructors<', '>Appearance<', 'openSettings(\\\'bike\\\')', 'id="supportPsync"', 'id="signOutRow"', 'class="about-block"'].map((k) => panel.indexOf(k));
+    ok(at.every((n, i) => n !== -1 && (i === 0 || n > at[i - 1])), 'Membership: the plan, its cost, favourite instructors, Appearance, the settings rows, Support Psync, Sign out, the about block (' + at.join(' < ') + ')');
+  }
+
+  // ── 2026-12-13: each count once, lists as rows (P15, P10) ────────────────
+  t.section('Stats: each count once — the instructor map and the class types');
+  {
+    const map = grab(exploreSrc, '  function renderInstructorMap(container, profiles) {', '  }');
+    const labels = (map.match(/<div class="explore-map-stat-label">([^<]+)<\/div>/g) || []).map((x) => x.replace(/<[^>]+>/g, ''));
+    eq(labels, ['Instructors', 'Tried once'], 'the instructor map\'s tiles are about instructors only (all the classes are All time on Overview; Solo / With a friend are Overview\'s tiles)');
+    ok(!/explore-top-rank/.test(map) && /'<div class="explore-top-item">' \+\s*'<span class="explore-top-name">'/.test(map), 'Most booked: no rank numerals — the order is the ranking');
+    const body = (sel) => { const sec = noComments(crispCss); const at = sec.indexOf('\n' + sel + ' {'); return at === -1 ? '' : sec.slice(sec.indexOf('{', at) + 1, sec.indexOf('}', at)); };
+    ok(/background: var\(--surface\);/.test(body('.explore-top-list')) && /border-radius: var\(--radius-card\);/.test(body('.explore-top-list')) &&
+      /background: transparent;/.test(body('.explore-top-item')) && /box-shadow: inset 0 calc\(var\(--hairline\) \* -1\) 0 0 var\(--line\);/.test(body('.explore-top-item')) && /box-shadow: none;/.test(body('.explore-top-item:last-child')),
+      '…ONE surface, a row per instructor with a hairline under it (none under the last) — not a stack of chips');
+    ok(!/ctd-total/.test(tabsSrc + noComments(crispCss)), 'Class types: no "40 classes" beside its title (All time says it)');
+  }
+
+  t.section('Settings: Data and Help are rows; the seat key only beside a map');
+  {
+    const settingsSrc = t.readSource('js/settings.js');
+    const data = settingsSrc.slice(settingsSrc.indexOf('\'<div class="settings-section" id="settingsSecData">\''), settingsSrc.indexOf('Show the welcome again</button>'));
+    const rows = data.match(/<button type="button" class="ms-row" onclick="[^"]+">[^<]+<\/button>/g) || [];
+    eq(rows.map((r) => r.replace(/<[^>]+>/g, '')), ['Export settings', 'Import settings', 'Bug report', 'Privacy policy'], 'Data: four rows, the same four actions');
+    ok(/onclick="exportSettings\(\)"/.test(data) && /onclick="downloadBugReport\(\)"/.test(data) && /onclick="openPrivacyPolicy\(\)"/.test(data) &&
+      /getElementById\(\\'settingsImportFile\\'\)\?\.click\(\)/.test(data) && /<input type="file" id="settingsImportFile"/.test(data), '…with the same handlers, and the hidden file input Import opens');
+    ok((data.match(/<div class="ms-list settings-actions">/g) || []).length === 2 && /<button type="button" class="ms-row" onclick="if\(typeof replayOnboarding===\\'function\\'\)replayOnboarding\(\)">Show the welcome again/.test(settingsSrc + 'Show the welcome again'),
+      'Help: the welcome again is a row too — no pill left in Data or Help');
+    const sec = noComments(crispCss);
+    ok(/\.settings-panel \.settings-actions > \.ms-row::after \{\s*content: '›';/.test(sec), '…the chevron is drawn by the stylesheet, so each label stays its button\'s last text');
+    ok(/'<button class="app-advanced-btn"' \+ off \+ ' onclick="onCalendarResync\(this\)">Re-sync now<\/button>'/.test(settingsSrc),
+      'the calendar panel keeps its pill actions (not part of this change)');
+    ok(/'<div class="bike-pref-legend" id="bikePrefLegend" hidden>'/.test(settingsSrc) && /\.bike-pref-legend\[hidden\] \{ display: none; \}/.test(t.readSource('css/settings.css')),
+      'the Neutral · Prefer · Avoid key renders hidden (and a display rule does not beat the attribute)');
+    // The real renderBikePrefGrid: the key shows only when it draws a map.
+    const fnSrc = settingsSrc.slice(settingsSrc.indexOf('  window.renderBikePrefGrid = function () {'), settingsSrc.indexOf('\n  };\n', settingsSrc.indexOf('  window.renderBikePrefGrid = function () {')) + 5);
+    const els = { bikePrefStudio: { value: '' }, bikePrefGrid: { style: {}, innerHTML: '' }, bikePrefLegend: { hidden: true } };
+    const studios = { 3: { layout: null }, 4: { layout: { slots: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 40, y: 0 }], objects: [] } } };
+    const ctx = t.vm.createContext({ window: {}, document: { getElementById: (id) => els[id] || null }, _studioMap: studios, Math, Number, String, Set,
+      getBikePrefs: () => ({ avoid: [], prefer: [] }), escapeHTML: (x) => String(x) });
+    t.vm.runInContext(fnSrc, ctx, { filename: 'js/settings.js[renderBikePrefGrid]' });
+    const shown = (studio) => { els.bikePrefStudio.value = studio; els.bikePrefLegend.hidden = false; ctx.window.renderBikePrefGrid(); return !els.bikePrefLegend.hidden; };
+    eq([shown(''), shown('3'), shown('4'), /<svg /.test(els.bikePrefGrid.innerHTML)], [false, false, true, true], 'no studio: no key · a studio with no spot map: no key · a map drawn: the key beside it');
+  }
+
   // ── 5. Share images + the sign-in page ───────────────────────────────────
   t.section('Share images: the new chrome, faces and class colours');
   {
@@ -377,7 +493,7 @@ module.exports = function (t) {
       ['renderClassTypeDistribution', /<div class="section-card">/],
       ['renderVarietyTrend', /Instructors per month<\/div>';\s*html \+= '<div class="section-card"><div class="variety-chart">';/],
       ['renderLapsedFavourites', /Lapsed favourites<\/div>';\s*html \+= '<div class="section-card"><div class="lapsed-list">';/],
-      ['renderCostTracker', /<div class="cost-title" role="heading" aria-level="3">Cost tracker<\/div>[\s\S]*?<div class="section-card"><div class="cost-cards">/],
+      ['renderCostTracker', /<div class="cost-title" role="heading" aria-level="3">Cost tracker<\/div>';\s*html \+= '<div class="section-card">';\s*html \+= '<div class="cost-card cost-main">';/],
     ];
     wraps.forEach((w) => {
       const at = tabsSrc.indexOf('function ' + w[0] + '(');
@@ -391,9 +507,10 @@ module.exports = function (t) {
       'a Stats section is a transparent wrapper, --space-stack below the one before');
     const msWrap = body('#tab-membership .cost-section,\n#tab-membership > .insights-section:not(#membershipInfo)');
     ok(/background: transparent;/.test(msWrap) && /box-shadow: none;/.test(msWrap), '…as are the cost tracker and the favourite instructors on Membership');
-    const surfaces = body('.ms-account,\n#tab-membership .membership-card,\n.ms-list');
+    const surfaces = body('#tab-membership .membership-card,\n.ms-list');
     ok(/border-radius: var\(--radius-card\);/.test(surfaces) && /background: var\(--surface\);/.test(surfaces) && /box-shadow: var\(--shadow-surface\);/.test(surfaces),
-      'Membership\'s own surfaces (account, plan, a settings list) wear the same corner, fill and (no) shadow');
+      'Membership\'s own surfaces (the plan, a settings list) wear the same corner, fill and (no) shadow');
+    ok(!/ms-account/.test(section + tabsSrc), '…the account card that sat above the plan is gone (P14): name and email are the plan card\'s first lines');
     ['.stats-hero', '.stats-bar .stat-card.is-tile', '.streak-card.streak-main,\n.streak-card.streak-main.streak-live'].forEach((sel) => {
       ok(/padding: var\(--space-7\);/.test(body(sel)), sel.split(',')[0] + ': the one padding (--space-7)');
     });

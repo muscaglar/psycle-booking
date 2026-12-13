@@ -76,7 +76,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | rebuilding the index (`npm run agents:index`), or re-proving that the split lost nothing | agents/tools/build-index.mjs · agents/tools/check-split.mjs | run them, do not read them (29,200 · 2,200) |
 | an old "CLAUDE.md → section" reference | agents/architecture/README.md | 800 |
 | any js/ module for the first time (state, events, wrappers) | core-patterns.md | 800 |
-| what a whole tab shows, before changing part of it | tab-structure.md | 1,450 |
+| what a whole tab shows, before changing part of it | tab-structure.md | 2,050 |
 | a flow end to end (booking, history sync, find similar) | user-flows.md | 550 |
 | booking, cancelling (which control cancels one seat, which the whole booking), clash warnings, no-layout studios | booking.md | 2,450 |
 | the class sheet, seat picker, `confirmModal`, the Booked sheet | sheets-and-dialogs.md | 1,900 |
@@ -87,7 +87,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | search, filters, the Filters bar, the timetable window cache | discover.md | 2,500 |
 | the day strip / pager, the held-day dot, or the swipe rules | day-pager.md | 2,650 |
 | the Monday 12:00 release, the iOS Monday reminder, how far ahead Psycle books | monday-release.md | 2,500 |
-| Stats sub-pages, a section's title and its card | stats.md | 1,000 |
+| Stats sub-pages, a section's title and its card, the sync banner, Your usual slots | stats.md | 1,650 |
 | the first-run welcome, or a dialog that may open at launch | welcome.md | 1,000 |
 | sign-in, session states, account switch, stored data, settings import | session-and-accounts.md | 1,400 |
 | parsing, comparing or printing a class time | time.md | 1,500 |

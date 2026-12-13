@@ -239,8 +239,9 @@ module.exports = function (t) {
   const literal = (noComments(redesign).match(/border-radius:\s*[^;]+;/g) || [])
     .filter((d) => !/var\(--radius-/.test(d) && !/:\s*(0|50%);/.test(d));
   t.eq(literal, ['border-radius: 9px;'], 'only the 9px calendar nav keeps a literal radius');
-  t.ok(/\.ms-account-avatar \{[^}]*border-radius: var\(--radius-full\);/.test(noComments(redesign)),
-    'the Membership avatar is a circle through the token (a literal 50% would dodge the radius scale)');
+  // The Membership avatar (a circle through --radius-full) went with its card, 2026-12-13 (P14):
+  // the name and email are the plan card's first lines. Its rules went with it.
+  t.ok(!/\.ms-account/.test(noComments(redesign)), 'the Membership account card and its avatar are gone, rules and all');
   t.eq([root['--radius-4xl'], root['--radius-5xl']], ['16px', '18px'], '--radius-4xl / --radius-5xl continue the scale');
   const radii = Object.keys(root).filter((k) => k.indexOf('--radius-') === 0);
   t.ok(radii.length >= 10 && !/--radius-[\w-]+\s*:/.test(noComments(theme.slice(theme.indexOf('\n[data-theme="cloud"] {')))), 'the --radius-* scale is :root\'s alone: no theme block re-declares it (Handheld, which zeroed them all, is retired)');

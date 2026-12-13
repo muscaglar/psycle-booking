@@ -313,6 +313,10 @@
   flex-wrap: wrap;
 }
 
+/* Drawn only beside a seat map (renderBikePrefGrid): display:flex above would
+   otherwise beat the hidden attribute. */
+.bike-pref-legend[hidden] { display: none; }
+
 .bike-pref-legend span { display: flex; align-items: center; gap: 5px; }
 .bike-pref-legend i {
   display: inline-block;

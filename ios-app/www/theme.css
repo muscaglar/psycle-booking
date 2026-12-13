@@ -400,7 +400,7 @@ header span { color: var(--text-faint); }
    faces belong at headline sizes, body face everywhere else. */
 .stat-value, .cost-value, .explore-map-stat-value { font-family: var(--font-display); }
 .modal-title, .instructor-name-title { font-family: var(--font-display); }
-.reco-class, .discover-empty-title { font-family: var(--font-display); }
+.discover-empty-title { font-family: var(--font-display); }
 /* The 12px uppercase section eyebrows (.insights-title, .cost-title, …) are
    small UI labels: they stay on the body face, like .ms-section-title. */
 
@@ -408,7 +408,7 @@ header span { color: var(--text-faint); }
    numerals carry real weight — the heading role here, the time role where a
    Crisp component makes the time or a numeral the hero. */
 header h1, .stat-value, .cost-value, .explore-map-stat-value,
-.modal-title, .instructor-name-title, .reco-class,
+.modal-title, .instructor-name-title,
 .discover-empty-title {
   font-weight: var(--weight-heading);
 }
@@ -605,7 +605,7 @@ select:focus, input:focus { border-color: var(--accent); }
 }
 
 /* Stats cards */
-.stat-card, .cost-card, .reco-card {
+.stat-card, .cost-card {
   background: var(--bg-panel);
   border-color: var(--border);
 }
@@ -651,7 +651,7 @@ select:focus, input:focus { border-color: var(--accent); }
 .week-nav button:hover { background: var(--bg-input); color: var(--text-heading); }
 
 /* Section titles */
-.heatmap-title, .cost-title, .week-title, .reco-title, .reco-badge {
+.heatmap-title, .cost-title, .week-title {
   color: var(--text-muted);
 }
 
@@ -887,14 +887,6 @@ select:focus, input:focus { border-color: var(--accent); }
 .hm-day-label { color: var(--text-dim); }
 .hm-legend span { color: var(--text-ghost); }
 
-/* ── tabs.css: Recommendation Cards ──────────────────────────────── */
-
-.reco-class { color: var(--text); }
-.reco-detail { color: var(--text-dim); }
-[data-theme="cloud"] .reco-card:hover {
-  border-color: var(--accent);
-}
-
 /* ── features.css: History Modal ─────────────────────────────────── */
 
 [data-theme="cloud"] .history-modal {
@@ -1114,11 +1106,11 @@ select:focus, input:focus { border-color: var(--accent); }
 .explore-map-stat-value { color: var(--text-heading); }
 .explore-map-stat-label { color: var(--text-faint); }
 .explore-map-label { color: var(--text-faint); }
-.explore-top-item {
+.explore-top-list {
   background: var(--bg-panel);
   border-color: var(--border);
 }
-.explore-top-rank { color: var(--text-ghost); }
+.explore-top-item { border-color: var(--border); }
 .explore-top-name { color: var(--text-heading); }
 .explore-top-count { color: var(--text-dim); }
 
