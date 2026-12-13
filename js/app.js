@@ -1258,6 +1258,12 @@ function updateDiscoverEmptyState() {
 // filtered — so never while the session banner is up, and never over a list
 // (restoreLastResults paints one at a signed-out launch, after this has run:
 // it asks again). Saved filters and the range are untouched, only out of sight.
+// A list with no hero has no Sign in of its own — a deliberate sign-out leaves
+// the timetable up, and a signed-out launch restores the last one — so the
+// header gets one back (2026-12-13), the quiet pill an expired session shows.
+// It is Discover's alone (data-route; css/crisp.css hides it on the other
+// tabs, whose heroes offer Sign in), and goes once a token is back. A pill
+// already there (showSessionExpired's, for every tab) is left as it is.
 function _markSignedOutDiscover(signedIn) {
   const body = document.body;
   if (!body || !body.classList) return;
@@ -1265,6 +1271,12 @@ function _markSignedOutDiscover(signedIn) {
   const expired = !!banner && banner.style.display === 'flex';
   const hero = !!document.querySelector('#results .discover-empty-state');
   body.classList.toggle('disc-signed-out', !signedIn && !expired && hero);
+  const pill = document.getElementById('authPill');
+  if (!pill) return;
+  if (signedIn) { if (pill.innerHTML) pill.innerHTML = ''; }
+  else if (!hero && !pill.innerHTML) {
+    pill.innerHTML = `<a href="#" onclick="event.preventDefault();openLoginPopup()" class="signin-pill" data-route="discover">Sign in</a>`;
+  }
 }
 
 // ── pure:session:start ── (DOM-free helpers; tests/suites/session.js evaluates this block)
@@ -1592,7 +1604,9 @@ async function _checkAuthOnce(token) {
     _authUnverified = false;
     // No Sign-in pill in the header: every tab's own hero offers it, with the
     // words that say why. (An EXPIRED session gets one — showSessionExpired:
-    // its list stays up, with no hero, once the banner is dismissed.)
+    // its list stays up, with no hero, once the banner is dismissed. So does a
+    // Discover list with no hero: updateDiscoverEmptyState, next line, puts
+    // Discover's back — _markSignedOutDiscover.)
     pill.innerHTML = '';
     updateDiscoverEmptyState();
     _emitAuthChanged(false);

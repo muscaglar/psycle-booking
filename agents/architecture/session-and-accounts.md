@@ -18,7 +18,10 @@ current. **The header's Sign in** (2026-12-13, P8): signed out (`_checkAuthOnce`
 EMPTY — each tab's own hero offers Sign in, with the words that say why, and Discover's Filters bar steps aside over
 its hero (discover.md "Signed out"). The one state that puts a pill there is an EXPIRED session (`showSessionExpired`):
 the banner can be dismissed, and what stays on screen — Discover's list, a non-empty My Bookings — has no hero; the
-pill is the quiet outline (crisp 9b.1, with a `:hover` twin against styles.css's accent hover). Deliberate sign-out (`confirmSignOut` → `clearToken`) clears the token, profile, plan, waitlist memory and
+pill is the quiet outline (crisp 9b.1, with a `:hover` twin against styles.css's accent hover). The other is a
+signed-out Discover LIST (a deliberate sign-out leaves it up, a signed-out launch restores the last one): no hero, so
+`_markSignedOutDiscover` writes the same pill with `data-route="discover"` — shown on Discover only (`body.tab-off-discover`,
+set by tabs.js `switchTab`, hides it elsewhere) and emptied once a token is back; a pill already there is left alone (I7). Deliberate sign-out (`confirmSignOut` → `clearToken`) clears the token, profile, plan, waitlist memory and
 any held filter/date state, and empties `_myBookings` through `fetchMyBookings`' no-token branch, which emits
 NOTHING on purpose: an empty `bookings:loaded` means "the server confirmed no bookings" to the calendar sync.
 

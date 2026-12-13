@@ -313,7 +313,7 @@ module.exports = async function (t) {
   t.eq(sw.resyncs, [true], 'sign-out: Discover "Booked" buttons are released');
   t.eq(sw.events.map((e) => e[0]), ['auth:changed'], 'sign-out: announces auth:changed — and never bookings:loaded');
   t.eq(sw.events[0][1], { signedIn: false, initial: false, unverified: false }, 'sign-out: signedIn:false');
-  t.eq(sw.els.authPill.innerHTML, '', 'sign-out: no Sign-in pill in the header (the heroes are the way back in)');
+  t.eq(sw.els.authPill.innerHTML, '', 'sign-out: the no-token branch empties the header (the heroes are the way back in; a Discover LIST left up gets its own pill from _markSignedOutDiscover — 26-discover-declutter.js)');
   t.ok(sw.removedKeys.indexOf('psycle_waitlist_places') !== -1, 'sign-out: waitlist memory still cleared');
 
   sw = await signedInWorld();

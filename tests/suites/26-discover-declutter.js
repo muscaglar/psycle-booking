@@ -5,7 +5,8 @@
 //     the way down a list, on every tab (js/interactions.js section E, pure:header-scroll);
 //   • I1 — no "Updated … · Refresh" line: pull-to-refresh and the automatic refresh stay;
 //   • P8 — signed out, the Filters bar steps aside over the hero, and the header holds no Sign in
-//     (an EXPIRED session keeps one: tests/suites/a11y.js).
+//     (an EXPIRED session keeps one: tests/suites/a11y.js; so does a signed-out Discover LIST, on Discover
+//     only — I7: no signed-out screen without a visible Sign in).
 // The Filters row and its "Clear" are tests/suites/8a-filters.js; the desktop column, 10c-polish.js.
 module.exports = async function (t) {
   const { ok, eq } = t;
@@ -284,19 +285,21 @@ module.exports = async function (t) {
   }
 
   // ── P8: signed out ───────────────────────────────────────────────────────
-  t.section('Signed out: the Filters bar steps aside over the hero; the header holds no Sign in');
+  t.section('Signed out: the Filters bar steps aside over the hero; the header holds no Sign in while a hero offers one');
   {
     const src = grab(app, 'function _markSignedOutDiscover(');
     const world = (o) => {
       const cls = new Set(o.had ? ['disc-signed-out'] : []);
+      const pillEl = { innerHTML: o.pill || '' };
       const doc = {
         body: { classList: { toggle: (c, on) => { if (on) cls.add(c); else cls.delete(c); } } },
-        getElementById: (id) => (id === 'sessionBanner' ? { style: { display: o.banner ? 'flex' : 'none' } } : null),
+        getElementById: (id) => (id === 'sessionBanner' ? { style: { display: o.banner ? 'flex' : 'none' } } : id === 'authPill' ? pillEl : null),
         querySelector: (sel) => (sel === '#results .discover-empty-state' && o.hero ? {} : null),
       };
       const ctx = t.vm.createContext({ document: doc });
       t.vm.runInContext(src, ctx, { filename: 'js/app.js[_markSignedOutDiscover]' });
       ctx._markSignedOutDiscover(!!o.signedIn);
+      if (o.wantPill) return pillEl.innerHTML;
       return cls.has('disc-signed-out');
     };
     eq(world({ hero: true }), true, 'no token, no expired-session banner, the hero in #results: the controls step aside');
@@ -314,7 +317,34 @@ module.exports = async function (t) {
     const auth = app.slice(app.indexOf('async function _checkAuthOnce('), app.indexOf('const PROFILE_REFRESH_MIN_GAP_MS'));
     const noToken = auth.slice(auth.indexOf('if (!token) {'), auth.indexOf('return;', auth.indexOf('if (!token) {')));
     ok(/pill\.innerHTML = '';/.test(noToken) && !/signin-pill/.test(noToken), 'no token: #authPill is emptied — each tab\'s hero offers Sign in, with the words that say why');
-    eq((app.match(/class="signin-pill"/g) || []).length, 1, 'the header pill is written in ONE place: showSessionExpired (an expired session has no hero over its list)');
+    // I7: a signed-out surface is never left with no visible Sign in. A deliberate sign-out leaves Discover's
+    // list up (clearToken does not touch #results), and a signed-out launch restores the last one: no hero.
+    const DISC_PILL = '<a href="#" onclick="event.preventDefault();openLoginPopup()" class="signin-pill" data-route="discover">Sign in</a>';
+    eq(world({ hero: false, wantPill: true }), DISC_PILL, 'signed out over a LIST (no hero, no banner): the header gets Discover\'s quiet Sign in back — the one route left on that screen');
+    eq(world({ hero: true, wantPill: true }), '', 'signed out over the HERO: the header stays empty (the hero offers Sign in)');
+    eq(world({ hero: false, pill: 'EXPIRED', wantPill: true }), 'EXPIRED', 'a pill already there (showSessionExpired\'s, for every tab) is left as it is');
+    eq(world({ hero: false, signedIn: true, pill: DISC_PILL, wantPill: true }), '', 'a token is back (signed in, or one being checked): the header pill goes');
+    const pills = app.match(/<a href="#" onclick="event\.preventDefault\(\);openLoginPopup\(\)" class="signin-pill"[^>]*>Sign in<\/a>/g) || [];
+    eq([(app.match(/class="signin-pill"/g) || []).length, pills.length], [2, 2],
+      'the header pill is written in TWO places, one look: showSessionExpired (every tab) and _markSignedOutDiscover (Discover\'s, data-route="discover")');
+    ok(/body\.tab-off-discover \.auth-pill a\.signin-pill\[data-route="discover"\] \{ display: none; \}/.test(crisp),
+      'Discover\'s pill is Discover\'s alone: off Discover it goes (those tabs\' heroes offer Sign in, P8) — the expired pill has no data-route and stays on every tab');
+    {
+      const tabsJs = t.readSource('js/tabs.js');
+      const sw = tabsJs.slice(tabsJs.indexOf('  window.switchTab = function (tab, noHash) {'), tabsJs.indexOf('  // Deep links and back/forward'));
+      const bodyCls = new Set();
+      const w2 = { scrollTo() {} };
+      const tctx = t.vm.createContext({
+        window: w2, history: { replaceState() {} },
+        document: { querySelectorAll: () => [], querySelector: () => null,
+          body: { classList: { toggle: (c, on) => { if (on) bodyCls.add(c); else bodyCls.delete(c); } } } },
+        renderWeekView() {}, renderInsights() {}, renderMembershipInfo() {}, renderCostTracker() {},
+      });
+      t.vm.runInContext('var _currentTab = "discover";\n' + sw, tctx, { filename: 'js/tabs.js[switchTab]' });
+      const seen = [];
+      ['bookings', 'stats', 'membership', 'discover'].forEach((tab) => { w2.switchTab(tab, true); seen.push(bodyCls.has('tab-off-discover')); });
+      eq(seen, [true, true, true, false], 'switchTab marks <body> tab-off-discover on My Bookings, Stats and Membership, and clears it on Discover (no class at launch = Discover, the default tab)');
+    }
     ok(/<div class="auth-pill" id="authPill"><\/div>/.test(page), 'the markup starts empty: no Sign in flashes in the header at launch');
     ['discoverSignin'].forEach((id) => ok(new RegExp('id="' + id + '"[^>]*>').test(page), 'Discover\'s hero keeps its own Sign in (#' + id + ')'));
     const pill = /\.auth-pill a\.signin-pill,\s*\.auth-pill a\.signin-pill:hover \{([^}]*)\}/.exec(crisp);

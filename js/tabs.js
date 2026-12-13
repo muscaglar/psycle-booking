@@ -291,6 +291,10 @@
     panels.forEach(function (p) {
       p.classList.toggle('active', p.id === 'tab-' + tab);
     });
+    // Signed out over a Discover list, the header's Sign in is Discover's alone
+    // (app.js _markSignedOutDiscover): the other tabs have a hero that offers it.
+    // No class at launch = Discover, the default tab.
+    if (document.body) document.body.classList.toggle('tab-off-discover', tab !== 'discover');
     // The next-class pill is not drawn on My Bookings (js/settings.js
     // updatePill): a switch by hash or by code is no tap it hears, so ask it.
     if (typeof window.refreshNextClassPill === 'function') window.refreshNextClassPill();
