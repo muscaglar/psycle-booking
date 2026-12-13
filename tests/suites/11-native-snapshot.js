@@ -30,7 +30,7 @@ module.exports = async function (t) {
 
   // window.PsycleClassColours, as js/theme.js builds it: get() is _ccClean of
   // whatever is stored.
-  const engineFor = (stored) => ({ PALETTE: PALETTE, DEFAULTS: DEFAULTS, get: () => cc._ccClean(stored) });
+  const engineFor = (stored) => ({ PALETTE: PALETTE, DEFAULTS: DEFAULTS, DEFAULT_INTENSITY: cc.CLASS_COLOUR_DEFAULT_INTENSITY, get: () => cc._ccClean(stored) });
   const COLOUR_FIELDS = ['ctIntensity', 'ctBase', 'ctTint', 'ctDeep', 'ctWash', 'ctBaseDark', 'ctTintDark', 'ctDeepDark', 'ctWashDark'];
   const ORIGINAL_FIELDS = ['eventId', 'startAt', 'instrName', 'typeName', 'studioName', 'locName', 'slots'];
   const colourKeysOf = (o) => Object.keys(o || {}).filter((k) => k === 'ct' || /^ct[A-Z]/.test(k)).sort();
@@ -51,12 +51,17 @@ module.exports = async function (t) {
     t.eq([p._snapClassTypeKey('RIDE', () => { throw new Error('x'); }), p._snapClassTypeKey('RIDE', () => '<b>'), p._snapClassTypeKey('RIDE', () => ({})), p._snapClassTypeKey('RIDE', () => 'RIDE')],
       [null, null, null, 'ride'], 'a throwing or odd classTypeKey costs the field, never the snapshot; the key is lower-cased');
 
-    const soft = p._snapClassColourFields('ride', engineFor(null));
-    t.eq(Object.keys(soft).sort(), COLOUR_FIELDS.slice().sort(), 'the fields: intensity, then base / tint / deep / wash for the light AND the dark appearance');
-    t.eq([soft.ctIntensity, soft.ctBase, soft.ctTint, soft.ctDeep, soft.ctWash], ['soft', PALETTE.cobalt.light.base, PALETTE.cobalt.light.tintSoft, PALETTE.cobalt.light.deep, PALETTE.cobalt.light.tintBold],
-      'default state: Ride is cobalt at "soft" — the pale tint is the card ground, the full tint the tile\'s wash');
-    t.eq([soft.ctBaseDark, soft.ctTintDark, soft.ctDeepDark, soft.ctWashDark], [PALETTE.cobalt.dark.base, PALETTE.cobalt.dark.tintSoft, PALETTE.cobalt.dark.deep, PALETTE.cobalt.dark.tintBold],
+    const dflt = p._snapClassColourFields('ride', engineFor(null));
+    t.eq(Object.keys(dflt).sort(), COLOUR_FIELDS.slice().sort(), 'the fields: intensity, then base / tint / deep / wash for the light AND the dark appearance');
+    t.eq([dflt.ctIntensity, dflt.ctBase, dflt.ctTint, dflt.ctDeep, dflt.ctWash], ['off', PALETTE.cobalt.light.base, p.SNAPSHOT_NEUTRAL_TINT.light, PALETTE.cobalt.light.deep, PALETTE.cobalt.light.tintBold],
+      'default state: Ride is cobalt at "off" (the app\'s default since 2026-12-13) — the widget\'s card goes neutral as the app\'s do, and the class colour still travels for the tile and the seat chip');
+    t.eq([dflt.ctBaseDark, dflt.ctTintDark, dflt.ctDeepDark, dflt.ctWashDark], [PALETTE.cobalt.dark.base, p.SNAPSHOT_NEUTRAL_TINT.dark, PALETTE.cobalt.dark.deep, PALETTE.cobalt.dark.tintBold],
       '…and the dark appearance is always written beside it (the widget follows the SYSTEM appearance, not the app theme)');
+
+    const soft = p._snapClassColourFields('ride', engineFor({ v: 1, intensity: 'soft', map: {} }));
+    t.eq([soft.ctIntensity, soft.ctBase, soft.ctTint, soft.ctDeep, soft.ctWash], ['soft', PALETTE.cobalt.light.base, PALETTE.cobalt.light.tintSoft, PALETTE.cobalt.light.deep, PALETTE.cobalt.light.tintBold],
+      'a member on "soft": the pale tint is the card ground, the full tint the tile\'s wash');
+    t.eq([soft.ctTintDark, soft.ctWashDark], [PALETTE.cobalt.dark.tintSoft, PALETTE.cobalt.dark.tintBold], '…on the dark side too');
 
     const bold = p._snapClassColourFields('ride', engineFor({ v: 1, intensity: 'bold', map: {} }));
     t.eq([bold.ctIntensity, bold.ctTint, bold.ctTintDark], ['bold', PALETTE.cobalt.light.tintBold, PALETTE.cobalt.dark.tintBold], '"bold": the full tint is the ground');
@@ -84,7 +89,10 @@ module.exports = async function (t) {
     broken.cobalt.dark.deep = 'rgba(0, 0, 0, 0.5)';
     t.eq(p._snapClassColourFields('ride', { PALETTE: broken, DEFAULTS: DEFAULTS, get: () => cc._ccClean(null) }), {},
       'all or nothing: ONE value that is not a colour and no colour field is written — the widget never mixes the member\'s colours with the defaults');
-    t.eq(p._snapClassColourFields('ride', { PALETTE: PALETTE, DEFAULTS: DEFAULTS, get: () => ({ intensity: 'neon', map: {} }) }).ctIntensity, 'soft', 'an unknown intensity reads as the default');
+    t.eq([p._snapClassColourFields('ride', { PALETTE: PALETTE, DEFAULTS: DEFAULTS, get: () => ({ intensity: 'neon', map: {} }) }).ctIntensity,
+      p._snapClassColourFields('ride', { PALETTE: PALETTE, DEFAULTS: DEFAULTS, DEFAULT_INTENSITY: 'bold', get: () => ({ intensity: 'neon', map: {} }) }).ctIntensity,
+      p._snapClassColourFields('ride', { PALETTE: PALETTE, DEFAULTS: DEFAULTS, DEFAULT_INTENSITY: 'loud', get: () => ({ intensity: 'neon', map: {} }) }).ctIntensity],
+      ['off', 'bold', 'off'], 'an unknown intensity reads as the engine\'s default — "off" when the engine names none it knows');
   }
 
   // ════════════════════════════════════════════════════════════════════

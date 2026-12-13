@@ -18,7 +18,9 @@
      --ct-<key>-* directly. Pictograms come from app.js classPictogram(key, size).
    • The member chooses the colours: window.PsycleClassColours (js/theme.js)
      writes the --ct-<key>-* tokens and html[data-ct-intensity="off|soft|bold"].
-     "soft" is the default, and what a missing attribute means.
+     "off" is the default (2026-12-13), and the attribute is always written
+     before a class is drawn; with none at all (before js/theme.js has run,
+     when nothing on screen is class-coloured) the rules paint "soft".
    • The glow marks ONLY what is selected or yours: the chosen day, your seat,
      your booked class, the one primary action of a sheet.
    • One section per agent, in this order. Add rules only inside your own.
@@ -73,10 +75,11 @@
      --ct-card      ground of a class card / sheet header
      --ct-tile      fill of the pictogram tile      --ct-tile-ink  its pictogram
    bold  the boards as drawn: card = the full tint, tile = base + white mark
-   soft  (default, and a missing attribute) card = the pale tint, and a calmer
-         tile: the full tint with the pictogram in the deep ink
-   off   the card stays the neutral surface; the tile keeps the base fill, so
-         the type still reads at a glance from the one small mark
+   soft  (and a missing attribute) card = the pale tint, and a calmer tile:
+         the full tint with the pictogram in the deep ink
+   off   (the default, 2026-12-13) the card stays the neutral surface; the
+         tile keeps the base fill, so the type still reads at a glance from
+         the one small mark
    Guaranteed inks on --ct-card in every theme, swatch and intensity (≥ 4.5:1,
    tests/suites/9a-foundation.js): --ct-ink, --ct-ink-2, and --ct-deep. */
 [data-ct] {
@@ -1137,7 +1140,8 @@ body.disc-signed-out #controlsPanel { display: none; }
            <span class="cc-name">Ride 45</span></span>
          <span class="cc-sub"><span class="cc-who">Instructor</span>
            <span class="cc-loc">Studio</span></span>   plain text, never coloured
-         <span class="cc-spots [low]">…</span>          availability
+         <span class="cc-held">Bikes 5 & 6</span>      a held seat's seats, or
+         <span class="cc-spots [low]">…</span>          availability (none when full)
        </div>
        <div class="cc-action"><button class="book-btn [booked|waitlist]"></div>
      </div>
@@ -1301,6 +1305,18 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   color: var(--ct-deep);
   font-weight: var(--weight-strong);
   white-space: nowrap;
+}
+/* A held class's seats ("Bikes 5 & 6"), on the availability line's place: the
+   pill reads "Booked ✓" at one width (2026-12-13, P25), so it stays beside the
+   text like every other card's. Its own class — redesign.css hides every
+   .cc-spots on a held card — in the class deep ink at the strong weight, as
+   My Bookings names a seat. */
+.class-card[data-ct] .cc-held {
+  color: var(--ct-deep);
+  font-family: var(--font-body);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
+  line-height: 1.5;
 }
 /* A label such as "Online": the same sentence-case full pill it is on a held
    class's card (crisp:9d-bookings) — not the older sheets' 4px uppercase tag. */
@@ -2246,7 +2262,8 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 .instructor-class-loc { font-size: var(--type-meta); color: var(--ct-ink-2, var(--text-muted)); }
 /* The row's status. Yours is the .ct-badge primitive (features.js
    classStatusChip); anything else is this quiet line, in Discover's own words
-   ("14 spots left", "Waitlist open", "Fully booked") — never the old .badge tag.
+   ("14 spots left"; for a full class "Waitlist open" / "Fully booked", which a
+   Discover card leaves to its pill) — never the old .badge tag.
    "Only 2 left" (.is-low) is that line made emphatic: the class deep ink, the
    strong weight — as on Discover's card. */
 .instructor-class-status {

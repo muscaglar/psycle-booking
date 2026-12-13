@@ -4466,7 +4466,7 @@ async function bookClass(eventId, btn, studioId) {
     if (!hasLayout && !(studio && studio.has_layout === false)) {
       btn.disabled = false;
       // "+ Add spot" is not a card button: it gets its own label back, never
-      // the card's "Bike 7 ✓" styling.
+      // the card's "Booked ✓" styling.
       if (btn.classList && !btn.classList.contains('book-btn')) btn.textContent = tapLabel;
       else if (myBooking && (myBooking.bookingId || (myBooking.slots || []).length)) applyBookedState(btn, eventId, myBooking);
       else btn.textContent = 'Book';
@@ -5667,16 +5667,14 @@ function _syncCardButtonsForEvent(eventId) {
     btn.disabled = false;
     btn.removeAttribute('data-booking-id');
     // The availability line follows the button (before the 'Full' branch
-    // returns): a card built as "Only 2 left" kept saying so beside "Join
-    // Waitlist" / "Full", and "Waitlist open" stayed beside "Book". No number
-    // is written here — the counts were not re-read — and one already on a
-    // bookable card is left to the resume hook. (.cc-sub: Discover cards only.)
-    const spots = card?.querySelector('.cc-spots');
-    const line = _spotsHtml(evt, null, false);
-    if (line) {
-      if (spots) spots.outerHTML = line;
-      else card?.querySelector('.cc-sub')?.insertAdjacentHTML('afterend', line);
-    } else if (spots && !spots.hasAttribute('data-count')) spots.remove();
+    // returns). A full class has none — its pill says it (2026-12-13, P9) —
+    // so a count comes off one: "Only 2 left" stayed beside "Join waitlist" /
+    // "Full". Nothing is written here (the counts were not re-read), and a
+    // count on a class still bookable is left to the resume hook. The held
+    // seats' line goes with the booking: only applyBookedState writes it,
+    // from the entry, so a released card never keeps "Bikes 5 & 6".
+    card?.querySelector('.cc-held')?.remove();
+    if (evt.is_fully_booked) card?.querySelector('.cc-spots')?.remove();
     if (evt.is_fully_booked && evt.is_waitlistable) {
       btn.textContent = 'Join waitlist';
       btn.className = 'book-btn waitlist';
@@ -6510,11 +6508,13 @@ async function submitBooking(eventId, slots, btn, opts = {}) {
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
-      const label = slots?.length ? `${formatSlots(slotLabelForEvent(eventId), slots)} ✓` : 'Booked ✓';
-      btn.textContent = label;
+      // ONE held label (2026-12-13, P25), as eventCard and applyBookedState
+      // write it: the seats go on the card's own line, which applyBookedState
+      // paints from the entry once the trailing refetch below has re-read it.
+      btn.textContent = 'Booked ✓';
       btn.className = 'book-btn booked';
       // The card with it, as applyBookedState does: left to the refetch below,
-      // "Only 1 left" sat under "Bike 2 ✓" for a second — and for good when
+      // "Only 1 left" sat under "Booked ✓" for a second — and for good when
       // that refetch failed (CSS hides the line on .is-booked).
       const card = typeof btn.closest === 'function' ? btn.closest('.class-card') : null;
       if (card) {
@@ -6537,9 +6537,6 @@ async function submitBooking(eventId, slots, btn, opts = {}) {
       // one booking per slot but returns one id — new slots all map to it until
       // the refetch below corrects them.
       _myBookings[String(eventId)] = _mergeBookedSeats(prevEntry, slotsArr, bookingId);
-      if (_myBookings[String(eventId)].slots.length > slotsArr.length) {
-        btn.textContent = `${formatSlots(slotLabelForEvent(eventId), _myBookings[String(eventId)].slots)} ✓`;
-      }
       if (prevPlace) { _myBookings[String(eventId)].waitlist = prevPlace; _rememberPlace(eventId, null); }
       delete _unverifiedBookings[String(eventId)];
       _noteLocalBookingWrite();
@@ -7439,7 +7436,7 @@ async function confirmUnbook(bookingId, eventId, btn) {
       const failed = results.find(r => !isOk(r));
       const data = await failed.json().catch(() => ({}));
       btn.disabled = false;
-      btn.textContent = idleLabel; // as before the cancel ("Bikes 5 & 7 ✓"), as upcomingCancel puts its own back
+      btn.textContent = idleLabel; // as before the cancel ("Booked ✓"), as upcomingCancel puts its own back
       PsycleEvents.emit('booking:cancel_failed', eventId, data);
       toast(describeCancelError(failed, data), 'error');
       // Partial success possible (one seat deleted, another not) — reconcile
@@ -7471,12 +7468,33 @@ async function confirmUnbook(bookingId, eventId, btn) {
 }
 // ─────────────────────────────────────────────────────────────────
 
+// A held class's seats on a Discover card: "Bikes 5 & 6" on a line of its own
+// under the details (.cc-held), since the pill reads "Booked ✓" at one width
+// (2026-12-13, P25). Written from the booking ENTRY only, and only by
+// applyBookedState — never from what a POST asked for, never by submitBooking
+// or the optimistic wrapper — so it exists exactly while the card holds a seat
+// /bookings (or a clean 2xx's provisional entry) shows; a place, a seatless
+// booking or a My Bookings card gets none, and _syncCardButtonsForEvent takes
+// it off a released card. Its own class, not .cc-spots: redesign.css hides
+// every .cc-spots on a held card.
+function _paintHeldSeats(card, eventId, booking) {
+  const slots = (booking && !booking.waitlisted && Array.isArray(booking.slots)) ? booking.slots : [];
+  const text = (slots.length && !card.classList.contains('my-booking-card')) ? formatSlots(slotLabelForEvent(eventId), slots) : '';
+  let line = card.querySelector('.cc-held');
+  if (!text) { if (line) line.remove(); return; }
+  if (!line) {
+    const sub = card.querySelector('.cc-sub');
+    if (!sub) return; // not the Discover card's markup
+    line = document.createElement('span');
+    line.className = 'cc-held';
+    sub.insertAdjacentElement('afterend', line);
+  }
+  if (line.textContent !== text) line.textContent = text;
+}
+
 function applyBookedState(btn, eventId, booking) {
-  const slots = booking.slots || [];
-  const slotLabel = booking.waitlisted
-    ? 'Waitlisted ✓'
-    : (slots.length ? `${formatSlots(slotLabelForEvent(eventId), slots)} ✓` : 'Booked ✓');
-  btn.textContent = slotLabel;
+  // ONE held label (2026-12-13, P25): the seats are the card's .cc-held line.
+  btn.textContent = booking.waitlisted ? 'Waitlisted ✓' : 'Booked ✓';
   btn.className = 'book-btn booked';
   btn.disabled = false;
   if (booking.bookingId) btn.dataset.bookingId = booking.bookingId;
@@ -7495,11 +7513,13 @@ function applyBookedState(btn, eventId, booking) {
     if (hasLayout) return bookClass(eventId, btn, studioId);
     return confirmUnbook(cur.bookingId, eventId, btn);
   };
-  // Card highlight: green for a seat, waitlist tint for a place.
+  // Card highlight: green for a seat, waitlist tint for a place — and the
+  // seats' own line, from this same entry.
   const card = btn.closest('.class-card');
   if (card) {
     card.classList.toggle('is-booked', !booking.waitlisted);
     card.classList.toggle('is-waitlisted', !!booking.waitlisted);
+    _paintHeldSeats(card, eventId, booking);
   }
 }
 
@@ -7527,15 +7547,18 @@ function _countsFresh(dataAt, now) {
 }
 
 // A card's availability line, in the redesign's wording ('' = no line). A
-// class that is full with no waitlist says so ("Waitlist only" sat beside a
-// disabled Full button). The count is a number only while it is recent
-// (`fresh`; data-count lets the resume hook take an aged one off a live
-// card), and 0 on a class Psycle still calls bookable says nothing at all.
-// One builder for eventCard and the in-place button sync: the line and the
-// button beside it must never be written from two readings of the class.
+// FULL class has none (2026-12-13, the owner's P9 option c): its pill already
+// says it — "Join waitlist", or a disabled "Full" with the notify bell — and
+// "Waitlist open" / "Fully booked" above it said it twice. The class sheet
+// (.cds-avail) and the instructor profile (classStatusChip) keep those words.
+// The count is a number only while it is recent (`fresh`; data-count lets
+// the resume hook take an aged one off a live card), and 0 on a class Psycle
+// still calls bookable says nothing at all.
+// eventCard writes the line and the button from ONE reading of the class;
+// the in-place button sync (_syncCardButtonsForEvent) only ever takes a line
+// off, never writes one.
 function _spotsHtml(evt, held, fresh) {
-  if (held || !evt) return '';
-  if (evt.is_fully_booked) return `<span class="cc-spots">${evt.is_waitlistable ? 'Waitlist open' : 'Fully booked'}</span>`;
+  if (held || !evt || evt.is_fully_booked) return '';
   const left = fresh ? _spotsLeft(evt) : null;
   if (left >= 1 && left <= 3) return `<span class="cc-spots low" data-count>Only ${left} left</span>`;
   if (left > 3) return `<span class="cc-spots" data-count>${left} spots left</span>`;
@@ -7843,7 +7866,10 @@ function eventCard(evt, instrMap, studioMap, locationMap, typeMap) {
     bookLabel = 'Waitlisted ✓'; bookCls = 'book-btn booked'; bookDisabled = '';
     bookOnclick = `leaveWaitlist(${Number(evt.id)}, this)`;
   } else if (myBooking) {
-    bookLabel = (myBooking.slots || []).length ? `${formatSlots(slotLabel(type?.name), myBooking.slots)} ✓` : 'Booked ✓';
+    // ONE held label at one width (2026-12-13, P25): the seats are the line
+    // under the details (heldHtml), not the pill — "Bikes 5 & 6 ✓" was wide
+    // enough to drop the pill onto a row of its own.
+    bookLabel = 'Booked ✓';
     bookCls = 'book-btn booked';
     bookDisabled = '';
     // Open picker to show/cancel seats; fall back to direct cancel if no layout
@@ -7860,8 +7886,12 @@ function eventCard(evt, instrMap, studioMap, locationMap, typeMap) {
   }
 
   // Availability line (_spotsHtml). render() decides per pass whether the
-  // counts are recent enough to print.
+  // counts are recent enough to print. A held SEAT prints its seats there
+  // instead ("Bikes 5 & 6", .cc-held — never a .cc-spots, which CSS hides on a
+  // held card), from the entry the pill's ✓ comes from; a place has no seat.
   const spotsHtml = _spotsHtml(evt, myBooking, _cardCountsFresh);
+  const heldSeats = (myBooking && !myBooking.waitlisted && (myBooking.slots || []).length) ? formatSlots(slotLabel(type?.name), myBooking.slots) : '';
+  const heldHtml = heldSeats ? `<span class="cc-held">${escapeHTML(heldSeats)}</span>` : '';
   const onlineMeta = evt.is_live_stream ? '<div class="cc-meta"><span class="badge highlight">Online</span></div>' : '';
 
   // THE CLASS CARD (Crisp Colour) — one anatomy, styled by css/crisp.css from
@@ -7873,7 +7903,8 @@ function eventCard(evt, instrMap, studioMap, locationMap, typeMap) {
   //             (pure:class-type), the ONE builder every wearer of the card calls
   //   .cc-info  .cc-head = .ct-tile pictogram + .cc-name · .cc-sub = .cc-who
   //             (the instructor) and .cc-loc (the studio, plain text) ·
-  //             .cc-spots (availability) · .cc-meta (a label such as Online)
+  //             .cc-held (a held seat's seats) or .cc-spots (availability) ·
+  //             .cc-meta (a label such as Online)
   //   .cc-action ONE pill. Its class stays exactly book-btn[ booked| waitlist]
   //             and its label plain text: the booking code rewrites both, and
   //             the ✓ label contract is read off them.
@@ -7888,7 +7919,7 @@ function eventCard(evt, instrMap, studioMap, locationMap, typeMap) {
     <div class="cc-info">
       <span class="cc-head"><span class="ct-tile" aria-hidden="true">${classPictogram(ct, 18)}</span><span class="cc-name" role="button" tabindex="0">${escapeHTML(type?.name || 'Class')}</span></span>
       <span class="cc-sub">${who ? `<span class="cc-who">${who}</span>` : ''}${locName ? `<span class="cc-loc">${escapeHTML(locName)}</span>` : ''}</span>
-      ${spotsHtml}
+      ${heldHtml}${spotsHtml}
       ${onlineMeta}
     </div>
     <div class="cc-action">

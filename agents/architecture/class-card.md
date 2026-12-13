@@ -27,11 +27,13 @@ tests/suites/9f-one-card.js holds all of it.
 
 ### Card anatomy
 
-The anatomy: `.is-booked` / `.is-waitlisted` on the root; `.cc-time` = `.cc-time-h` (the 24-hour digits, display face, `--type-time`) over ONE small no-wrap line `.cc-dur` = the duration (every time is five digits wide, so every card's text starts on the same line); `.cc-info` = `.cc-head` (`.ct-tile` pictogram + `.cc-name`, the title flowing inline after the tile) · `.cc-sub` (`.cc-who` instructor, `.cc-loc` studio as plain text) · `.cc-spots` (its `.low` form, "Only 2 left", is the same line in the class deep ink at the strong weight — never a filled class pill, which means yours: 2026-12-13, P4) · `.cc-meta`; `.cc-action` = ONE pill, its label the one every pill wears (`--type-meta` at `--weight-strong`).
+The anatomy: `.is-booked` / `.is-waitlisted` on the root; `.cc-time` = `.cc-time-h` (the 24-hour digits, display face, `--type-time`) over ONE small no-wrap line `.cc-dur` = the duration (every time is five digits wide, so every card's text starts on the same line); `.cc-info` = `.cc-head` (`.ct-tile` pictogram + `.cc-name`, the title flowing inline after the tile) · `.cc-sub` (`.cc-who` instructor, `.cc-loc` studio as plain text) · on Discover, for a held seat, `.cc-held` — the seats on a line of their own ("Bike 12", "Bikes 5 & 6"; the class deep ink at the strong weight; none for a place or a no-layout class), painted by `_paintHeldSeats` from the `_myBookings` entry alone (2026-12-13, P25: never written by `submitBooking` or the optimistic wrapper; booking.md → "The label contract") · `.cc-spots` (its `.low` form, "Only 2 left", is the same line in the class deep ink at the strong weight — never a filled class pill, which means yours: 2026-12-13, P4; "N spots left" or "Only N left" only — a full class has no line, its pill says so: 2026-12-13, P9; css/redesign.css hides it on a held or waitlisted card) · `.cc-meta`; `.cc-action` = ONE pill, its label the one every pill wears (`--type-meta` at `--weight-strong`).
 
 The "·" between instructor and studio is NOT in the markup: css draws it in the gap to the left of `.cc-loc`'s no-wrap unit and `.cc-sub`'s `clip-path` removes it when that unit wraps to a new line, so a line never ends or starts on a bare dot.
 
 ### The book-btn pill
+
+On Discover a held seat's pill reads "Booked ✓" whatever its seats (2026-12-13, P25): one width on every card, inline beside the text at 375px; "Bikes 5 & 6 ✓" took a row of its own. A place reads "Waitlisted ✓".
 
 The pill is styled from its STATE classes only — never put a primitive class on it: the booking code assigns `className = 'book-btn[ booked| waitlist]'` wholesale, reliability.js compares it as a string, the ✓ label contract is read off its plain-text label, and features.js's bell regex needs `<button class="book-btn"…>Full</button>`.
 

@@ -467,9 +467,12 @@ module.exports = async function (t) {
     ok(/Only 1 left/.test(card(ctx, { occupancy: 20 })), '20/21 → "Only 1 left"');
     ok(!/cc-spots/.test(card(ctx, { occupancy: 21 })), '0 left on a class Psycle still calls bookable says nothing (the stale "Waitlist only" line is gone)');
     ok(!/cc-spots/.test(card(ctx, { capacity: undefined, occupancy: undefined })), 'no numbers → no line');
+    // A full class prints no line (2026-12-13, the owner's P9 option c): its pill says it.
     html = card(ctx, { occupancy: 21, is_fully_booked: true, is_waitlistable: false });
-    ok(/<span class="cc-spots">Fully booked<\/span>/.test(html) && !/Waitlist only/.test(html), 'full with no waitlist reads "Fully booked", not "Waitlist only" beside a Full button');
-    ok(/<span class="cc-spots">Waitlist open<\/span>/.test(card(ctx, { occupancy: 21, is_fully_booked: true, is_waitlistable: true })), 'full + waitlistable → "Waitlist open"');
+    ok(!/cc-spots/.test(html) && !/Fully booked|Waitlist only/.test(html) && /<button class="book-btn" disabled [^>]*>Full<\/button>/.test(html),
+      'full with no waitlist: no "Fully booked" above the disabled Full pill — the pill says it once');
+    const wl = card(ctx, { occupancy: 21, is_fully_booked: true, is_waitlistable: true });
+    ok(!/cc-spots/.test(wl) && !/Waitlist open/.test(wl) && /<button class="book-btn waitlist" [^>]*>Join waitlist<\/button>/.test(wl), 'full + waitlistable: no "Waitlist open" above "Join waitlist"');
     ok(/<span class="cc-name" role="button" tabindex="0">Ride &lt;45&gt;<\/span>/.test(html), 'the class name is a keyboard-reachable button, and still escaped');
     // role="button" put the name on the press rule's "something inside is
     // pressed" list: a tap on the title — the card's full-width first line —
@@ -481,9 +484,10 @@ module.exports = async function (t) {
     t.vm.runInContext('_cardCountsFresh = false;', ctx);
     html = card(ctx);
     ok(!/data-count/.test(html) && !/left</.test(html), 'data older than the limit: no number at all');
-    ok(/Fully booked/.test(card(ctx, { is_fully_booked: true })), '…but "Fully booked" is not a count and still shows');
+    ok(/<button class="book-btn" disabled [^>]*>Full<\/button>/.test(card(ctx, { is_fully_booked: true })) && !/cc-spots/.test(card(ctx, { is_fully_booked: true })), '…and a full class says so through its pill whatever the age, still with no line');
     ctx = mk({ 501: { bookingId: 9, slots: [12] } });
-    ok(!/cc-spots/.test(card(ctx)) && /Bike 12 ✓/.test(card(ctx)), 'a class you are on shows your seat, not the spots left (the ✓ tick convention holds)');
+    ok(!/cc-spots/.test(card(ctx)) && /<span class="cc-held">Bike 12<\/span>/.test(card(ctx)) && />Booked ✓<\/button>/.test(card(ctx)),
+      'a class you are on shows your seat, not the spots left — on its own line, the pill reading "Booked ✓" (the ✓ tick convention holds)');
     const hook = slice('let _cardCountsFresh = true;', 'function eventCard(evt');
     ok(/addEventListener\('visibilitychange'/.test(hook) && /_countsFresh\(window\._windowFetchedAt, Date\.now\(\)\)/.test(hook) && /\.cc-spots\[data-count\]/.test(hook),
       'back in the foreground, an aged number comes off cards that outlived their data');
@@ -533,17 +537,18 @@ module.exports = async function (t) {
   {
     eq([D._spotsHtml({ capacity: 21, occupancy: 19 }, null, true), D._spotsHtml({ capacity: 21, occupancy: 19 }, null, false), D._spotsHtml({ capacity: 21, occupancy: 19 }, { slots: [4] }, true)],
       ['<span class="cc-spots low" data-count>Only 2 left</span>', '', ''], '_spotsHtml: a count only from recent data, and never on a class the member holds');
-    eq([D._spotsHtml({ is_fully_booked: true, is_waitlistable: true }, null, false), D._spotsHtml({ is_fully_booked: true }, null, false), D._spotsHtml(null, null, true)],
-      ['<span class="cc-spots">Waitlist open</span>', '<span class="cc-spots">Fully booked</span>', ''], '…"full" is not a count: it shows whatever the age');
+    eq([D._spotsHtml({ is_fully_booked: true, is_waitlistable: true, capacity: 21, occupancy: 21 }, null, true), D._spotsHtml({ is_fully_booked: true }, null, false), D._spotsHtml(null, null, true)],
+      ['', '', ''], '…and a FULL class has no line at all, whatever the age (2026-12-13, P9 option c): "Join waitlist" / "Full" says it');
 
     // The SHIPPED _syncCardButtonsForEvent over one fake card. `line` is the
-    // card's .cc-spots markup (null = no line).
+    // card's .cc-spots markup (null = no line); `o.held` its .cc-held seats line.
     const syncSrc = slice('function _syncCardButtonsForEvent(eventId) {', '// bookClass found no free seat');
     const sync = (line, evt, o) => {
       o = o || {};
       const card = {
-        line, dataset: { studioId: '7' }, classList: { remove() {} },
+        line, held: o.held == null ? null : o.held, dataset: { studioId: '7' }, classList: { remove() {} },
         querySelector(sel) {
+          if (sel === '.cc-held') return card.held == null ? null : { remove() { card.held = null; } };
           if (sel === '.cc-spots') {
             return card.line == null ? null : {
               hasAttribute: (a) => a === 'data-count' && / data-count>/.test(card.line),
@@ -568,19 +573,21 @@ module.exports = async function (t) {
     };
     const count = '<span class="cc-spots low" data-count>Only 2 left</span>';
     let r = sync(count, { is_fully_booked: true, is_waitlistable: true });
-    eq([r.btn.textContent, r.card.line], ['Join waitlist', '<span class="cc-spots">Waitlist open</span>'], 'bookClass learned the class filled: the button AND the line say so ("Only 2 left" stayed beside Join waitlist)');
+    eq([r.btn.textContent, r.card.line], ['Join waitlist', null], 'bookClass learned the class filled: the button says so and "Only 2 left" comes off ("Only 2 left" stayed beside Join waitlist) — no line takes its place, the pill says it');
     r = sync(count, { is_fully_booked: true, is_waitlistable: false });
-    eq([r.btn.textContent, r.btn.disabled, r.card.line], ['Full', true, '<span class="cc-spots">Fully booked</span>'], 'full with the waitlist closed: the line is rewritten BEFORE the Full branch returns');
+    eq([r.btn.textContent, r.btn.disabled, r.card.line], ['Full', true, null], 'full with the waitlist closed: the count comes off BEFORE the Full branch returns');
     r = sync(null, { is_fully_booked: true, is_waitlistable: true });
-    eq([r.card.line, r.card.at], ['<span class="cc-spots">Waitlist open</span>', 'afterend'], 'a card that had no line gains one, right after the instructor line');
-    r = sync('<span class="cc-spots">Waitlist open</span>', { is_fully_booked: false, is_waitlistable: true });
-    eq([r.btn.textContent, r.card.line], ['Book', null], 'a seat came back: "Waitlist open" does not stay beside Book');
+    eq([r.card.line, r.card.at], [null, undefined], 'a full card that had no line gains none: the sync never writes one');
+    r = sync(null, { is_fully_booked: false }, { held: 'Bikes 5 & 6' });
+    eq([r.btn.textContent, r.card.held], ['Book', null], 'a released card (the seat cancelled, the entry gone) loses its seats line with its ✓: never "Bikes 5 & 6" beside Book');
+    r = sync(null, { is_fully_booked: true, is_waitlistable: true }, { held: 'Bike 4' });
+    eq([r.btn.textContent, r.card.held], ['Join waitlist', null], '…nor beside "Join waitlist"');
     r = sync(count, { is_fully_booked: false });
     eq([r.btn.textContent, r.card.line], ['Book', count], 'a count on a class still bookable is left alone (no number is written from here, none is taken off)');
     r = sync(null, { is_fully_booked: true }, { noSub: true });
     eq([r.btn.textContent, r.card.line], ['Full', null], 'a card without the Discover markup gets a button, never a stray line');
-    r = sync(count, { is_fully_booked: true }, { bookings: { 501: { bookingId: 9, slots: [12] } } });
-    eq([r.booked, r.card.line], [[501], count], 'a class the member holds goes through applyBookedState as before (CSS hides the line on .is-booked)');
+    r = sync(count, { is_fully_booked: true }, { bookings: { 501: { bookingId: 9, slots: [12] } }, held: 'Bike 12' });
+    eq([r.booked, r.card.line, r.card.held], [[501], count, 'Bike 12'], 'a class the member holds goes through applyBookedState as before (CSS hides the count on .is-booked; the seats line is applyBookedState\'s to write)');
 
     const drop = slice('function _dropCardCounts(eventId) {', 'function _waitlistClassLine(');
     ok(/\.class-card\[data-id="\$\{Number\(eventId\)\}"\]:not\(\.my-booking-card\) \.cc-spots\[data-count\]/.test(drop), "_dropCardCounts takes only COUNTS off this class's Discover cards");

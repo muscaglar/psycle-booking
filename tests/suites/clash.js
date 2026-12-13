@@ -132,7 +132,7 @@ module.exports = async function (t) {
         return { ok: true, status: 200, json: async () => ({ slots: o.slots || [7, 9], data: o.detail || {} }) };
       },
       showBikePicker: (...a) => log.pickers.push(a),
-      submitBooking: async (id, slots, b) => { log.posts.push(slots); b.textContent = 'Bike 7 ✓'; globals._myBookings[77] = seat(); },
+      submitBooking: async (id, slots, b) => { log.posts.push(slots); b.textContent = 'Booked ✓'; globals._myBookings[77] = seat(); },
       joinWaitlist: async (id) => { log.joins.push(id); return true; },
       leaveWaitlist: async () => {},
       slotLabelForEvent: () => 'Bike', _waitlistClassLine: () => 'Ride · Alex · Mon 21, 07:15', _parseSlots: (x) => x,

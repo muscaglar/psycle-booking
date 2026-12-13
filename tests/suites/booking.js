@@ -134,12 +134,15 @@ module.exports = async function (t) {
       joinWaitlist: () => { throw new Error('not a waitlist test'); },
     };
     const ctx = t.loadPure('js/app.js', 'booking', globals);
-    // The real one is outside the booking region; same label rule.
+    // The real one is outside the booking region; same label rule — ONE held
+    // label (2026-12-13, P25), the seats on the card's own .cc-held line, painted
+    // from the entry (recorded here as btn.heldLine).
     ctx.applyBookedState = (btn, id, booking) => {
       const s = booking.slots || [];
-      btn.textContent = s.length ? ctx.formatSlots('Bike', s) + ' ✓' : 'Booked ✓';
+      btn.textContent = booking.waitlisted ? 'Waitlisted ✓' : 'Booked ✓';
       btn.className = 'book-btn booked';
       btn.disabled = false;
+      btn.heldLine = (!booking.waitlisted && s.length) ? ctx.formatSlots('Bike', s) : '';
     };
     ctx.fetchMyBookings = () => {
       log.reads++;
@@ -174,7 +177,7 @@ module.exports = async function (t) {
     eq(w.log.posts, [{ event_id: 77, slots: [7] }], 'only the NEW seat is POSTed');
     eq(w.ctx._myBookings[77].slots, [5, 7], 'local state holds both seats');
     eq(w.ctx._myBookings[77].slotBookings, { 5: 'A', 7: 'B' }, 'each seat maps to its own record');
-    eq(b.textContent, 'Bikes 5 & 7 ✓', 'the card label shows both bikes');
+    eq([b.textContent, b.heldLine], ['Booked ✓', undefined], 'the card reads the ONE held label (P25) — and submitBooking writes no seats line: applyBookedState paints "Bikes 5 & 7" from the entry when the trailing refetch lands');
     eq([b.className, b.disabled], ['book-btn booked', false], 'a clean 2xx leaves the card button usable at once: not disabled (greyed, dead) until the refetch lands');
     eq(w.log.confirmations, [[7]], 'the confirmation overlay still announces just the new seat');
     ok(w.log.timers.some(x => x.ms === 400), 'a trailing /bookings refetch is scheduled');
@@ -192,7 +195,7 @@ module.exports = async function (t) {
   t.section('Booking: a confirmed seat marks its card at once, not when the refetch lands');
   {
     // css/redesign.css hides .cc-spots on .is-booked. Painted on the button
-    // alone, "Only 1 left" stayed under "Bike 7 ✓" until the 400ms refetch came
+    // alone, "Only 1 left" stayed under "Booked ✓" until the 400ms refetch came
     // back through applyBookedState — and for good when that refetch failed.
     const onCard = classes => {
       const set = new Set(classes);
@@ -203,7 +206,7 @@ module.exports = async function (t) {
     let w = world({}, [{ status: 200, body: { data: { id: 'A' } } }], []);
     let c = onCard(['class-card']);
     await w.submit([7], c.b);
-    eq([c.b.textContent, c.has('is-booked'), w.log.reads], ['Bike 7 ✓', true, 0], 'a 200 → the card is .is-booked with the tick, before any /bookings read');
+    eq([c.b.textContent, c.has('is-booked'), w.log.reads], ['Booked ✓', true, 0], 'a 200 → the card is .is-booked with the tick, before any /bookings read');
     const place = { 77: { bookingId: null, slots: [], slotBookings: {}, waitlisted: true, waitlist: { id: 'W1' } } };
     w = world(place, [{ status: 201, body: { data: { id: 'A' } } }], []);
     c = onCard(['class-card', 'is-waitlisted']);
@@ -246,6 +249,102 @@ module.exports = async function (t) {
     eq(stale.className, 'book-btn', '…but never .booked with no seat behind it');
   }
 
+  t.section('Booking: a held card reads "Booked ✓", its seats on a line painted from the entry ONLY (P25, 2026-12-13)');
+  {
+    // The REAL applyBookedState, _paintHeldSeats and _syncCardButtonsForEvent over a fake Discover card,
+    // under the real submitBooking and optimistic wrapper. The seats line ("Bikes 5 & 6", .cc-held) is a
+    // held-seat FACT: it may exist only while /bookings (or a clean 2xx's provisional entry) shows the seat —
+    // so neither submitBooking nor the wrapper writes it, and every way back (a refusal, an unverified POST,
+    // a cancel) leaves none.
+    const heldFns = ['function _paintHeldSeats(', 'function applyBookedState(', 'function _syncCardButtonsForEvent('].map(o => grab(appSrc, o, '}')).join('\n');
+    ok(!/cc-held|_paintHeldSeats/.test(grab(appSrc, 'async function submitBooking(', '}')) && !/cc-held|_paintHeldSeats/.test(wrapperSrc),
+      'neither submitBooking nor the optimistic wrapper writes the seats line: it comes from the entry, through applyBookedState');
+    ok(/const optimisticLabel = 'Booked \\u2713';/.test(wrapperSrc), 'the optimistic label is the ONE held label too — never the seats asked for');
+    const onDiscover = (o) => {
+      o = o || {};
+      const classes = new Set(['class-card'].concat(o.classes || []));
+      const kids = { held: null };
+      const line = (text) => { const el = { className: 'cc-held', textContent: text || '' }; el.remove = () => { if (kids.held === el) kids.held = null; }; return el; };
+      if (o.held) kids.held = line(o.held);
+      const card = {
+        dataset: { studioId: '4' },
+        classList: { add: c => classes.add(c), remove: (...cs) => cs.forEach(c => classes.delete(c)), toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: c => classes.has(c) },
+        querySelector: sel => (sel === '.cc-held' ? kids.held
+          : sel === '.cc-sub' ? { insertAdjacentElement: (pos, el) => { if (pos === 'afterend') { kids.held = el; el.remove = () => { if (kids.held === el) kids.held = null; }; } } }
+            : null),
+      };
+      const b = btn(o.className);
+      b.textContent = o.label || 'Book';
+      b.closest = sel => (sel === '.class-card' ? card : null);
+      b.removeAttribute = () => {};
+      return { b, held: () => (kids.held ? kids.held.textContent : null), has: c => classes.has(c) };
+    };
+    const arm = (w, c) => {
+      Object.assign(w.ctx, {
+        _studioMap: { 4: { has_layout: true } }, _eventCache: { 77: { studio_id: 4 } },
+        bookClass: () => {}, leaveWaitlist: () => {},
+        document: { createElement: () => ({ className: '', textContent: '' }), querySelectorAll: sel => (/book-btn/.test(sel) ? [c.b] : []) },
+      });
+      t.vm.runInContext(heldFns, w.ctx, { filename: 'js/app.js[held seats]' });
+      const post = w.ctx.apiFetch;
+      const atPost = [];
+      w.ctx.apiFetch = (path, opts) => { atPost.push([c.b.textContent, c.held()]); return post(path, opts); };
+      return atPost;
+    };
+    // A clean 2xx: "Booked ✓" at once; the line comes with the trailing /bookings re-read.
+    let w = world({}, [{ status: 201, body: { data: { id: 'A' } } }], []);
+    let c = onDiscover();
+    let atPost = arm(w, c);
+    await w.submit([5, 6], c.b);
+    eq(atPost, [['…', null]], 'two bikes booked: while the POST is out the pill is busy and no seats line has been written');
+    eq([c.b.textContent, c.held(), c.has('is-booked')], ['Booked ✓', null, true], '…a clean 2xx keeps "Booked ✓" at one width, and writes no line itself');
+    w.ctx._myBookings = { 77: { bookingId: 'A', bookingIds: ['A', 'B'], slots: [5, 6], slotBookings: { 5: 'A', 6: 'B' }, waitlisted: false } };
+    w.ctx._syncCardButtonsForEvent(77);
+    eq([c.b.textContent, c.held()], ['Booked ✓', 'Bikes 5 & 6'], '…then the re-read entry paints "Bikes 5 & 6" under the details');
+    // A refused fresh booking: no line ever appeared, none is left.
+    w = world({}, [{ status: 403, body: { message: 'No credits left' } }], []);
+    c = onDiscover();
+    atPost = arm(w, c);
+    await w.submit([7], c.b);
+    eq([atPost, c.b.textContent, c.held(), c.has('is-booked')], [[['…', null]], 'Failed — retry', null, false], 'a failed optimistic booking leaves no seats line (nor .is-booked)');
+    // No answer, and /bookings cannot say: unconfirmed, no line.
+    w = world({}, [new Error('timeout')], [false, false, false, false]);
+    c = onDiscover();
+    arm(w, c);
+    await w.submit([7], c.b);
+    eq([c.b.textContent, c.held()], ['Unconfirmed — retry', null], 'an unverified POST shows no seat it cannot prove');
+    // No answer, but /bookings shows the seat: the line comes from that entry.
+    w = world({}, [new Error('timeout')], [{ 77: { bookingId: 'Z', bookingIds: ['Z'], slots: [7], slotBookings: { 7: 'Z' }, waitlisted: false } }]);
+    c = onDiscover();
+    arm(w, c);
+    await w.submit([7, 9], c.b);
+    eq([c.b.textContent, c.held()], ['Booked ✓', 'Bike 7'], 'two asked for, /bookings shows one: the line names the one HELD, never the one asked for');
+    // "+ Add spot" refused on a held card: the seat already held is still the line.
+    w = world(seat5(), [{ status: 403, body: {} }], []);
+    c = onDiscover({ className: 'book-btn booked', label: 'Booked ✓', held: 'Bike 5', classes: ['is-booked'] });
+    arm(w, c);
+    await w.submit([7], c.b);
+    eq([c.held(), w.ctx._myBookings[77].slots], ['Bike 5', [5]], 'a refused extra seat leaves the line naming the seat still held — and only it');
+    // The seat cancelled: the entry goes, the sync releases the card, the line goes with the ✓.
+    w.ctx._myBookings = {};
+    w.ctx._syncCardButtonsForEvent(77);
+    eq([c.b.textContent, c.b.className, c.held(), c.has('is-booked')], ['Book', 'book-btn', null, false], 'a cancelled seat leaves no seats line behind');
+    // A place is not a seat; a My Bookings card names its seats in its own chips.
+    w = world({}, [], []);
+    c = onDiscover({ held: 'Bike 4' });
+    arm(w, c);
+    w.ctx.applyBookedState(c.b, 77, { bookingId: null, slots: [], slotBookings: {}, waitlisted: true, waitlist: { id: 'W' } });
+    eq([c.b.textContent, c.held(), c.has('is-waitlisted')], ['Waitlisted ✓', null, true], 'a waitlist place: "Waitlisted ✓" and no seats line (a place is never "Booked")');
+    c = onDiscover({ classes: ['my-booking-card'] });
+    arm(w, c);
+    w.ctx.applyBookedState(c.b, 77, { bookingId: 'A', slots: [4], slotBookings: { 4: 'A' }, waitlisted: false });
+    eq(c.held(), null, 'a My Bookings card gets no seats line (its seat chips say it)');
+    c = onDiscover();
+    arm(w, c);
+    w.ctx.applyBookedState(c.b, 77, { bookingId: 'A', bookingIds: ['A', 'B'], slots: [], slotBookings: {}, waitlisted: false });
+    eq([c.b.textContent, c.held()], ['Booked ✓', null], 'a no-layout booking has no seat to name: "Booked ✓" alone, as before');
+  }
+
   t.section('Booking: a wrong-shaped stored bike history never turns a confirmed booking into "no answer"');
   {
     // The REAL _getBikeHistory / _recordBikeHistory over a hostile psycle_bike_history: a level holding a
@@ -260,7 +359,7 @@ module.exports = async function (t) {
       t.vm.runInContext(histFns, w.ctx);
       const b = w.btn();
       await w.submit([7], b);
-      eq([b.textContent, w.log.confirmations, w.log.complete, w.log.reads], ['Bike 7 ✓', [[7]], [[7]], 0], 'stored ' + stored + ': booked, the Booked! sheet and booking:complete, no "unverified" re-read');
+      eq([b.textContent, w.log.confirmations, w.log.complete, w.log.reads], ['Booked ✓', [[7]], [[7]], 0], 'stored ' + stored + ': booked, the Booked! sheet and booking:complete, no "unverified" re-read');
       eq(JSON.parse(w.ctx.localStorage.getItem('psycle_bike_history'))['4'], { 11: { 7: 1 } }, 'stored ' + stored + ': the history is rebuilt in its own shape');
     }
   }
@@ -270,7 +369,7 @@ module.exports = async function (t) {
     const w = world({}, [new Error('Load failed')], [{ 77: { bookingId: 'Z', bookingIds: ['Z'], slots: [7], slotBookings: { 7: 'Z' }, waitlisted: false } }]);
     const b = w.btn();
     await w.submit([7], b);
-    eq(b.textContent, 'Bike 7 ✓', 'timeout, but /bookings shows the seat → booked');
+    eq([b.textContent, b.heldLine], ['Booked ✓', 'Bike 7'], 'timeout, but /bookings shows the seat → booked, the seat on the card\'s own line');
     eq(w.log.complete, [[7]], 'booking:complete fires once');
     eq(w.ctx._myBookings[77].bookingId, 'Z', 'state is the server\'s entry — the wrapper did not revert it');
     ok(!w.log.toasts.some(x => /Load failed/.test(x.msg)), 'the raw network error is never shown');
@@ -289,7 +388,7 @@ module.exports = async function (t) {
     const b2 = w.btn();
     await w.submit([9], b2); // picks a DIFFERENT bike on the retry
     eq(w.log.posts.length, 1, 'retry: the earlier POST had landed → NO second POST, no second credit');
-    eq(b2.textContent, 'Bike 7 ✓', 'retry: the button shows the seat that was really booked');
+    eq([b2.textContent, b2.heldLine], ['Booked ✓', 'Bike 7'], 'retry: the card shows the seat that was really booked (7, not the 9 tapped)');
     ok(w.log.toasts.some(x => /earlier booking went through/.test(x.msg)), 'retry: the member is told');
     eq(w.log.complete, [[7]], 'retry: history/calendar hear about the seat that landed');
   }
@@ -299,7 +398,7 @@ module.exports = async function (t) {
     const b2 = w.btn();
     await w.submit([7], b2);
     eq(w.log.posts.length, 2, 'retry after a verified "not booked" → the POST goes out');
-    eq(b2.textContent, 'Bike 7 ✓', '…and books normally');
+    eq([b2.textContent, w.ctx._myBookings[77].slots], ['Booked ✓', [7]], '…and books normally');
   }
   {
     const w = world({}, [new Error('timeout')], [false, false, false, false]);
@@ -329,7 +428,7 @@ module.exports = async function (t) {
     const w = world({}, [{ status: 502, body: {} }], [{ 77: { bookingId: 'Z', bookingIds: ['Z'], slots: [7], slotBookings: { 7: 'Z' }, waitlisted: false } }]);
     const b = w.btn();
     await w.submit([7], b);
-    eq(b.textContent, 'Bike 7 ✓', 'a 5xx after a booking that landed → booked');
+    eq([b.textContent, b.heldLine], ['Booked ✓', 'Bike 7'], 'a 5xx after a booking that landed → booked');
   }
 
   t.section('Booking: a 409 / "already" is ambiguous until /bookings answers (#25)');
@@ -337,7 +436,7 @@ module.exports = async function (t) {
     const w = world(seat5(), [{ status: 409, body: { message: 'Slot taken' } }], [seat5()]);
     const b = w.btn();
     await w.submit([7], b);
-    eq(b.textContent, 'Bike 5 ✓', 'lost the race for bike 7 → the button shows what IS held');
+    eq([b.textContent, b.heldLine], ['Booked ✓', 'Bike 5'], 'lost the race for bike 7 → the card shows what IS held');
     eq(w.ctx._myBookings, seat5(), 'state is the server\'s (tick kept so the wrapper leaves it alone)');
     ok(w.log.toasts.some(x => x.msg === 'Bike 7 was just taken. Pick another.'), 'says the bike was taken — not "already booked"');
     eq(w.log.complete, [], 'no booking:complete for a seat we did not get');
@@ -351,7 +450,7 @@ module.exports = async function (t) {
     const b2 = w.btn();
     await w.submit([9], b2);
     eq(w.log.readsAtPost, [0, 1], 'a server refusal is definitive → the next attempt POSTs without another verify step');
-    eq(b2.textContent, 'Bike 9 ✓', '…and books the other bike');
+    eq([b2.textContent, w.ctx._myBookings[77].slots], ['Booked ✓', [9]], '…and books the other bike');
   }
   {
     // This API answers some business refusals with a 500: once a re-read has
@@ -383,7 +482,7 @@ module.exports = async function (t) {
     const w = world(seat5(), [{ status: 422, body: { message: 'You have already booked this slot' } }], [seats57]);
     const b = w.btn();
     await w.submit([7], b);
-    eq(b.textContent, 'Bikes 5 & 7 ✓', '"already" and /bookings agrees → booked');
+    eq([b.textContent, b.heldLine], ['Booked ✓', 'Bikes 5 & 7'], '"already" and /bookings agrees → booked');
     eq(w.log.complete, [[7]], 'announced once');
   }
 
@@ -393,7 +492,7 @@ module.exports = async function (t) {
     const w = world({}, [new Error('timeout'), { status: 201, body: { data: { id: 'N' } } }], [only7, only7]);
     const b = w.btn();
     await w.submit([7, 9], b);
-    eq(b.textContent, 'Bike 7 ✓', 'two asked for, one landed → the button shows the one held');
+    eq([b.textContent, b.heldLine], ['Booked ✓', 'Bike 7'], 'two asked for, one landed → the card shows the one held');
     eq(w.log.complete, [[7]], 'the landed seat is announced');
     ok(w.log.toasts.some(x => /Bike 9 isn't showing as booked/.test(x.msg)), 'the missing one is named');
     const b2 = w.btn();
@@ -414,7 +513,7 @@ module.exports = async function (t) {
     await w.submit([9], b2);
     eq(w.log.posts.length, 1, 'the missing seat landed late → NO second POST');
     eq(w.log.complete, [[7], [9]], 'each seat announced exactly once');
-    eq(b2.textContent, 'Bikes 7 & 9 ✓', 'the button shows both');
+    eq([b2.textContent, b2.heldLine], ['Booked ✓', 'Bikes 7 & 9'], 'the card shows both');
   }
 
   t.section("Booking: a refused add-a-seat says why (this API refuses with a 500)");
@@ -422,7 +521,7 @@ module.exports = async function (t) {
     const w = world(seat5(), [{ status: 500, body: { message: 'Not enough credits' } }], [seat5()]);
     const b = w.btn('book-btn booked');
     await w.submit([7], b);
-    eq(b.textContent, 'Bike 5 ✓', 'the seat already held still reads as booked');
+    eq([b.textContent, b.heldLine], ['Booked ✓', 'Bike 5'], 'the seat already held still reads as booked');
     eq(w.log.toasts.map(x => x.msg), ["Bike 7 isn't showing as booked. Psycle said: Not enough credits"], "the server's reason is shown, with its subject");
     eq(w.ctx._myBookings, seat5(), 'state is what /bookings says');
     const w2 = world(seat5(), [{ status: 502, body: {} }], [seat5()]);
@@ -870,7 +969,7 @@ module.exports = async function (t) {
       _clearUnverifiedBooking: async () => true,
     };
     const ctx = t.loadPure('js/app.js', 'booking', globals);
-    ctx.applyBookedState = (b, id, booking) => { b.textContent = ctx.formatSlots('Bike', booking.slots) + ' ✓'; b.className = 'book-btn booked'; };
+    ctx.applyBookedState = (b, id, booking) => { b.textContent = 'Booked ✓'; b.className = 'book-btn booked'; b.heldLine = ctx.formatSlots('Bike', booking.slots); };
     ctx.fetchMyBookings = () => new Promise(r => setImmediate(() => {
       log.reads++;
       if (!serverMap) return r(false);
@@ -894,7 +993,7 @@ module.exports = async function (t) {
     await w.ctx.bookClass(77, b, 4);
     eq([w.log.pickers, w.log.confirms, w.log.posts, w.log.eventGets], [[], [], 0, 0],
       'already held → no picker, no "Book this spot?", no POST (the old code opened the picker with the member\'s own bike drawn as taken)');
-    eq([b.textContent, b.className, b.disabled], ['Bike 7 ✓', 'book-btn booked', false], 'the button now shows the booking');
+    eq([b.textContent, b.className, b.disabled, b.heldLine], ['Booked ✓', 'book-btn booked', false, 'Bike 7'], 'the card now shows the booking, its seat on its own line');
     ok(w.log.toasts.some(x => /already booked into this class/.test(x.msg)), 'and says so');
     ok(!b.dataset.busy, 'the busy flag is released');
   }
@@ -912,7 +1011,7 @@ module.exports = async function (t) {
     eq(w.log.pickers, [[]], 'not held → the picker opens once the map is known');
   }
   {
-    // Mid-session blip: the map is still populated and the card says "Bike 7 ✓".
+    // Mid-session blip: the map is still populated and the card says "Booked ✓".
     const w = tapWorld(holds7, holds7);
     await w.ctx.bookClass(77, btn('book-btn booked'), 4);
     eq(w.log.pickers, [[7]], 'a tap on a booking the card already showed carries on to manage it');
@@ -934,7 +1033,7 @@ module.exports = async function (t) {
     eq([b.textContent, b.disabled, !!b.dataset.busy], ['Book', false, false], 'the button is live again');
     w.serve(holds7);
     await w.ctx.bookClass(77, b, 4);
-    eq([w.log.pickers, w.log.eventGets, b.textContent], [[], 0, 'Bike 7 ✓'], 'once /bookings answers, the seat already held is shown instead of a booking flow');
+    eq([w.log.pickers, w.log.eventGets, b.textContent, b.heldLine], [[], 0, 'Booked ✓', 'Bike 7'], 'once /bookings answers, the seat already held is shown instead of a booking flow');
     ok(w.log.toasts.some(x => /already booked into this class/.test(x.msg)), 'and says so');
   }
   // /profile loaded, /bookings did not: signed in, yet every card reads "Book".

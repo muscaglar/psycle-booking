@@ -530,7 +530,7 @@ module.exports = function (t) {
     // focus() on it is a no-op and the member landed on <body>. Its stand-in is the card's title.
     const title = { name: 'RIDE 45' };
     const card = { querySelector: (sel) => (sel === '.cc-name[tabindex="0"]' ? title : null) };
-    const bookBtn = (disabled, inCard) => ({ name: 'Bike 4 ✓', disabled, closest: (sel) => (sel === '.class-card' && inCard ? card : null) });
+    const bookBtn = (disabled, inCard) => ({ name: 'Booked ✓', disabled, closest: (sel) => (sel === '.class-card' && inCard ? card : null) });
     ok(sheets._visibleOpener(bookBtn(true, true)) === title, 'a disabled opener inside a class card (Book, mid-booking) → that card\'s title, as the class-sheet path already does');
     const live = bookBtn(false, true), loose = bookBtn(true, false);
     ok(sheets._visibleOpener(live) === live && sheets._visibleOpener(loose) === loose, '…an enabled one, or a disabled one outside any card, passes straight through');

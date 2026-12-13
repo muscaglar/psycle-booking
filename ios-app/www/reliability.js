@@ -317,10 +317,11 @@
         revertBookingEntry();
       }
 
-      // 2. Optimistically update UI immediately
-      const optimisticLabel = (slots && slots.length)
-        ? formatSlots(slotLabelForEvent(eventId), slots) + ' \u2713'
-        : 'Booked \u2713';
+      // 2. Optimistically update UI immediately: the ONE held label every
+      // writer uses (2026-12-13, P25). The seats' line on the card is NOT
+      // written here — applyBookedState paints it from a confirmed entry, so
+      // a revert below has no line to take back.
+      const optimisticLabel = 'Booked \u2713';
       btn.textContent = optimisticLabel;
       btn.className = 'book-btn booked';
       btn.disabled = true;

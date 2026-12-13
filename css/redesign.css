@@ -366,13 +366,13 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 .cc-spots { font: var(--weight-label) 12px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
 .cc-spots.low { color: var(--accent, #1f6f5c); }
 /* A card booked in place keeps its markup (applyBookedState flips the classes,
-   it does not re-run the template): "Only 2 left" / "Waitlist open" under
-   "Bike 12 ✓" is about a class the member is already in. */
+   it does not re-run the template): "Only 2 left" under "Booked ✓" is about a
+   class the member is already in. (Its seats are a .cc-held line instead.) */
 .class-card.is-booked .cc-spots, .class-card.is-waitlisted .cc-spots { display: none; }
 .cc-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1px; }
 
 /* The action wraps by WIDTH, not by breakpoint: when a long label ("Join
-   Waitlist", "Bikes 12 & 15 ✓") would squeeze
+   Waitlist", "Waitlisted ✓") would squeeze
    .cc-info under its 100px basis, the pill drops onto its own right-aligned
    row instead of crushing the text or painting over it (320px). Discover
    cards only — My Bookings cards are a different, column-stacked layout. */
