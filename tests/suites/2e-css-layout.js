@@ -262,22 +262,25 @@ module.exports = function (t) {
   const reduced = live.slice(live.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
   t.ok(/\.class-grid \.class-card,/.test(reduced), 'reduced-motion still switches the entrance off entirely');
 
-  // ── Instructor modal: the favourite star's row ────────────────────────────
+  // ── Instructor modal: the favourite star in the header row ────────────────
   // The star is the Crisp one (css/crisp.css, 9e — the control's LOOK is held
-  // by tests/suites/9f-one-card.js). This section holds where its row sits and
-  // how the star lines up with the text above it.
-  t.section('Instructor modal: the favourite star sits on its own line under the profile header');
+  // by tests/suites/9f-one-card.js). This section holds where it sits: since
+  // 2026-12-13 in the ONE header row — photo · name · ★ · × — not on a row of
+  // its own under a row that held only the ×.
+  t.section('Instructor modal: the favourite star sits in the header row, between the name and the ×');
   const features = t.readSource('css/features.css');
   const crispCss = t.readSource('css/crisp.css');
   const featuresJs = t.readSource('js/features.js');
-  const favRow = ruleBody(features, '.instructor-fav') || '';
-  t.ok(/display:\s*flex/.test(favRow) && !/flex-wrap/.test(favRow), 'the star\'s row is one line');
-  // The row sits UNDER the profile header, the width of the modal — not in the column beside the photo.
-  const headerEnd = featuresJs.indexOf("profileHtml += '</div></div>';");
-  const favAt = featuresJs.indexOf('profileHtml += `<div class="instructor-fav">');
-  t.ok(headerEnd !== -1 && favAt > headerEnd && favAt < featuresJs.indexOf('    // Bio\n'), 'js/features.js prints .instructor-fav after the profile header closes, before the bio');
+  t.ok(!ruleBody(features, '.instructor-fav') && featuresJs.indexOf('instructor-fav') === -1, 'the star\'s own row (.instructor-fav) is gone, markup and rule');
+  const infoEnd = featuresJs.indexOf("profileHtml += '</div>';\n    // The star, beside the name");
+  const favAt = featuresJs.indexOf('if (instr) profileHtml += instructorFavHtml(instr.id);');
+  const headerAt = featuresJs.indexOf('<div class="modal-header">\n          ${profileHtml}\n          <button class="modal-close"');
+  t.ok(infoEnd !== -1 && favAt > infoEnd && headerAt !== -1, 'js/features.js prints the star after the name block closes, and the whole profile line inside .modal-header, before the ×');
+  const hostRule = ruleBody(features, '.instructor-modal .modal-header .favs-star') || '';
+  t.ok(/flex:\s*none/.test(hostRule) && /margin:\s*calc\(var\(--space-3\) \/ -2\) 0 0/.test(hostRule) && !/margin-left/.test(hostRule),
+    'there its 44px box is centred on the ×\'s 36px disc, with no pull to the left (nothing above it to line up with)');
   const favRule = ruleBody(crispCss, '\n.favs-star') || '';
-  t.ok(/width:\s*var\(--tap-min\)/.test(favRule) && /margin-left:\s*calc\(var\(--space-4\) \* -1\)/.test(favRule), 'the star is a --tap-min box pulled back by the row gap (its glyph lines up with the text above)');
+  t.ok(/width:\s*var\(--tap-min\)/.test(favRule) && /margin-left:\s*calc\(var\(--space-4\) \* -1\)/.test(favRule), 'the star itself is still a --tap-min box, pulled back by the row gap in Membership\'s list');
 
   // ── The one colour exception ──────────────────────────────────────────────
   t.section('Cloud: "Cancel booking" label contrast');

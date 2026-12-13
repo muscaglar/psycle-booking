@@ -240,10 +240,16 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
 .pill-btn.glow-mine { box-shadow: inset 0 0 0 var(--hairline) var(--pill-line), var(--glow-ring) var(--ct-ring), var(--glow-drop) var(--ct-drop); }
 .pill-btn.glow-mine:disabled, .pill-btn.glow-mine[aria-disabled="true"] { box-shadow: inset 0 0 0 var(--hairline) var(--pill-line); }
 
-/* Disabled: a filled pill goes to the disabled grey with the body ink (the
-   pair the app's .btn:disabled uses); the others simply fade. */
+/* Disabled: what cannot be pressed looks quiet (2026-12-13). A primary that is
+   not live yet — the picker's Book before a seat is picked, Full, Attended — is
+   a hollow outline: no fill, the faint --line ring (the quiet outline's is
+   --line-strong, so the two are told apart by their ring as well as their
+   ink), the --text-dim label. It was the darkest slab on the sheet. The others
+   simply fade; a solid danger pill keeps the disabled grey. */
 .pill-btn:disabled, .pill-btn[aria-disabled="true"] { cursor: not-allowed; transform: none; opacity: 0.55; }
-.pill-primary:disabled, .pill-primary[aria-disabled="true"],
+.pill-primary:disabled, .pill-primary[aria-disabled="true"] {
+  --pill-fill: transparent; --pill-line: var(--line); --pill-ink: var(--text-dim); opacity: 1;
+}
 .pill-danger.is-solid:disabled, .pill-danger.is-solid[aria-disabled="true"] {
   --pill-fill: var(--text-off); --pill-ink: var(--text); opacity: 1;
 }
@@ -1676,26 +1682,22 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
   box-shadow: var(--shadow-float);
   max-height: 90vh;
 }
+/* No grab handle (nothing lets the sheet be dragged): the time starts level
+   with the × (.cds-close, absolute in the corner; five digits never reach it). */
 .cds-hero {
-  padding: var(--space-5) var(--space-7) var(--space-7);
+  padding: var(--space-6) var(--space-7) var(--space-7);
   border-radius: 0;
-}
-.cds-handle {
-  width: var(--space-11);
-  height: var(--space-1);
-  margin: 0 auto var(--space-10); /* clears the × beside it */
-  border-radius: var(--radius-full);
-  background: var(--ct-deep);
-  opacity: 0.32;
 }
 .cds-when { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-5); }
 .cds-when-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .cds-time { color: var(--ct-ink); white-space: nowrap; }
 .cds-date { font-size: var(--type-meta); font-weight: var(--weight-label); line-height: 1.4; color: var(--ct-ink-2); }
-.ct-tile.cds-tile { --tile: calc(var(--tile-lg) * 2); border-radius: var(--radius-6xl); }
+/* The pictogram tile beside the class name, at the class card's list-row size. */
+.cds-name-row { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
 .cds-type {
   display: block;
-  margin: var(--space-4) 0 0;
+  min-width: 0;
+  margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-heading);
   font-weight: var(--weight-heading);
@@ -1717,6 +1719,27 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
 }
 .cds-who .cds-photo { width: var(--tile-md); height: var(--tile-md); margin-right: var(--space-1); }
 .cds-who .cds-instr-name { font-size: inherit; font-weight: var(--weight-strong); color: var(--ct-ink); }
+/* The name is the route to the instructor's profile (a button when there is a
+   record to open): underlined in the class ink, and a full fingertip tall
+   without growing the line — padding out, the same margin back. */
+.cds-who button.cds-instr-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  margin: calc((var(--type-body) * 1.5 - var(--tap-min)) / 2) 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-family: inherit;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cds-who button.cds-instr-name:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .cds-where { min-width: 0; }
 
 .cds-body {
@@ -1787,17 +1810,25 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
   padding: var(--space-3) 0 calc(var(--space-7) + env(safe-area-inset-bottom));
   background: var(--surface);
 }
-/* The action and, beside it, what it uses ("1 class · 4 left this month"). */
-.cds-cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-7); }
-.cds-cta > .cds-book-btn { flex: 1 1 60%; width: auto; }
-.cds-cta > .cds-view-instr { flex: 1 0 100%; }
-.cds-note { display: flex; flex: none; flex-direction: column; line-height: 1.35; }
-.cds-note-main { font-size: var(--type-body); font-weight: var(--weight-strong); color: var(--text); }
+/* The action, full width, and UNDER it one centred caption of what it uses:
+   "1 class · 4 left this month" (2026-12-13; it sat beside Book as a second
+   bold block and squeezed it). The words are _sheetPlanNote's, unchanged. */
+.cds-cta { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3); }
+.cds-cta > .cds-book-btn { flex: none; width: 100%; }
+.cds-cta > .cds-view-instr { flex: none; }
+.cds-note { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 var(--space-2); line-height: 1.35; text-align: center; }
+.cds-note-main { font-size: var(--type-meta); font-weight: var(--weight-label); color: var(--text-muted); }
 .cds-note-sub { font-size: var(--type-meta); font-weight: var(--weight-copy); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cds-note-sub:not(.cds-note-acct)::before { content: "\00B7"; content: "\00B7" / ""; margin-right: var(--space-2); }
+/* The last class or credit, or none left (_sheetPlanNote's `warn`) is the one
+   money fact a member must see at the decision: the body ink, the strong
+   weight — never the quietest line on the sheet. */
+.cds-note.is-warn .cds-note-main, .cds-note.is-warn .cds-note-sub:not(.cds-note-acct) { color: var(--text); font-weight: var(--weight-strong); }
 /* Whose account the booking goes on: a person mark and the name, quiet — the
    header no longer shows the member's initials (js/app.js _accountName). The
-   seat picker carries the same line above Book (.modal-account). */
-.cds-note-acct { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+   mark is its separator (no "·": a long name wraps onto its own centred line).
+   The seat picker carries the same line above Book (.modal-account). */
+.cds-note-acct { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; margin-left: var(--space-3); }
 .cds-note-acct .ui-icon, .modal-account .ui-icon { flex: none; width: var(--space-7); height: var(--space-7); }
 .cds-note-acct span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* styles.css still paints .cds-book-btn on :hover / :disabled / .booked /
@@ -1820,7 +1851,6 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
     max-width: calc(var(--tap-lg) * 9 + var(--space-7));
     border-radius: var(--radius-sheet);
   }
-  .cds-hero { padding-top: var(--space-12); } /* no handle here: the × keeps its row */
   /* The seat picker beside it: the same kind of dialog, a touch wider for the map (560; it was 640). */
   #bikeModal .modal { max-width: calc(var(--tap-lg) * 10); }
 }
@@ -1850,7 +1880,13 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   --seat-free-ink: var(--ct-deep);
 }
 #bikeModal .modal { padding: 0; }
+/* The header rides the panel's top edge while a tall map scrolls: its × is the
+   picker's one visible way out (the bottom Cancel / Close / Back went on
+   2026-12-13), so it never scrolls away. Above the map, under nothing else. */
 #bikeModal .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   margin: 0 0 var(--space-6);
   padding: var(--space-7) var(--space-7) var(--space-6);
   background: var(--ct-card, var(--surface));
@@ -2129,6 +2165,12 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
 .confirm-btn-danger { --pill-fill: var(--surface); --pill-ink: var(--danger); --pill-line: var(--danger); }
 .confirm-btn-danger.is-solid { --pill-fill: var(--danger); --pill-ink: var(--danger-ink); --pill-line: transparent; }
 .confirm-btn:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
+/* A primary that cannot be pressed yet ("Nothing selected") is the hollow
+   outline of a disabled .pill-primary (crisp:9a), not the accent at half
+   strength — which still read as THE action beside the sunken "Not now". */
+.confirm-btn-primary:disabled, .confirm-btn-primary[aria-disabled="true"] {
+  --pill-fill: transparent; --pill-line: var(--line); --pill-ink: var(--text-dim); opacity: 1;
+}
 
 /* ── 5. Booked / On the waitlist (js/app.js showBookingConfirmation) ─
    data-ct on .bc-content: the tick in the class's colour, your seat as the
@@ -2214,7 +2256,6 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   .history-modal, .instructor-modal { padding: var(--space-5); }
   .history-modal .modal, .instructor-modal .modal { padding: var(--space-8) var(--space-7); }
 }
-.instructor-profile { gap: var(--space-6); padding: 0 0 var(--space-5); }
 .instructor-photo { width: calc(var(--tile-lg) * 2); height: calc(var(--tile-lg) * 2); border: 0; }
 .instructor-name-title { font-size: var(--type-heading); font-weight: var(--weight-heading); line-height: 1.1; }
 .instructor-bio { padding: 0 0 var(--space-5); font-size: var(--type-meta); line-height: 1.55; }
@@ -2296,38 +2337,36 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   text-transform: none;
   color: var(--text-muted);
 }
+/* A history row is the compact class component every other class list uses
+   (2026-12-13): the type's tile, the day over the TIME on the left — as an
+   instructor's classes and the usual-week rows read — the class and
+   "instructor · place", and the seat closing the row as a caption. On the
+   neutral ground: history is not a class card. */
 .history-item {
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
+  min-height: var(--tap-lg);
+  padding: var(--space-3) var(--space-5);
   border: 0;
   border-radius: var(--radius-chip);
   background: var(--ground);
 }
-/* The class type, as the small colour mark (data-ct on the row). */
-.history-item[data-ct]::before {
-  content: '';
-  flex: none;
-  width: var(--dot);
-  height: var(--dot);
-  border-radius: var(--radius-full);
-  background: var(--ct-base);
-}
-/* A cancelled class is struck through in a readable ink — not faded to half. */
+/* A cancelled class is struck through in a readable ink — not faded to half —
+   and its tile goes hollow. */
 .history-item.cancelled { opacity: 1; }
-.history-item.cancelled[data-ct]::before { background: transparent; box-shadow: inset 0 0 0 var(--hairline) var(--text-dim); }
+.history-item.cancelled > .ct-tile { background: transparent; box-shadow: inset 0 0 0 var(--hairline) var(--text-dim); color: var(--text-dim); }
 .history-modal .history-item.cancelled .history-class-name { color: var(--text-muted); }
-.history-date { min-width: var(--space-12); font-size: var(--type-label); font-weight: var(--weight-label); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.history-date { font-size: var(--type-label); font-weight: var(--weight-label); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 .history-class-name { font-size: var(--type-meta); font-weight: var(--weight-strong); }
 .history-sub { font-size: var(--type-meta); color: var(--text-muted); }
 .history-time {
-  min-width: var(--space-12);
-  text-align: right;
   font-family: var(--font-display);
-  font-size: var(--type-body);
-  font-weight: var(--weight-heading);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-time);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
   color: var(--text);
 }
+.history-seat { font-size: var(--type-meta); font-weight: var(--weight-label); line-height: 1.3; color: var(--text-muted); }
 .history-item .history-cancelled-tag {
   padding: var(--space-1) var(--space-3);
   border: 0;
@@ -3183,6 +3222,13 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 #usualWeekSheet .usual-week-row-main { font-size: var(--type-body); font-weight: var(--weight-strong); }
 #usualWeekSheet .usual-week-row-sub,
 #usualWeekSheet .usual-week-row-note { font-size: var(--type-meta); }
+/* A row with nothing to decide ("Already booked", "No matching class that day":
+   a <div>, not a <label> that ticks) steps back — the class name one weight
+   lighter, the time at the strong weight, both in the muted ink — so the rows
+   the member can tick lead (2026-12-13). Its words do not change, and a
+   warning on it keeps the body ink and its mark (the .is-warn rule below). */
+#usualWeekSheet div.usual-week-pick .usual-week-row-main { font-weight: var(--weight-label); color: var(--text-muted); }
+#usualWeekSheet div.usual-week-pick .usual-week-row-when .t-time { font-weight: var(--weight-strong); color: var(--text-muted); }
 /* A row's warning (a clash, a full class, a run that stopped): the quiet caution
    line of the class sheet and the dialogs — the body ink, led by the caution
    mark (js/tabs.js _uwNoteInner) in the theme's caution colour. It was the
@@ -4115,7 +4161,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 #tab-membership .favs-search:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
 /* The favourite star has ONE look, keyed on its own class: Membership's rows (js/settings.js) and the
    instructor profile (js/features.js instructorFavHtml) print the same button, and a host only says where it
-   sits (css/features.css .instructor-fav). A fingertip-sized hit area: it reaches up and down to --tap-min. */
+   sits (css/features.css `.instructor-modal .modal-header .favs-star`). A fingertip-sized hit area: it
+   reaches up and down to --tap-min. */
 .favs-star { width: var(--tap-min); height: var(--tap-min); margin-left: calc(var(--space-4) * -1); font-size: var(--type-mark-lg); }
 .favs-star:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 #tab-membership .about-block { border-top: 0; }

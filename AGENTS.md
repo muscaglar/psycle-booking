@@ -79,7 +79,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | what a whole tab shows, before changing part of it | tab-structure.md | 2,050 |
 | a flow end to end (booking, history sync, find similar) | user-flows.md | 550 |
 | booking, cancelling (which control cancels one seat, which the whole booking), clash warnings, no-layout studios | booking.md | 2,450 |
-| the class sheet, seat picker, `confirmModal`, the Booked sheet | sheets-and-dialogs.md | 1,900 |
+| the class sheet, seat picker, `confirmModal`, the Booked sheet | sheets-and-dialogs.md | 3,050 |
 | waitlist places, offers, claims, phases | waitlist.md | 1,250 |
 | "Your usual week": card, review sheet, spot suggestion, the run | usual-week.md | 4,650 |
 | the offline queue, failed cancels, the saved copy | offline.md | 1,300 |

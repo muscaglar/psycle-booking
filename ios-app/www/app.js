@@ -4604,7 +4604,7 @@ function _accountName(user) {
   return name || String(user.email == null ? '' : user.email).trim();
 }
 
-// What the sheet says beside its Book button: what this booking uses, and what
+// What the sheet says under its Book button: what this booking uses, and what
 // is left — or null, because it only says what Psycle's own numbers can back:
 //   · a capped plan counts classes PER BILLING PERIOD, so "N left this month"
 //     is printed only for a class inside the period /profile is counting
@@ -4614,6 +4614,9 @@ function _accountName(user) {
 //     "this month", and a length that is neither says "this period";
 //   · an unlimited plan has nothing to run out of: no note;
 //   · no plan: the credit balance, when there is one.
+// `warn: true` (absent otherwise) when this booking takes the LAST class or
+// credit, or there is none left: the sheet then sets the note at the body ink
+// and the strong weight instead of a quiet caption (2026-12-13).
 // `f`: { subscription, classMs, periodStartMs, periodEndMs, creditsRemaining }.
 function _sheetPlanNote(f) {
   f = f || {};
@@ -4627,9 +4630,12 @@ function _sheetPlanNote(f) {
     if (!inPeriod) return { main: '1 class', sub: '' };
     var left = Math.max(0, Math.round(max - made));
     var word = _mbPeriodWord(f.periodStartMs, f.periodEndMs);
-    return { main: '1 class', sub: left === 0 ? 'None left this ' + word : left + ' left this ' + word };
+    var note = { main: '1 class', sub: left === 0 ? 'None left this ' + word : left + ' left this ' + word };
+    if (left <= 1) note.warn = true;
+    return note;
   }
   var credits = Math.floor(Number(f.creditsRemaining));
+  if (credits === 1) return { main: '1 credit', sub: '1 left', warn: true };
   if (credits > 0) return { main: '1 credit', sub: credits + ' left' };
   return null;
 }
@@ -4782,13 +4788,16 @@ function showBikePicker(eventId, btn, layout, availableSlotIds, mySlotIds, studi
   _confirmBtn.disabled = true;
   _confirmBtn.textContent = 'Book'; // names the seat once one is picked — _syncPickerConfirmLabel
   _confirmBtn.onclick = confirmBikeBooking;
-  // The dismiss button only ever closes the sheet. Under "Your booking" (or a
-  // swap) a button reading "Cancel" looks like "cancel the booking": a member
-  // could walk away believing the class was cancelled — or not dare close the
-  // sheet. Set on every open, both ways; found by position because the page
-  // gives it no id (so a cached older shell is covered too).
-  const _dismissBtn = document.querySelector('#bikeModal .modal-actions .btn-ghost');
-  if (_dismissBtn) _dismissBtn.textContent = (hasMySlots || _swapOpen) ? 'Close' : 'Cancel';
+  // The header × is the picker's one visible way out (2026-12-13: the bottom
+  // Cancel / Close / Back went — it did what the × does, and squeezed Book).
+  // The header is sticky, so the × stays on screen while a tall map scrolls; a
+  // backdrop tap, Escape and Android Back close it too (all closeBikePicker).
+  // Its spoken name says where it goes: "Close", or in choose-only mode — the
+  // usual-week sheet waiting under it — "Back to your usual week" (the words
+  // the removed button carried). Set on every open, both ways; found by
+  // position because the page gives it no id.
+  const _closeBtn = document.querySelector('#bikeModal .modal-header .modal-close');
+  if (_closeBtn) _closeBtn.setAttribute('aria-label', _choose ? 'Back to your usual week' : 'Close');
 
   const slots = layout.slots;
   const objects = layout.objects || [];
@@ -4910,7 +4919,6 @@ function showBikePicker(eventId, btn, layout, availableSlotIds, mySlotIds, studi
     document.getElementById('modalHint').textContent = _chooseSpotHint(_SL, _choose.count, _selectedSlots);
     _confirmBtn.disabled = _selectedSlots.length !== _choose.count;
     _confirmBtn.onclick = confirmSpotChoice;
-    if (_dismissBtn) _dismissBtn.textContent = 'Back'; // to the sheet, with no change
   }
   _syncBikeSlotsA11y();
   if (typeof _syncPickerConfirmLabel === 'function') _syncPickerConfirmLabel(); // "Book bike 12" for the pre-selected usual
@@ -5053,9 +5061,10 @@ function closeBikePicker() {
     confirmBtn.textContent = 'Book';
     confirmBtn.onclick = confirmBikeBooking;
   }
-  // A choose-only picker (the usual-week sheet's "Change spot") closed by ×,
-  // Back, Escape or the backdrop: that IS its answer — no change. The sheet is
-  // waiting on it, so it is always answered, and exactly once.
+  // A choose-only picker (the usual-week sheet's "Change spot") closed by ×
+  // ("Back to your usual week"), Escape, Android Back or the backdrop: that IS
+  // its answer — no change. The sheet is waiting on it, so it is always
+  // answered, and exactly once.
   const choose = window._chooseSpotContext;
   window._chooseSpotContext = null;
   if (choose && typeof choose.done === 'function') { try { choose.done(null); } catch (e) {} }
@@ -11754,9 +11763,11 @@ window.openClassDetail = function (eventId) {
     }
   }
 
-  // Beside Book: what the booking uses and what is left — only what Psycle's own
-  // numbers can back (pure:sheets _sheetPlanNote). The period bounds are parsed
-  // the way My Bookings parses them for its split.
+  // Under Book, as one centred caption: what the booking uses and what is left —
+  // only what Psycle's own numbers can back (pure:sheets _sheetPlanNote). The
+  // period bounds are parsed the way My Bookings parses them for its split. The
+  // last class or credit, or none left, is not a quiet caption: .is-warn sets
+  // it at the body ink and the strong weight (css/crisp.css).
   let noteHtml = '';
   if (canBook && typeof _sheetPlanNote === 'function') {
     const ms = d => (d && !isNaN(d.getTime()) ? d.getTime() : NaN);
@@ -11771,7 +11782,7 @@ window.openClassDetail = function (eventId) {
       // …and whose account it goes on (the header no longer says): a person
       // mark and the name, spoken as "Signed in as …".
       const acct = typeof _accountName === 'function' ? _accountName(typeof currentUser !== 'undefined' ? currentUser : null) : '';
-      noteHtml = '<div class="cds-note"><span class="cds-note-main">' + escapeHTML(note.main) + '</span>' +
+      noteHtml = '<div class="cds-note' + (note.warn ? ' is-warn' : '') + '"><span class="cds-note-main">' + escapeHTML(note.main) + '</span>' +
         (note.sub ? '<span class="cds-note-sub">' + escapeHTML(note.sub) + '</span>' : '') +
         (acct ? '<span class="cds-note-sub cds-note-acct">' + (typeof _uiIcon === 'function' ? _uiIcon('person', 16) : '') +
           '<span class="sr-only">Signed in as </span><span>' + escapeHTML(acct) + '</span></span>' : '') + '</div>';
@@ -11786,11 +11797,16 @@ window.openClassDetail = function (eventId) {
       '</div>';
   }
 
-  // Instructor link
+  // The instructor's name is the route to their profile: an underlined button
+  // in the hero (the card's .instructor-link does the same), not a row of its
+  // own in the action strip. No record id → the plain name. `class` is the
+  // last attribute: the suites find the name by 'class="cds-instr-name">'.
   const safeInstrName = escapeForJsString(instrName);
-  const viewInstrHtml = instrId
-    ? '<button class="cds-view-instr' + pillSecond + '" onclick="document.getElementById(\'classDetailOverlay\').remove();window._features_openInstructorModal(\'' + safeInstrName + '\',\'' + escapeForJsString(instrId) + '\')">View instructor profile</button>'
-    : '';
+  const instrNameHtml = !instrName ? ''
+    : instrId
+      ? '<button type="button" onclick="document.getElementById(\'classDetailOverlay\').remove();window._features_openInstructorModal(\'' + safeInstrName + '\',\'' + escapeForJsString(instrId) + '\')" aria-label="' +
+        escapeHTML(instrName + ', instructor profile') + '" class="cds-instr-name">' + escapeHTML(instrName) + '</button>'
+      : '<span class="cds-instr-name">' + escapeHTML(instrName) + '</span>';
 
   // Build overlay
   const overlay = document.createElement('div');
@@ -11800,11 +11816,13 @@ window.openClassDetail = function (eventId) {
   overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
 
   // Crisp Colour anatomy (the ClassSheet board). A block in the class's colour:
-  // the TIME leads in the display face, the date and length under it, the
-  // pictogram tile beside it; then the class name in its own deep ink, then
-  // who and where (the separator rides with the place, so a wrap never leaves
-  // a "·" hanging). Below, on the surface: one grouped list — free-cancel,
-  // availability, clash — the bio, and ONE action with what it uses beside it.
+  // the TIME leads in the display face, level with the ×, the date and length
+  // under it; then the class name in its own deep ink with the pictogram tile
+  // beside it at the card's size, then who (the name opens the profile) and
+  // where (the separator rides with the place, so a wrap never leaves a "·"
+  // hanging). Below, on the surface: one grouped list — free-cancel,
+  // availability, clash — the bio, and ONE action with what it uses under it.
+  // No grab handle: nothing lets the sheet be dragged.
   const whereText = [locName, studioName].filter(Boolean).join(' · ');
   const rowsHtml = policyHtml +
     (availHtml ? '<div class="cds-detail-row">' + rowIcon('spots') + availHtml + '</div>' : '') +
@@ -11815,19 +11833,20 @@ window.openClassDetail = function (eventId) {
     '<div class="class-detail-sheet" data-ct="' + ctKey + '" role="dialog" aria-modal="true" tabindex="-1" aria-label="' +
       escapeHTML(instrName ? typeName + ' with ' + instrName : typeName) + '">' +
       '<div class="cds-hero ct-card">' +
-        '<div class="cds-handle"></div>' +
         '<button class="modal-close cds-close" onclick="document.getElementById(\'classDetailOverlay\').remove()" aria-label="Close">' + (typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;') + '</button>' +
         '<div class="cds-when">' +
           '<div class="cds-when-text">' +
             '<span class="cds-time t-time is-sheet">' + clock + '</span>' +
             '<span class="cds-date">' + escapeHTML(dayStr) + (duration ? ' &middot; ' + escapeHTML(String(duration)) + ' min' : '') + '</span>' +
           '</div>' +
-          '<span class="ct-tile cds-tile" aria-hidden="true">' + pictogram(ctKey, 38) + '</span>' +
         '</div>' +
-        '<h2 class="cds-type">' + escapeHTML(typeName) + '</h2>' +
+        '<div class="cds-name-row">' +
+          '<span class="ct-tile is-lg" aria-hidden="true">' + pictogram(ctKey, 20) + '</span>' +
+          '<h2 class="cds-type">' + escapeHTML(typeName) + '</h2>' +
+        '</div>' +
         ((instrName || whereText) ? '<div class="cds-who">' +
           (photo ? '<img class="cds-photo" src="' + escapeHTML(photo) + '" alt="' + escapeHTML(instrName) + '">' : '') +
-          (instrName ? '<span class="cds-instr-name">' + escapeHTML(instrName) + '</span>' : '') +
+          instrNameHtml +
           (whereText ? '<span class="cds-where">' + (instrName ? '&middot; ' : '') + escapeHTML(whereText) + '</span>' : '') +
         '</div>' : '') +
       '</div>' +
@@ -11837,7 +11856,6 @@ window.openClassDetail = function (eventId) {
         keywordsHtml +
         '<div class="cds-actions">' +
           '<div class="cds-cta">' + bookBtnHtml + noteHtml + '</div>' +
-          viewInstrHtml +
         '</div>' +
       '</div>' +
     '</div>';

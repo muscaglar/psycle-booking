@@ -263,6 +263,10 @@
       // Sort months descending (most recent first). One string per row; a
       // month's header rides on its first row so slices never split them.
       const rows = [];
+      // One pictogram string per class type, not one per row.
+      const tiles = Object.create(null);
+      const tileFor = (ct) => (ct in tiles ? tiles[ct] : (tiles[ct] = typeof classPictogram === 'function'
+        ? `<span class="ct-tile is-lg" aria-hidden="true">${classPictogram(ct, 20)}</span>` : ''));
       const sortedKeys = Object.keys(byMonth).sort().reverse();
       for (const key of sortedKeys) {
         const group = byMonth[key];
@@ -277,20 +281,25 @@
           const isCancelled = !!entry.cancelledAt;
           const _slH = (typeof slotLabel === 'function') ? slotLabel(entry.typeName) : 'Bike';
           // Escaped: history can come from an imported file, where a slot need not be a number.
-          // (No ' | ' in front: the row already joins with "·" — it read "· | Bike 12".)
           const slotsStr = entry.slots && entry.slots.length > 0 ? escapeHtml(formatSlots(_slH, entry.slots)) : '';
-          // Crisp Colour: a row says its class type with the small colour mark
-          // css/crisp.css draws from data-ct — an attribute, not a pictogram, so
-          // 2,000 rows stay cheap. (classTypeKey only ever returns a fixed key.)
+          // Crisp Colour: a row is the compact class component every other
+          // class list uses (2026-12-13) — its type's tile (data-ct on the row,
+          // so css/crisp.css can colour it; classTypeKey only ever returns a
+          // fixed key), then the day over the TIME on the left, the class and
+          // "instructor · place", and the seat closing the row as a caption.
           const ct = typeof classTypeKey === 'function' ? classTypeKey(String(entry.typeName || '')) : 'other';
           rows.push(lead + `
             <div class="history-item${isCancelled ? ' cancelled' : ''}" data-ct="${ct}">
-              <div class="history-date">${dayStr.replace(' ', '<br>')}</div>
+              ${tileFor(ct)}
+              <div class="history-when">
+                <div class="history-date">${dayStr}</div>
+                ${timeStr ? '<div class="history-time">' + timeStr + '</div>' : ''}
+              </div>
               <div class="history-details">
                 <div class="history-class-name">${escapeHtml(entry.typeName)}</div>
-                <div class="history-sub">${escapeHtml(entry.instrName)}${entry.locName ? '&nbsp;&middot; ' + escapeHtml(entry.locName) : ''}${slotsStr ? '&nbsp;&middot; <span class="history-seat">' + slotsStr + '</span>' : ''}</div>
+                <div class="history-sub">${escapeHtml(entry.instrName)}${entry.locName ? '&nbsp;&middot; ' + escapeHtml(entry.locName) : ''}</div>
               </div>
-              ${timeStr ? '<div class="history-time">' + timeStr + '</div>' : ''}
+              ${slotsStr ? '<span class="history-seat">' + slotsStr + '</span>' : ''}
               ${isCancelled ? '<span class="history-cancelled-tag">Cancelled</span>' : ''}
             </div>`);
           lead = '';
@@ -448,10 +457,10 @@
     return null;
   }
 
-  // ★ under the name: the Membership tab's own control (.favs-star) driven by its
-  // own writer, so a star set here is THE star. A star is the only mark a
-  // member can put on an instructor. No ids in inline handlers — the overlay's
-  // one click listener reads data-*.
+  // ★ in the profile's header row, between the name and the ×: the Membership
+  // tab's own control (.favs-star) driven by its own writer, so a star set here
+  // is THE star. A star is the only mark a member can put on an instructor. No
+  // ids in inline handlers — the overlay's one click listener reads data-*.
   function instructorFavHtml(instrId) {
     if (typeof window.toggleFavFromSettings !== 'function') return '';
     const isFav = (typeof favouriteInstructors !== 'undefined' && favouriteInstructors) ? favouriteInstructors.has(String(instrId)) : false;
@@ -489,8 +498,10 @@
     }
     upcoming.sort((a, b) => a.start_at.localeCompare(b.start_at));
 
-    // Profile section
-    let profileHtml = '<div class="instructor-profile">';
+    // The header is ONE row (2026-12-13), as class history's is: photo ·
+    // name / count / instagram · ★ · ×. There was a row holding only the ×,
+    // and a row holding only the star, before the first class.
+    let profileHtml = '';
     if (photo) {
       profileHtml += `<img class="instructor-photo" src="${escapeHtml(photo)}" alt="${escapeHtml(instrName)}" loading="eager">`;
     }
@@ -512,11 +523,10 @@
     if (instagram) {
       profileHtml += `<a class="instructor-ig" href="https://instagram.com/${escapeHtml(instagram)}" target="_blank" rel="noopener">@${escapeHtml(instagram)}</a>`;
     }
-    profileHtml += '</div></div>';
-    // The star, on a row of its own UNDER the header. Only for a real
-    // instructor record: a name with no id has nothing to star.
-    const favHtml = instr ? instructorFavHtml(instr.id) : '';
-    if (favHtml) profileHtml += `<div class="instructor-fav">${favHtml}</div>`;
+    profileHtml += '</div>';
+    // The star, beside the name, before the ×. Only for a real instructor
+    // record: a name with no id has nothing to star.
+    if (instr) profileHtml += instructorFavHtml(instr.id);
 
     // Bio
     let bioHtml = '';
@@ -565,10 +575,10 @@
 
     overlay.innerHTML = `
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="instructorModalName" tabindex="-1">
-        <div class="modal-header" style="justify-content:flex-end">
+        <div class="modal-header">
+          ${profileHtml}
           <button class="modal-close" onclick="document.getElementById('instructorModalOverlay').remove()" aria-label="Close">${(typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;')}</button>
         </div>
-        ${profileHtml}
         ${bioHtml}
         ${listHtml}
         <div class="instructor-actions">
@@ -602,13 +612,11 @@
       if (!instr || !fav) return;
       window.toggleFavFromSettings(instr.id);
       // Repaint from the store that writer just changed (the tapped button is
-      // replaced, so hand the focus to its successor).
-      const holder = overlay.querySelector('.instructor-fav');
-      if (holder) {
-        holder.innerHTML = instructorFavHtml(instr.id);
-        const again = holder.querySelector('[data-instr-fav]');
-        if (again) again.focus();
-      }
+      // replaced in place, so hand the focus to its successor).
+      fav.insertAdjacentHTML('afterend', instructorFavHtml(instr.id));
+      const again = fav.nextElementSibling;
+      fav.remove();
+      if (again && again.matches && again.matches('[data-instr-fav]')) again.focus();
       // A star writes nothing on a card — it only brings back Discover's
       // "My favourites" quick action after a first favourite.
       if (typeof updateDiscoverEmptyState === 'function') updateDiscoverEmptyState();

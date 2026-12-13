@@ -541,9 +541,9 @@ module.exports = async function (t) {
     const w = world();
     const card = w.roleButton({ name: 'card-title' });
     w.doc.activeElement = card;
-    const sheet = w.mount(w.overlay('classDetailOverlay', ['close', 'book', 'viewInstr']));
+    const sheet = w.mount(w.overlay('classDetailOverlay', ['close', 'instrName', 'book']));
     w.tick();
-    sheet.ctl.viewInstr.focus();
+    sheet.ctl.instrName.focus(); // the instructor's name is the profile's button (2026-12-13)
     sheet.remove();
     const modal = w.mount(w.overlay('instructorModalOverlay', ['close', 'schedule']));
     w.tick();
