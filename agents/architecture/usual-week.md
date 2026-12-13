@@ -3,7 +3,9 @@ Read this in full before you change anything on this path: it spends class credi
 
 ### Usual week card and entry colours
 
-**Usual week (weekly template)**: a card in My Bookings (`renderUsualWeekCard` in tabs.js, container `#usualWeekCard` kept right after `#rebookHint`, which it hides while a template exists).
+**Usual week (weekly template)**: a card in My Bookings (`renderUsualWeekCard` in tabs.js, container `#usualWeekCard`). `_placeUsualWeekCard` keeps it at the TOP of the tab — in front of the "Book again" hint while that sits above the list (nothing held), else in front of `#upcomingPanel` — and hides the hint while a template exists; the invitation's way back (below) goes LAST. A node moves only when it is out of place, so the observer on the tab's children (`_watchUsualWeekPlacement`) ends the loop its own move starts (2026-12-13, P6).
+
+**The invitation** (nothing saved yet, classes to save — `.is-invite`) is a NOTICE at the top (2026-12-13, the owner: "should be a dismissable toast at the top"): the sentence, **Save my usual week** and a × named "Dismiss" (`_uwInviteHtml`, `pure:usual-week-card`); it stays until dismissed — not a timed toast. `dismissUsualWeekInvite()` stores `psycle_usual_week_invite_dismissed` (`'1'` | absent; per device, mirrored to the native apps, not exported, kept on sign-out), toasts where it went, and leaves the same button in the quiet look at the END of the tab (`.is-later`, `_uwLaterHtml`) — nothing the member could do is gone; focus moves onto it (`_uwRefocusButton`). css/styles.css lays the notice out (on a phone the sentence beside its ×, the button under it; from 641px one row).
 
 Each entry — and each row of the confirm sheet — is a COMPACT class component (`pure:usual-week-crisp`: tile, day, smaller time), coloured by the entry's TYPE alone (`_uwTypeOf`: the label is "Type · Instructor", and an instructor called Barrett is not Barre); at intensity `off` a row steps down to `--sunken` — NOT `--surface-2`, where Handheld's `--text-muted` (the row's `--ct-ink-2` copy) is 3.8:1; tests/suites/9a-foundation.js holds every ink on the ground a `[data-ct]` row really uses at `off`; a sheet row with no class found (nomatch / error) splits that stored label as well, the type in the title and the instructor before the studio in the sub line, as on a found row (`_uwRowHtml`); the stepper's group is named "Spots for …" ("Spaces for …" where the studio has no map), the word its buttons say;
 
@@ -15,7 +17,7 @@ The card is a DISCLOSURE (`pure:usual-week-card`: `_uwCardHtml(template, collaps
 
 `toggleUsualWeek()` flips `.is-collapsed` on `#usualWeekCard`, `aria-expanded` and the Show / Hide word IN PLACE (the same node: focus and a screen reader's cursor stay, and the state IS the announcement — no toast, no `announce()`, no scroll) and stores `psycle_usual_week_collapsed` (`'1'` | absent; default EXPANDED; a per-DEVICE preference — not per account, not cleared on sign-out, not exported; mirrored to iOS Preferences, where unfolding REMOVES it too); `renderUsualWeekCard` reads the key at every paint (never cached: in the iOS app the first paint can precede the Preferences restore) and skips the DOM write when the card already says the same thing (`card._uwHtml` — it runs on every bookings / auth event).
 
-The invitation (nothing saved yet) and the signed-out state never fold. No other stylesheet rule may set `display` on `.usual-week-body`.
+The invitation (nothing saved yet), its way back and the signed-out state never fold. No other stylesheet rule may set `display` on `.usual-week-body`.
 
 ### Seats on a card entry
 

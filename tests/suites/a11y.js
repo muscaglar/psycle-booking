@@ -121,6 +121,50 @@ module.exports = async function (t) {
   w.ctx.announce('Again', true);
   eq(w.appended.length, 1, 'and it is reused');
 
+  // While a dialog is up the toast rides at the TOP (2026-12-13, P1): at the foot it lay on the
+  // sheet's own buttons — Book, the usual-week sheet's spend — for as long as it showed.
+  {
+    const dlg = (rendered, closing) => {
+      const wrap = { _psycleClosing: !!closing };
+      return { getClientRects: () => (rendered ? [{}] : []), closest: (sel) => (sel === 'body > *' ? wrap : null) };
+    };
+    w = speakWorld(true);
+    const classes = new Set();
+    w.els.toast.classList = { contains: (c) => classes.has(c), toggle: (c, on) => { if (on) classes.add(c); else classes.delete(c); }, remove: (c) => classes.delete(c) };
+    let dialogs = [];
+    w.ctx.document.querySelectorAll = (sel) => { if (sel !== '[role="dialog"][aria-modal="true"]') throw new Error('unexpected selector ' + sel); return dialogs; };
+    w.ctx.toast('Saved 4 classes as your usual week', 'success');
+    eq(w.els.toast.className, 'toast show success', 'no dialog: the toast is where it always was');
+    dialogs = [dlg(true)];
+    w.ctx.toast('Not enough credits', 'error');
+    eq(w.els.toast.className, 'toast show error is-top', 'a dialog on screen: .is-top — the same test the dialogs\' live region uses');
+    dialogs = [dlg(false), dlg(true, true)];
+    w.ctx.toast('Hello');
+    eq(w.els.toast.className, 'toast show info', 'a dialog switched off (not rendered) or on its way out is no dialog: at the foot');
+    // One already up when a sheet opens over it follows it to the top, and back down when it closes.
+    classes.clear(); classes.add('show');
+    dialogs = [dlg(true)];
+    w.ctx._toastFollowDialogs();
+    eq(classes.has('is-top'), true, 'a toast already showing when a sheet opens over it goes to the top with it…');
+    dialogs = [];
+    w.ctx._toastFollowDialogs();
+    eq(classes.has('is-top'), false, '…and back down when the last one closes');
+    classes.delete('show');
+    dialogs = [dlg(true)];
+    w.ctx._toastFollowDialogs();
+    eq(classes.has('is-top'), false, 'a toast that has gone (or is fading) is left where it fades');
+    delete w.ctx.document.querySelectorAll;
+    w.ctx.toast('No DOM to ask');
+    eq(w.els.toast.className, 'toast show info', 'a page with nothing to ask (a test page) never throws: no dialog');
+    ok(/const _overlayObserver = new MutationObserver\(\(\) => \{\s*_syncOverlayStack\(\);\s*if \(typeof _toastFollowDialogs === 'function'\) _toastFollowDialogs\(\);\s*\}\);/.test(appSrc),
+      'the overlay observer (body children + the picker\'s style) runs it after every open and close');
+    const styles = t.readSource('css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const top = (/\n\.toast\.is-top \{([^}]*)\}/.exec(styles) || [])[1] || '';
+    ok(/top: max\(var\(--space-7\), calc\(env\(safe-area-inset-top\) \+ var\(--space-3\)\)\);/.test(top) && /bottom: auto;/.test(top),
+      'css: at the top, below the status bar / Dynamic Island (the safe area), its foot released');
+    ok(/\n\.toast\.is-top\.show \{ transform: translateY\(0\); \}/.test(styles), '…dropping in from above');
+  }
+
   // ── showSessionExpired: spoken once per appearance ───────────────────────
   t.section('A11y: the session-expired banner is announced once');
   const expiredSrc = between(appSrc, 'function showSessionExpired()', '// Token from login is now received');

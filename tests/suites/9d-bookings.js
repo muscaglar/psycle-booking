@@ -66,25 +66,28 @@ module.exports = function (t) {
       'renderMyBookings puts it on the card; the day headings are gone (each card carries its own day)');
   }
 
-  t.section('9d: the primary and ONE companion stay on the card; the rest sit behind More');
+  t.section('9d: the primary (and on a place ONE companion) stay on the card; a seat\'s Change sits by its chips; the rest behind More');
   {
-    const plan = (f) => { const r = p._mbActionPlan(f); return [r.primary, r.secondary, r.inline, r.more]; };
-    eq(plan({ seats: 1, canChange: true, hasMap: true }), ['cancel', 'change', [], ['add', 'similar', 'map', 'share']],
-      'one seat, outside 12h: Cancel + Change spot on the card; Add spot · Find similar · Map · Share behind More, in that order');
-    eq(plan({ seats: 2, canChange: true, hasMap: true }), ['cancel', 'change', [], ['similar', 'map', 'share']], 'two seats held: no "Add spot" (as before: only while fewer than 2)');
-    eq(plan({ seats: 1, canChange: false, hasMap: true }), ['cancel', null, [], ['add', 'similar', 'map', 'share']], 'inside the late-cancel window: no Change spot (the ONE 12h cutoff)');
-    eq(plan({ seats: 0, canChange: true, hasMap: true }), ['cancel', null, [], ['add', 'similar', 'map', 'share']], 'a no-layout space has no seat to change, but another space can be added');
-    eq(plan({ seats: 1, canChange: true, hasMap: false }), ['cancel', 'change', [], ['add', 'similar', 'share']], 'no address on file: no Map');
-    eq(plan({ place: true, hasMap: true }), ['leave', 'check', [], ['similar', 'map']], 'a waitlist place: Leave leads, Check for a spot beside it; no Add spot / Share (there is no seat, and "I\'m going" is untrue)');
-    eq(plan({ place: true, checkFirst: true, hasMap: true }), ['check', 'leave', [], ['similar', 'map']], 'offers phase: Check for a spot leads, Leave drops beside it');
-    eq(plan({ place: true, offerOpen: true, hasMap: true }), ['claim', 'leave', [], ['similar', 'map']], 'an offer showing: Claim spot leads');
+    const plan = (f) => { const r = p._mbActionPlan(f); return [r.primary, r.secondary, r.change, r.inline, r.more]; };
+    // 2026-12-13, P19 option c: "Change spot" left the action row for a word beside the seat chips ("Spot 7 · Change").
+    eq(plan({ seats: 1, canChange: true, hasMap: true }), ['cancel', null, true, [], ['add', 'similar', 'map', 'share']],
+      'one seat, outside 12h: Cancel on the action row, Change by the seat chips; Add spot · Find similar · Map · Share behind More, in that order');
+    eq(plan({ seats: 2, canChange: true, hasMap: true }), ['cancel', null, true, [], ['similar', 'map', 'share']], 'two seats held: no "Add spot" (as before: only while fewer than 2)');
+    eq(plan({ seats: 1, canChange: false, hasMap: true }), ['cancel', null, false, [], ['add', 'similar', 'map', 'share']], 'inside the late-cancel window: no Change (the ONE 12h cutoff)');
+    eq(plan({ seats: 0, canChange: true, hasMap: true }), ['cancel', null, false, [], ['add', 'similar', 'map', 'share']], 'a no-layout space has no seat to change, but another space can be added');
+    eq(plan({ seats: 1, canChange: true, hasMap: false }), ['cancel', null, true, [], ['add', 'similar', 'share']], 'no address on file: no Map');
+    eq(plan({ place: true, hasMap: true }), ['leave', 'check', false, [], ['similar', 'map']], 'a waitlist place: Leave leads, Check for a spot beside it; no Add spot / Share / Change (there is no seat, and "I\'m going" is untrue)');
+    eq(plan({ place: true, checkFirst: true, hasMap: true }), ['check', 'leave', false, [], ['similar', 'map']], 'offers phase: Check for a spot leads, Leave drops beside it');
+    eq(plan({ place: true, offerOpen: true, hasMap: true }), ['claim', 'leave', false, [], ['similar', 'map']], 'an offer showing: Claim spot leads');
     eq(plan({ place: true, offerOpen: true, checkFirst: true }).slice(0, 2), ['claim', 'leave'], 'an offer outranks the phase');
-    eq(plan({ place: true, hasMap: false }), ['leave', 'check', ['similar'], []], 'a menu of one is no menu: the lone overflow action goes on the card');
-    eq(plan(undefined), ['cancel', null, [], ['add', 'similar', 'share']], 'no facts at all: a plain seat card, no throw');
+    eq(plan({ place: true, canChange: true, seats: 1 })[2], false, 'a place never offers Change, whatever it is handed');
+    eq(plan({ place: true, hasMap: false }), ['leave', 'check', false, ['similar'], []], 'a menu of one is no menu: the lone overflow action goes on the card');
+    eq(plan(undefined), ['cancel', null, false, [], ['add', 'similar', 'share']], 'no facts at all: a plain seat card, no throw');
     const all = [{ seats: 1, canChange: true, hasMap: true }, { seats: 3 }, { place: true }, { place: true, offerOpen: true, hasMap: true }].map((f) => p._mbActionPlan(f));
     ok(all.every((r) => r.more.length !== 1 && r.inline.length <= 1 && r.inline.every((k) => r.more.indexOf(k) === -1)), 'More never holds exactly one action, and nothing is listed twice');
     ok(all.every((r) => r.more.indexOf('change') === -1 && r.more.indexOf('cancel') === -1 && r.more.indexOf('leave') === -1 && r.more.indexOf('claim') === -1),
       'nothing that spends or gives up a seat is ever hidden in the menu');
+    ok(all.every((r) => r.secondary !== 'change' && r.inline.indexOf('change') === -1), '…and Change is never on the action row any more: it is the seat line\'s');
   }
 
   t.section('9d: the More button says what is behind it; the menu steps with the arrow keys');
@@ -241,7 +244,7 @@ module.exports = function (t) {
     ok(/<div class="mb-past-toggle"><button type="button" class="mb-past-btn" onclick="togglePastBookings\(\)">Hide 1 past class<\/button><\/div>/.test(past.html), 'the past toggle, without its inline styles');
   }
 
-  t.section('9d: actions — Cancel + one companion on the card, a real disclosure for the rest');
+  t.section('9d: actions — Cancel (a place: + one companion) on the card, Change by the seat chips, a real disclosure for the rest');
   {
     const w = world({ bookings: BOOKINGS, events: EVENTS });
     const actions = (c) => (/<div class="booking-actions mb-actions">(.*?)<\/div>\s*(<div class="booking-actions mb-more">|<\/div>)/s.exec(c) || [])[1] || '';
@@ -250,7 +253,16 @@ module.exports = function (t) {
     eq([labels(actions(w.cards[77])), labels(menu(w.cards[77]))], [['Cancel booking'], ['Add spot', 'Find similar', 'Map', 'Share']],
       'late-cancel window: Cancel alone on the card (no Change spot), four actions behind More');
     ok(/<span class="badge late-cancel-note">Late-cancel window<\/span>/.test(w.cards[77]) && !/mb-cancel-deadline/.test(w.cards[77]), '…with the ONE red badge instead of a "Free cancel until" line');
-    eq([labels(actions(w.cards[78])), labels(menu(w.cards[78]))], [['Cancel all 2', 'Change spot'], ['Find similar', 'Map', 'Share']], 'two seats, days away: Cancel all 2 · Change spot; no Add spot in the menu');
+    eq([labels(actions(w.cards[78])), labels(menu(w.cards[78]))], [['Cancel all 2'], ['Find similar', 'Map', 'Share']], 'two seats, days away: Cancel all 2 and the deadline alone on the action row; no Add spot in the menu');
+    // P19 option c (2026-12-13): "Bike 21 · Bike 22 · Change", on the seat line, still only while cancelling is free.
+    const badges = (c) => (/<div class="class-meta mb-badges">(.*?)<\/div>/s.exec(c) || [])[1] || '';
+    ok(/<\/span><\/span><span class="mb-change-sep" aria-hidden="true">·<\/span><button class="booking-action-btn mb-change-btn" onclick="event\.stopPropagation\(\);changeSpot\(78\)" aria-label="Change spot" title="Change to a different spot">Change<\/button>/.test(badges(w.cards[78])),
+      'Change follows the seat chips on their line: a "·" a screen reader skips, then the word — its name still "Change spot", never bubbling to the card');
+    ok(badges(w.cards[78]).indexOf('mb-change-btn') > badges(w.cards[78]).indexOf('up-seats') && badges(w.cards[78]).indexOf('mb-change-btn') < (badges(w.cards[78]).indexOf('mb-countdown') === -1 ? Infinity : badges(w.cards[78]).indexOf('mb-countdown')),
+      '…after the chips and before the countdown, as the prototype drew it');
+    eq(['77', '79', '70', '80'].map((id) => /mb-change-btn/.test(w.cards[id])), [false, false, false, false],
+      'no Change inside the late-cancel window (77), on a no-layout class (79) or on a place (70, 80)');
+    ok(!/>Change spot</.test(w.html), 'the old action-row "Change spot" button is gone everywhere');
     ok(/<div class="mb-cancel-deadline">Free cancel until <strong>Tue 21:30<\/strong><\/div>/.test(w.cards[78]), '"Free cancel until" with the deadline set apart (the 12h rule is _cancelDeadline\'s, untouched)');
     eq([labels(actions(w.cards[79])), labels(menu(w.cards[79]))], [['Cancel all 2'], ['Add spot', 'Find similar', 'Map', 'Share']], 'a no-layout class: no seat to change; another space can be added');
     eq([labels(actions(w.cards[70])), labels(menu(w.cards[70]))], [['Leave waitlist', 'Check for a spot'], ['Find similar', 'Map']], 'a place: Leave · Check on the card; Find similar · Map behind More');
@@ -259,10 +271,10 @@ module.exports = function (t) {
     const c = w.cards[78];
     const btn = /<button type="button" class="mb-more-btn" aria-expanded="false" aria-controls="(mbMore-78)" aria-label="([^"]*)" onclick="event\.stopPropagation\(\);toggleBookingMore\(this\)">/.exec(c) || [];
     eq([btn[1], btn[2]], ['mbMore-78', 'More for STRENGTH: Lower Body &lt;b&gt;: find similar, map, share'], 'the More button: aria-expanded + aria-controls, named for its class and contents, never bubbling to the card');
-    ok(new RegExp('<div class="mb-more-menu" id="mbMore-78" role="group" aria-label="' + btn[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '">').test(c), '…controls a labelled group with that id (a disclosure: the same buttons are inline at desktop widths)');
-    ok(!/role="menu"|role="menuitem"|aria-haspopup/.test(w.html), 'no ARIA menu roles it could not honour at desktop widths');
+    ok(new RegExp('<div class="mb-more-menu" id="mbMore-78" role="group" aria-label="' + btn[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '">').test(c), '…controls a labelled group with that id (a disclosure: a few plain buttons, at every width)');
+    ok(!/role="menu"|role="menuitem"|aria-haspopup/.test(w.html), 'no ARIA menu roles it could not honour');
     ok(/<svg [^>]*aria-hidden="true"[^>]*><circle/.test(c.slice(c.indexOf('mb-more-btn'))), 'its three dots are decoration');
-    ok(c.indexOf('class="booking-actions mb-actions"') < c.indexOf('class="booking-actions mb-more"'), 'More comes LAST in the markup: at desktop widths what is seen and what Tab reaches are in the same order');
+    ok(c.indexOf('class="booking-actions mb-actions"') < c.indexOf('class="booking-actions mb-more"'), 'More comes LAST in the markup: the card\'s own actions are reached first');
     ok(/class="booking-actions mb-more"/.test(c), '.mb-more is a .booking-actions block: a touch that starts on it never begins a swipe-to-cancel (SWIPE_IGNORE_SELECTOR)');
     ok(/<button class="booking-action-btn" data-more-keep onclick="event\.stopPropagation\(\);bookClass\(77, this, 4\)" title="Add another spot">Add spot<\/button>/.test(w.cards[77]),
       'Add spot keeps the menu open (data-more-keep): bookClass shows its "…" on that very button');
@@ -443,6 +455,20 @@ module.exports = function (t) {
     const WANT = ['2h 15m', '2h', '2h', '10h', '30m', '1m', '1d 1h'];
     eq(LEFT.map((ms) => shown(ms, chipMath)), WANT, 'the pill rounds as the chip does: 2h 14m 40s → "2h 15m" ("In 2h 15m"), 2h → "2h", never "0m" (the last half minute reads "1m")');
     eq(LEFT.map((ms) => shown(ms)), WANT, '…and the same through its inline fallback, for settings.js run without app.js');
+
+    // 2026-12-13, P1: not on My Bookings — the first card there IS this class, and the pill's tap opens the tab already open.
+    const onTab = run(true, null, { _pillOnBookings: () => true });
+    eq([onTab.hidden, onTab.label], [true, null], 'My Bookings on screen: hidden the way "no class" hides it (aria-hidden, no has-next-pill: no room kept)');
+    ok(/RIDE: 45 &lt;x&gt; · Al &amp; Bo/.test(onTab.innerHTML), '…its words written all the same: back on another tab it shows them at once, with nothing to empty');
+    eq(run(true, null, { _pillOnBookings: () => false }).hidden, false, 'any other tab: shown, as before');
+    const obFrom = settingsSrc.indexOf('  function _pillOnBookings() {');
+    const onBookings = obFrom === -1 ? '' : settingsSrc.slice(obFrom, settingsSrc.indexOf('\n  }\n', obFrom));
+    ok(/document\.getElementById\('tab-bookings'\)/.test(onBookings) && /classList\.contains\('active'\)/.test(onBookings), 'which tab is on screen is read off the panel switchTab marks .active');
+    ok(/window\.refreshNextClassPill = function \(\) \{\s*if \(_pillEl\) updatePill\(\);\s*\};/.test(settingsSrc), 'refreshNextClassPill asks updatePill again (nothing before the pill exists)');
+    const tabsJs = t.readSource('js/tabs.js');
+    const sw = tabsJs.slice(tabsJs.indexOf('  window.switchTab = function'), tabsJs.indexOf('  window.switchTab = function') + 4000);
+    ok(sw.indexOf("p.classList.toggle('active', p.id === 'tab-' + tab);") !== -1 && sw.indexOf("if (typeof window.refreshNextClassPill === 'function') window.refreshNextClassPill();") > sw.indexOf("p.classList.toggle('active', p.id === 'tab-' + tab);"),
+      'switchTab asks it AFTER the panels have changed — a switch by hash or by code is no tap the pill hears');
   }
 
   // ════════════════════════════════════════════════════════════════════
@@ -617,7 +643,7 @@ module.exports = function (t) {
     flat.replace(/([^{}]+)\{[^{}]*\}/g, (m, sel) => { sel.split(',').forEach((s) => { s = s.trim(); if (s) selectors.push(s); }); return m; });
     ok(selectors.length > 120, 'rules were found (' + selectors.length + ' selectors)');
     // (A theme or intensity prefix narrows a rule; it cannot widen what the rule reaches.)
-    const scoped = /^(html\[data-ct-intensity="off"\] )?(#tab-bookings|#usualWeekCard|#usualWeekSheet|\.next-class-pill)\b|^body\.has-next-pill #tab-bookings\b/;
+    const scoped = /^(html\[data-ct-intensity="off"\] )?(#tab-bookings|#usualWeekCard|#usualWeekSheet|\.next-class-pill)\b/;
     eq(selectors.filter((s) => !scoped.test(s)), [], 'every selector starts at #tab-bookings / #usualWeekCard / #usualWeekSheet / .next-class-pill — nothing here can restyle a Discover card or a sheet');
     // (Handheld's hairline rings — the pill, the open More menu, the Find similar popup — went with it.)
     ok(!/data-theme/.test(css) && !/data-theme="gameboy"/.test(crispCss), 'no theme-scoped rule is left here (Handheld\'s rings went with Handheld)');
@@ -636,8 +662,9 @@ module.exports = function (t) {
       'phones: the button is pinned to the card\'s corner; the open card rides over the next one');
     ok(/grid-template-columns: repeat\(2, minmax\(0, auto\)\);/.test(rule('#tab-bookings .my-booking-card .mb-more-menu')), 'two columns: four actions stay inside their own card (never under the pill or the next card)');
     const desk = (/@media \(min-width: 1024px\) \{([\s\S]*?)\n\}/.exec(css) || [])[1] || '';
-    ok(/\.mb-more-btn \{ display: none; \}/.test(desk) && /\.mb-more-menu,[\s\S]*?position: static;\s*display: flex;/.test(desk) && /\.mb-more \{ position: static; grid-column: 1 \/ -1; \}/.test(desk),
-      'desktop: no More button — the same buttons inline, in the flow, under the action row');
+    // 2026-12-13, P24: inline at 1024px and up the four were a fourth row of buttons on every card.
+    ok(desk.length > 0 && !/\.mb-more/.test(desk) && !/\.mb-title/.test(desk),
+      'desktop: the More button and its drop-down are the phone\'s — nothing at 1024px un-pins, hides or flattens them');
     ok(/grid-template-columns: repeat\(auto-fill, minmax\(var\(--mb-col\), 1fr\)\);/.test(desk) && /\.mb-day-group > \.class-grid \{ display: contents; \}/.test(desk), '…and the cards in columns, each a cell of its own');
     // A folded billing period must stay folded: every rule here that gives .mb-period-body a `display`
     // is id-scoped (1,1,0) and outranks css/styles.css's `.collapsed .mb-period-body { display: none }` (0,3,0).
@@ -648,19 +675,9 @@ module.exports = function (t) {
       css.indexOf('#tab-bookings .mb-period-section.collapsed .mb-period-body { display: none; }') > css.indexOf('#tab-bookings .mb-period-body {\n    display: grid;'),
       '…so the fold is re-stated beside it at (1,3,0), AFTER the grid rule and inside the same media block: aria-expanded="false" never sits over cards that are still up');
 
-    // The pill: while it shows, the list ends far enough above it (phones: .tab-content is the scroller).
-    const root = {};
-    (/:root \{([\s\S]*?)\n\}/.exec(themeCss) || [])[1].replace(/(--[\w-]+):\s*([^;]+);/g, (m, k, v) => { root[k] = v.trim(); return m; });
-    const px = (k) => parseFloat(root[k]);
-    const tabsCss = t.readSource('css/tabs.css');
-    const barPad = Number((/\.tab-content \{ padding-bottom: calc\((\d+)px \+ env/.exec(tabsCss) || [])[1]);
-    const pillBottom = Number((/body \.next-class-pill \{ bottom: calc\((\d+)px \+ env/.exec(tabsCss) || [])[1]);
-    const pad = /@media \(max-width: 640px\) \{\s*body\.has-next-pill #tab-bookings \{ padding-bottom: calc\(var\((--[\w-]+)\) \+ var\((--[\w-]+)\) \+ env\(safe-area-inset-bottom\)\); \}/.exec(css) || [];
-    ok(barPad > 0 && pillBottom > 0 && !!pad[1], 'the three numbers can be read (tabs.css: the docked bar\'s clearance and the pill\'s offset; crisp.css: the padding)');
-    const listEnds = barPad + px(pad[1]) + px(pad[2]);
-    const pillTop = pillBottom + px('--tap-lg'); // the pill is a one-row chip, under --tap-lg tall
-    ok(listEnds >= pillTop + 16, 'at the end of the scroll the last card ends ' + (listEnds - pillTop) + 'px above the pill (list ends ' + listEnds + 'px up, pill top ' + pillTop + 'px up) — its actions are never covered');
-    ok(/body\.has-next-pill/.test(css) && (css.match(/has-next-pill/g) || []).length === 1, 'only WHILE the pill shows: hidden, the tab is exactly as tall as it was');
+    // The pill is not drawn on My Bookings (2026-12-13, P1: js/settings.js updatePill), so the tab
+    // keeps no room for it: the old "ends a pill higher" padding went with it.
+    eq(css.match(/has-next-pill/g) || [], [], 'no My Bookings rule hangs off has-next-pill any more: the pill never shows over this tab');
 
     // Touch, focus, motion, ink.
     ok(/min-height: var\(--tap-min\);\s*min-width: var\(--tap-min\);/.test(css) && /width: var\(--tap-min\);\s*height: var\(--tap-min\);/.test(rule('#tab-bookings .my-booking-card .mb-more-btn')),
@@ -679,13 +696,31 @@ module.exports = function (t) {
       'on the card: the three guaranteed inks, white-on-base, a pill\'s own ink, and the ink/surface pair of a surface pill — nothing else');
     ok(/\.is-late \.mb-primary-btn\.booked \{ --pill-ink: var\(--danger\); --pill-line: var\(--danger\); \}/.test(css) && /\.badge\.late-cancel-note \{ background: var\(--danger\); color: var\(--danger-ink\); \}/.test(css),
       'red appears ONLY in the late-cancel window: the Cancel outline and the one badge');
-    // "Leave waitlist" has no line of its own, so on a card that IS the surface it
-    // vanished. It takes the SHARED card's --cc-pill (crisp 9b.7), which steps down
-    // at "off". No prefixed rule of its own is left.
-    ok(/--pill-fill: var\(--cc-pill\);/.test(rule('#tab-bookings .my-booking-card.is-waitlisted .mb-primary-btn.booked')) &&
-      /html\[data-ct-intensity="off"\] \.class-card\[data-ct\] \{ --cc-pill: var\(--surface-2\); \}/.test(crispCss) &&
+    // "Leave waitlist" is the hollow class-colour outline (2026-12-13, P18): no fill, no shadow,
+    // a --ct-base ring — so it shows on a card that IS the surface ("off") with no rule of its own.
+    const leave = rule('#tab-bookings .my-booking-card.is-waitlisted .mb-primary-btn.booked');
+    ok(/--pill-fill: transparent;/.test(leave) && /--pill-line: var\(--ct-base\);/.test(leave) && /--pill-ink: var\(--ct-deep\);/.test(leave) && !/box-shadow/.test(leave) &&
       !/html\[[^\]]*\] #tab-bookings [^{]*\.mb-primary-btn/.test(css),
-      '"Off": the line-less surface pill takes the shared card\'s --cc-pill (one shade down) instead of vanishing');
+      'Leave waitlist: the hollow ring in the class base, the class ink, no shadow — visible at every intensity, "off" included');
+    // P19 option c: "Change" is a word on the seat line, its fingertip area still --tap-min.
+    const change = rule('#tab-bookings .my-booking-card .mb-badges > .mb-change-btn');
+    ok(/--pill-ink: var\(--ct-deep\);/.test(change) && /text-decoration: underline;/.test(change) && /margin-block: calc\(\(var\(--space-9\) - var\(--tap-min\)\) \/ 2\);/.test(change) && !/min-height/.test(change),
+      'Change: the class ink, underlined (an action, not another fact); it keeps the card buttons\' --tap-min height and gives the line back what that adds');
+    // P2: "Book again" is flat, and "Find it" is the quiet outline, no longer the accent fill.
+    const findIt = rule('#tab-bookings .rebook-hint-btn');
+    ok(/background: var\(--surface\);/.test(findIt) && /color: var\(--text\);/.test(findIt) && /box-shadow: inset 0 0 0 var\(--hairline\) var\(--line-strong\);/.test(findIt) && !/--accent/.test(findIt) && /min-height: var\(--tap-min\);/.test(findIt),
+      '"Find it": the quiet outline (.pill-outline\'s surface, ink and --line-strong ring), --tap-min tall — a suggestion, not the screen\'s primary');
+    ok(/box-shadow: none;/.test(rule('#tab-bookings .rebook-hint')) && /#tab-bookings #upcomingPanel ~ \.rebook-hint \{ margin-top: var\(--space-8\); \}/.test(css) && !/rebook-hint-eyebrow/.test(crispCss + t.readSource('css/styles.css')),
+      'the hint card is flat; under the list it stands a little further off the footer row; no eyebrow rule is left anywhere');
+    // The usual-week invitation as a notice (2026-12-13), and its way back.
+    ok(/background: var\(--surface\);/.test(rule('#usualWeekCard.is-invite')) && /width: var\(--tap-min\);\s*height: var\(--tap-min\);/.test(rule('#usualWeekCard .usual-week-dismiss')) &&
+      /#usualWeekCard \.usual-week-dismiss:focus-visible \{ outline: var\(--focus-ring\)/.test(css),
+      'the notice is a surface; its × is a --tap-min box with the focus ring');
+    const layout = t.readSource('css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    ok(/\n\.usual-week-invite \{[^}]*display: grid;[^}]*grid-template-areas: "text close" "act act";/.test(layout) &&
+      /@media \(min-width: 641px\) \{\s*\.usual-week-invite \{ grid-template-columns: minmax\(0, 1fr\) auto auto; grid-template-areas: "text act close"; \}/.test(layout) &&
+      !/\.usual-week-invite \{ flex-direction: column; align-items: stretch; \}/.test(layout),
+      'layout: on a phone the sentence beside its ×, the button under it (never stretched); from 641px one row');
     ok(/html\[data-ct-intensity="off"\] #usualWeekCard \.usual-week-entry \{ background: var\(--sunken\); \}/.test(css),
       '"Off": a usual-week row on the surface card steps down to the sunken well (tests/suites/9a-foundation.js holds the inks on it)');
     // ONE component: what the shared card says is not said again here.
@@ -724,7 +759,7 @@ module.exports = function (t) {
   {
     const cal = t.readSource('js/calendar.js');
     const rowSrc = cal.slice(cal.indexOf('function renderCalendarActions()'), cal.indexOf('// Inject styles'));
-    ok(/>Add to calendar<\/button>/.test(rowSrc) && />Calendar sync settings<\/button>/.test(rowSrc) && !/[\u{1F300}-\u{1FAFF}]/u.test(rowSrc), '"Add to calendar" / "Calendar sync settings", in words');
+    ok(/>Add to calendar<svg /.test(rowSrc) && />Calendar sync settings<\/button>/.test(rowSrc) && !/[\u{1F300}-\u{1FAFF}]/u.test(rowSrc), '"Add to calendar" / "Calendar sync settings", in words (the web\'s chevron is a line mark, aria-hidden)');
     ok(/onclick="event\.stopPropagation\(\);openSettings\('calendar'\)" title="Native calendar sync">Calendar sync settings<\/button>/.test(rowSrc),
       'the app\'s "Calendar sync settings" opens Settings AT Calendar sync (it landed on Reminders, the section below the fold), as Membership\'s row does');
 
@@ -742,7 +777,24 @@ module.exports = function (t) {
     eq((app.html.match(/class="mb-list-footer"/g) || []).length, 1, 'one footer');
     ok(app.html.trim().endsWith(footer(app.html).trim()) && footer(app.html).length > 0, '…and it is the LAST thing in the list: under both billing periods, folded or not');
     eq(names(footer(app.html)), ['Calendar sync settings', 'View full history'], 'in the app: the one calendar button and the way into history, side by side');
-    eq(names(footer(world({ bookings: BOOKINGS, events: EVENTS, cal: () => realRow(false) }).html)), ['Add to calendar', 'Google Calendar', 'Download .ics', 'View full history'], 'on the web: the three calendar buttons, then history, all in sentence case (it read "Add to Calendar" · "Google Cal" · "Download")');
+    // 2026-12-13, P24: on the web the three exports are ONE "Add to calendar" that discloses them.
+    const webFooter = footer(world({ bookings: BOOKINGS, events: EVENTS, cal: () => realRow(false) }).html);
+    const btnName = (b) => />([^<]*)</.exec(b)[1];
+    eq((webFooter.match(/<button[^>]*>[^<]*(?:<svg[\s\S]*?<\/svg>)?<\/button>/g) || []).map(btnName), ['Add to calendar', 'Calendar app', 'Google Calendar', 'Download .ics', 'View full history'],
+      'on the web: "Add to calendar", its three exports, then history, all in sentence case (it read "Add to Calendar" · "Google Cal" · "Download")');
+    const web = realRow(false);
+    ok(/^<div class="cal-actions cal-export">\s*<button type="button" class="cal-btn cal-menu-btn" aria-expanded="false" aria-controls="calExportMenu" onclick="event\.stopPropagation\(\);toggleBookingMore\(this\)">Add to calendar<svg class="cal-menu-chevron"[^>]*aria-hidden="true"[^>]*>/.test(web),
+      '…ONE disclosure button: aria-expanded + aria-controls, driven by the card More menu\'s own toggle (Escape, a tap outside, the arrow keys), never bubbling');
+    ok(/<div class="cal-menu" id="calExportMenu" role="group" aria-label="Add to calendar">/.test(web) && !/role="menu"/.test(web), '…controlling a labelled group (a disclosure, not an ARIA menu)');
+    eq(['openICSInCalendar()', 'addToGoogleCalendar()', 'downloadICS()'].map((fn) => web.indexOf('onclick="event.stopPropagation();' + fn + '"') > web.indexOf('id="calExportMenu"')), [true, true, true],
+      '…and the three exports keep their own handlers, inside the menu: nothing the row could do is gone');
+    const crispCal = t.readSource('css/crisp.css');
+    ok(/#tab-bookings \.cal-export \.cal-menu \{[^}]*position: absolute;[^}]*bottom: calc\(100% \+ var\(--space-1\)\);[^}]*display: none;/.test(crispCal) &&
+      /#tab-bookings \.cal-export \.cal-menu-btn\[aria-expanded="true"\] \+ \.cal-menu \{ display: flex; \}/.test(crispCal),
+      'the menu opens UPWARD (the row ends the list: a drop-down lands under the tab bar) and shows off aria-expanded alone');
+    const appJs = t.readSource('js/app.js');
+    ok(/list\.querySelector\('\.cal-menu-btn\[aria-expanded="true"\]'\)/.test(appJs) && /#upcomingList \.cal-menu-btn\[aria-expanded="true"\]/.test(appJs),
+      'an open calendar menu holds a background repaint off, as an open More menu does (_bookingsListBusy, _bookingsRepaintSafe)');
     ok(/<button type="button" class="cal-btn mb-history-btn" onclick="event\.stopPropagation\(\);openHistoryModal\(\)">View full history<\/button>/.test(footer(app.html)),
       'the history button wears the calendar buttons\' own pill (.cal-btn) and opens the same modal');
     eq(names(footer(world({ bookings: { 70: place(900) }, events: EVENTS, cal: () => realRow(true) }).html)), ['View full history'], 'a waitlist place alone: nothing to export, so the row is history by itself');

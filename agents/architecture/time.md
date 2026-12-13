@@ -36,7 +36,7 @@ same answers.
 
 ### Clock times are 24-hour
 
-**Clock times (24-hour)**: every time the app prints or speaks is zero-padded 24-hour "HH:MM" — "06:30", "18:30", never "6:30pm" — on cards, the class sheet, the picker header, confirm dialogs, toasts, `announce()` lines and aria-labels, the Booked sheet, "Free cancel until Sun 19:30", waitlist "accept by 17:45", "Tomorrow 07:00", the clash line ("Clashes with your 07:00 Ride"), Stats ("Mondays ~07:00", "Fridays at 07:30", Favourite time "18:30" — the busiest hour at ITS most-voted minute, the vote Habits takes; never a bare hour dressed as a time), the usual week, the instructor profile, the history list, the share text and the welcome's illustrations.
+**Clock times (24-hour)**: every time the app prints or speaks is zero-padded 24-hour "HH:MM" — "06:30", "18:30", never "6:30pm" — on cards, the class sheet, the picker header, confirm dialogs, toasts, `announce()` lines and aria-labels, the Booked sheet, "Free cancel until Sun 19:30", waitlist "accept by 17:45", the clash line ("Clashes with your 07:00 Ride"), Stats ("Mondays ~07:00", "Fridays at 07:30", Favourite time "18:30" — the busiest hour at ITS most-voted minute, the vote Habits takes; never a bare hour dressed as a time), the usual week, the instructor profile, the history list, the share text and the welcome's illustrations.
 
 ### The `_clock24` formatter
 

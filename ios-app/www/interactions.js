@@ -226,8 +226,9 @@
   // Only a button that cancels or leaves (.booked): "Claim spot" BOOKS a seat,
   // a past class has no button, and a disabled one is already mid-request.
   const SWIPE_BUTTON_SELECTOR = '.mb-primary-btn.booked:not(:disabled)';
-  // Touches that start on the card's own controls belong to those controls.
-  const SWIPE_IGNORE_SELECTOR = '.booking-actions, .up-seat-chip, .mb-primary-btn, .find-similar-popup';
+  // Touches that start on the card's own controls belong to those controls
+  // (.mb-change-btn: a seat's "Change", on the seat-chip line).
+  const SWIPE_IGNORE_SELECTOR = '.booking-actions, .up-seat-chip, .mb-change-btn, .mb-primary-btn, .find-similar-popup';
 
   // 'scroll' = vertical intent, give the touch back; null = too early to say.
   function swipeDirection(dx, dy) {

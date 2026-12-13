@@ -787,6 +787,17 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
 }
 
 .toast.show { opacity: 1; transform: translateY(0); }
+/* While a dialog is up the toast rides at the TOP (js/app.js toast /
+   _toastFollowDialogs, 2026-12-13 P1), clear of the sheet's own action strip —
+   Book, the usual-week sheet's spend button, the picker's confirm — and of the
+   status bar / Dynamic Island. It drops in from above. (0,2,0): it beats every
+   .toast rule, the phone one that sets `bottom` included. */
+.toast.is-top {
+  top: max(var(--space-7), calc(env(safe-area-inset-top) + var(--space-3)));
+  bottom: auto;
+  transform: translateY(calc(var(--space-4) * -1));
+}
+.toast.is-top.show { transform: translateY(0); }
 /* toast(msg, type) has always set the type as a class; nothing styled it, so
    "Can't reach Psycle" and "You're booked in" were the same neutral panel.
    An edge stripe AND a glyph, because the two inks are the same hue in
@@ -2233,14 +2244,6 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
   flex: 1;
 }
 
-.rebook-hint-eyebrow {
-  font-size: var(--text-2xs, 9px);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--accent, #e94560);
-  font-weight: var(--weight-strong);
-}
-
 .rebook-hint-main {
   font-size: var(--text-md, 14px);
   font-weight: var(--weight-label);
@@ -2271,9 +2274,10 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
 .rebook-hint-btn:hover { filter: brightness(1.08); }
 .rebook-hint-btn:active { transform: scale(0.96); }
 
-/* ── Your usual week (weekly template) — sits right under the rebook hint.
-   Lines up with .upcoming-panel below it; theme tokens only, so the theme
-   colours it. Buttons reuse .week-template-btn. ── */
+/* ── Your usual week (weekly template) — at the top of My Bookings (its
+   invitation too, as a notice; put away, a quiet button at the end: js/tabs.js
+   _placeUsualWeekCard). Lines up with .upcoming-panel; theme tokens only, so
+   the theme colours it. Buttons reuse .week-template-btn. ── */
 .usual-week {
   margin: var(--space-7) var(--space-9) 0;
 }
@@ -2380,21 +2384,31 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
 
 .usual-week .week-template-btn { min-height: var(--tap-min); }
 
+/* The invitation notice: the sentence beside its ×, the button under the
+   sentence (left, never stretched); from 641px all three on one row. */
 .usual-week-invite {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "text close" "act act";
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-3) var(--space-3);
 }
 
 .usual-week-invite-text {
-  flex: 1;
+  grid-area: text;
   min-width: 0;
   font-size: var(--text-base);
   line-height: 1.45;
   color: var(--text-muted);
 }
 
-.usual-week-invite .week-template-btn { flex-shrink: 0; }
+.usual-week-invite .week-template-btn { grid-area: act; justify-self: start; }
+.usual-week-dismiss { grid-area: close; align-self: start; }
+
+@media (min-width: 641px) {
+  .usual-week-invite { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "text act close"; }
+  .usual-week-dismiss { align-self: center; }
+}
 
 /* The sheet: a confirm dialog with a list in it. One step UNDER the toast
    (999), so Psycle's own reason for a refused booking stays readable. */
@@ -2492,7 +2506,6 @@ label.usual-week-pick { cursor: pointer; }
 
 @media (max-width: 640px) {
   .usual-week { margin: var(--space-5) var(--space-7) 0; }
-  .usual-week-invite { flex-direction: column; align-items: stretch; }
 }
 
 .find-similar-predicted {

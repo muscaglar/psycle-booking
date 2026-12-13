@@ -334,10 +334,18 @@ function renderCalendarActions() {
       <button class="cal-btn" onclick="event.stopPropagation();openSettings('calendar')" title="Native calendar sync">Calendar sync settings</button>
     </div>`;
   }
-  return `<div class="cal-actions">
-    <button class="cal-btn" onclick="event.stopPropagation();openICSInCalendar()" title="Open in Calendar app">Add to calendar</button>
-    <button class="cal-btn" onclick="event.stopPropagation();addToGoogleCalendar()" title="Open in Google Calendar">Google Calendar</button>
-    <button class="cal-btn" onclick="event.stopPropagation();downloadICS()" title="Download .ics file">Download .ics</button>
+  // The web: ONE "Add to calendar" that discloses its three exports (P24 — three
+  // pills for one job wrapped the footer onto two rows). The card's More menu
+  // drives it (app.js toggleBookingMore): aria-expanded alone shows the menu, so
+  // opening it changes no class and no label in the list (_commitBookingsHtml
+  // leaves an open menu alone); Escape, a tap outside and the arrow keys as there.
+  return `<div class="cal-actions cal-export">
+    <button type="button" class="cal-btn cal-menu-btn" aria-expanded="false" aria-controls="calExportMenu" onclick="event.stopPropagation();toggleBookingMore(this)">Add to calendar<svg class="cal-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9.5l6 6 6-6"/></svg></button>
+    <div class="cal-menu" id="calExportMenu" role="group" aria-label="Add to calendar">
+      <button class="cal-btn" onclick="event.stopPropagation();openICSInCalendar()" title="Open in Calendar app">Calendar app</button>
+      <button class="cal-btn" onclick="event.stopPropagation();addToGoogleCalendar()" title="Open in Google Calendar">Google Calendar</button>
+      <button class="cal-btn" onclick="event.stopPropagation();downloadICS()" title="Download .ics file">Download .ics</button>
+    </div>
   </div>`;
 }
 

@@ -285,6 +285,9 @@
     panels.forEach(function (p) {
       p.classList.toggle('active', p.id === 'tab-' + tab);
     });
+    // The next-class pill is not drawn on My Bookings (js/settings.js
+    // updatePill): a switch by hash or by code is no tap it hears, so ask it.
+    if (typeof window.refreshNextClassPill === 'function') window.refreshNextClassPill();
     // All four panels share ONE scroller, so an offset kept from a taller tab
     // opens the next one mid-page, or clamped to its very bottom. Which
     // scroller depends on width: at <=640px the body is overflow:hidden and
@@ -1270,15 +1273,33 @@
     renderUsualWeekCard();
   };
 
-  // Right after #rebookHint — a node app.js removes and re-creates in front of
-  // #upcomingPanel whenever it likes. And never two "book your regulars" cards:
-  // with a saved week this card is the richer one, so the single-class hint
-  // (which says the same thing again) steps aside.
+  // Where the card sits on My Bookings (2026-12-13, P6 and the owner's call on
+  // the invitation):
+  //   • a saved week (folded or not) and the invitation — a notice with a × —
+  //     at the TOP: in front of the "Book again?" hint while that is up there
+  //     (nothing held), else in front of #upcomingPanel. A saved week hides the
+  //     hint: never two "book your regulars" cards, and this is the richer one.
+  //   • the invitation once dismissed (.is-later): a quiet "Save my usual week"
+  //     at the END of the tab, after the list and the hint under it.
+  // app.js removes and re-creates #rebookHint whenever it likes — above the
+  // panel with nothing held, under it otherwise (renderRebookHint) — so this
+  // runs again from an observer on the tab's children: a node is moved only
+  // when it is not where it belongs, so the move ends the loop it starts.
   function _placeUsualWeekCard(card) {
+    var tab = card.parentNode;
+    if (!tab) return;
     var hint = document.getElementById('rebookHint');
-    if (!hint || hint.parentNode !== card.parentNode) return;
-    if (hint.nextElementSibling !== card) hint.parentNode.insertBefore(card, hint.nextSibling);
-    hint.style.display = card.classList.contains('has-template') ? 'none' : '';
+    if (hint && hint.parentNode !== tab) hint = null;
+    if (card.classList.contains('is-later')) {
+      if (tab.lastElementChild !== card) tab.appendChild(card);
+    } else if (card.style.display !== 'none') {
+      var panel = document.getElementById('upcomingPanel');
+      if (panel && panel.parentNode !== tab) panel = null;
+      // The hint above the panel (4 = the panel FOLLOWS it): the card goes first.
+      var ref = (hint && panel && (hint.compareDocumentPosition(panel) & 4)) ? hint : (panel || hint);
+      if (ref && card.nextElementSibling !== ref) tab.insertBefore(card, ref);
+    }
+    if (hint) hint.style.display = card.classList.contains('has-template') ? 'none' : '';
   }
 
   // The hint is re-made outside any event this module hears (first paint), so
@@ -1299,6 +1320,8 @@
   // entries and the two quiet actions (Update from my bookings · Clear).
 
   var UW_COLLAPSED_KEY = 'psycle_usual_week_collapsed';
+  // '1' once the member has put the invitation away with its × (absent: it shows).
+  var UW_INVITE_DISMISSED_KEY = 'psycle_usual_week_invite_dismissed';
 
   // Stored '1' = collapsed; anything else there (absent, junk, an import's
   // "true") = expanded. What the member did in THIS page session (`mem`: true /
@@ -1372,6 +1395,25 @@
         '</div>' +
       '</div>';
   }
+
+  // The invitation — nothing saved yet, but classes to save — is a NOTICE at
+  // the top of My Bookings (2026-12-13, the owner: "should be a dismissable
+  // toast at the top"): it stays until its × puts it away, for good
+  // (dismissUsualWeekInvite). The sentence and the button say what they said.
+  // `closeMark` is the line × (app.js _uiIcon), handed in: this block is DOM-free.
+  function _uwInviteHtml(closeMark) {
+    return '<div class="usual-week-invite">' +
+        '<span class="usual-week-invite-text">Same classes every week? Save them once, then book them together.</span>' +
+        '<button type="button" class="week-template-btn pill-btn pill-outline" onclick="saveWeekAsTemplate()">Save my usual week</button>' +
+        '<button type="button" class="usual-week-dismiss" onclick="dismissUsualWeekInvite()" aria-label="Dismiss">' + (closeMark || '×') + '</button>' +
+      '</div>';
+  }
+
+  // Put away, the invitation leaves its way back: the same button, in the text
+  // look, at the end of the tab (_placeUsualWeekCard) — never a second notice.
+  function _uwLaterHtml() {
+    return '<button type="button" class="week-template-btn pill-btn pill-quiet usual-week-later" onclick="saveWeekAsTemplate()">Save my usual week</button>';
+  }
   // ── pure:usual-week-card:end ──
 
   // Collapsed or not: localStorage psycle_usual_week_collapsed ('1' | absent),
@@ -1392,6 +1434,28 @@
       else localStorage.setItem(UW_COLLAPSED_KEY, '1');
     } catch (e) {}
   }
+
+  // Dismissed or not: localStorage psycle_usual_week_invite_dismissed ('1' |
+  // absent), read at every paint like the fold (the iOS restore can land after
+  // the first one); this page session's own choice wins where storage is blocked.
+  var _uwInviteDismissedMem = false;
+  function _uwInviteDismissed() {
+    if (_uwInviteDismissedMem) return true;
+    try { return localStorage.getItem(UW_INVITE_DISMISSED_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  // The notice's ×. The way back stays on the tab (_uwLaterHtml), and the toast
+  // says where — so nothing the member could do before is gone.
+  window.dismissUsualWeekInvite = function () {
+    _uwInviteDismissedMem = true;
+    try {
+      if (typeof window._psycleSafeSetItem === 'function') window._psycleSafeSetItem(UW_INVITE_DISMISSED_KEY, '1');
+      else localStorage.setItem(UW_INVITE_DISMISSED_KEY, '1');
+    } catch (e) {}
+    _uwLog('usual-week:invite-dismiss');
+    renderUsualWeekCard();
+    toast('You can still save your usual week from the bottom of My Bookings.', 'info');
+  };
 
   // The head's button. IN PLACE — no repaint: the button that was pressed stays
   // the same node, so it keeps the focus (and a screen reader's cursor), and its
@@ -1444,22 +1508,26 @@
     card.classList.toggle('has-template', template.length > 0);
     var focusedIdx = _uwFocusedButton(card, document);
 
-    // Only a saved week folds: the invitation below is one line already.
+    // Only a saved week folds: the invitation is a short notice already.
     var collapsed = template.length > 0 && _uwIsCollapsed();
     card.classList.toggle('is-collapsed', collapsed);
     var html = '';
+    var invite = false;
+    var later = false;
 
     if (template.length) {
       // Head (the disclosure + the one primary) over the body it folds away: pure:usual-week-card.
       html = _uwCardHtml(template, collapsed);
     } else if (signedIn && (_collectDisplayedWeekTemplate().length || _usualWeekFromHistory().length)) {
-      // Nothing saved yet: a one-line invitation, not a second card under the hint.
-      html =
-        '<div class="usual-week-invite">' +
-          '<span class="usual-week-invite-text">Same classes every week? Save them once, then book them together.</span>' +
-          '<button type="button" class="week-template-btn pill-btn pill-outline" onclick="saveWeekAsTemplate()">Save my usual week</button>' +
-        '</div>';
+      // Nothing saved yet: the invitation — a notice at the top with its ×,
+      // or, once put away, the quiet button at the end of the tab.
+      later = _uwInviteDismissed();
+      invite = !later;
+      html = later ? _uwLaterHtml() : _uwInviteHtml(typeof _uiIcon === 'function' ? _uiIcon('close', 18) : '');
     }
+    // (Before placement: _placeUsualWeekCard reads them.)
+    card.classList.toggle('is-invite', invite);
+    card.classList.toggle('is-later', later);
     // This runs on every bookings:loaded / booking / auth event, nearly always
     // with nothing new to say. What is already on the card is not written again:
     // the buttons stay the same nodes — focus, a screen reader's cursor and a

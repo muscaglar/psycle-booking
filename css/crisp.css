@@ -2640,7 +2640,29 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   font-weight: var(--weight-label);
   font-variant-numeric: tabular-nums;
 }
-/* Waitlisted / Spot offered / From waitlist: the dashed class badge. */
+/* "Spot 7 · Change" (2026-12-13, P19 option c): a seat's Change is a word on
+   the seat-chip line, in the class ink and underlined — an action, set apart
+   from the countdown after it. Its tap area stays --tap-min tall without making
+   the line taller; the "·" is its own aria-hidden span, so the underline stays
+   on the word. */
+#tab-bookings .my-booking-card .mb-badges > .mb-change-btn {
+  --pill-ink: var(--ct-deep);
+  min-width: 0;
+  margin-block: calc((var(--space-9) - var(--tap-min)) / 2);
+  padding: 0 var(--space-2);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.2em;
+}
+#tab-bookings .my-booking-card .mb-badges > .mb-change-sep {
+  margin-right: calc(var(--space-3) * -1);
+  color: var(--ct-ink-2);
+  font-size: var(--type-meta);
+}
+/* Spot offered / From waitlist / a place with no line of its own: the dashed
+   class badge (a place's status line says "Waitlisted" in words: no badge). */
 #tab-bookings .my-booking-card .badge.waitlist {
   border: var(--hairline) dashed var(--ct-base);
   color: var(--ct-deep);
@@ -2724,15 +2746,14 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 /* …red, ink and line, only once cancelling costs a credit (.pill-danger): the
    one strong outline on a card. */
 #tab-bookings .my-booking-card.is-late .mb-primary-btn.booked { --pill-ink: var(--danger); --pill-line: var(--danger); }
-/* Leave waitlist: the quiet fill on a tinted card (.pill-secondary). It has no
-   line of its own, so its fill is the shared card's --cc-pill (9b.7): the
-   surface, stepping one shade down wherever the card IS the surface ("off"). */
+/* Leave waitlist: the hollow class-colour outline (.pill-ct-outline, 2026-12-13
+   P18) — no fill and no shadow: it gives up a place, so it is not the raised
+   control it was. The ring is the class base on the dashed card it sits on. */
 #tab-bookings .my-booking-card.is-waitlisted .mb-primary-btn.booked {
-  --pill-fill: var(--cc-pill);
+  --pill-fill: transparent;
   --pill-ink: var(--ct-deep);
-  --pill-line: transparent;
+  --pill-line: var(--ct-base);
   padding: 0 var(--space-7);
-  box-shadow: var(--shadow-soft);
 }
 /* Claim spot / Check for a spot while it leads: the class primary (.pill-primary). */
 #tab-bookings .my-booking-card .mb-primary-btn:not(.booked) {
@@ -2744,8 +2765,8 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 /* A place's companion action speaks in the class ink. */
 #tab-bookings .my-booking-card.is-waitlisted .mb-actions .booking-action-btn { --pill-ink: var(--ct-deep); }
 
-/* "Free cancel until / Thu 06:30" beside the button; what follows it
-   (Change spot) is pushed to the far end. */
+/* "Free cancel until / Thu 06:30" beside the button; what follows it (a
+   place's companion action) is pushed to the far end. */
 #tab-bookings .my-booking-card .mb-cancel-deadline {
   margin: 0 auto 0 0;
   font-size: var(--type-label);
@@ -2827,7 +2848,9 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   #tab-bookings .my-booking-card .mb-more-menu .booking-action-btn:hover { background: var(--surface-2); }
 }
 
-/* Desktop: room for everything — the same buttons inline, no More button. */
+/* Desktop: the cards in columns. The secondary actions stay behind the same
+   ••• as on a phone (2026-12-13, P24: inline they were a fourth row of buttons
+   on every card). */
 @media (min-width: 1024px) {
   #tab-bookings .upcoming-list,
   #tab-bookings .mb-period-body {
@@ -2845,28 +2868,6 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   /* Every card is a cell of its own: two classes on one day sit side by side. */
   #tab-bookings .mb-day-group,
   #tab-bookings .mb-day-group > .class-grid { display: contents; }
-  #tab-bookings .my-booking-card .mb-title { padding-right: 0; }
-  #tab-bookings .my-booking-card .mb-more { position: static; grid-column: 1 / -1; }
-  #tab-bookings .my-booking-card .mb-more-btn { display: none; }
-  #tab-bookings .my-booking-card .mb-more-menu,
-  #tab-bookings .my-booking-card .mb-more-btn[aria-expanded="true"] + .mb-more-menu {
-    position: static;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-3);
-    width: auto;
-    max-width: none;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  #tab-bookings .my-booking-card .mb-more-menu .booking-action-btn {
-    --pill-ink: var(--ct-ink-2);
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-full);
-    font-size: var(--type-meta);
-  }
 }
 
 /* ── 5. Saved copy, skeleton, calendar row, history, queue line ── */
@@ -2882,11 +2883,11 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   border-radius: var(--radius-card);
   background: var(--surface);
 }
-/* The list's footer: ONE wrapping row of quiet pills on the cards' left edge —
-   the calendar action(s), then "View full history". .cal-actions is calendar.js's
-   own wrapper: flattened (display: contents), so its buttons and the history
-   button share this row's gap and baseline whether it holds one button (the
-   app) or three (the web).
+/* The list's footer: ONE row of quiet pills on the cards' left edge — the
+   calendar action, then "View full history". .cal-actions is calendar.js's own
+   wrapper: flattened (display: contents), so its button and the history button
+   share this row's gap and baseline. On the web it is ONE "Add to calendar"
+   holding its three exports (.cal-export, 2026-12-13 P24), below.
    (calendar.js injects its own .cal-btn styles after every sheet: the id wins.) */
 #tab-bookings .mb-list-footer {
   display: flex;
@@ -2896,6 +2897,37 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   margin: var(--space-5) 0 0;
 }
 #tab-bookings .mb-list-footer .cal-actions { display: contents; }
+/* The web's "Add to calendar": a disclosure in the More menu's look, shown off
+   aria-expanded alone (js/app.js toggleBookingMore). It opens UPWARD: the row
+   ends the list, so a drop-down would land under the tab bar or the page's end. */
+#tab-bookings .mb-list-footer .cal-actions.cal-export { position: relative; display: inline-flex; margin: 0; }
+#tab-bookings .cal-export .cal-menu-chevron { flex: none; width: var(--space-6); height: var(--space-6); margin-left: var(--space-2); transition: transform var(--transition-base); }
+#tab-bookings .cal-export .cal-menu-btn[aria-expanded="true"] { color: var(--text); box-shadow: inset 0 0 0 var(--hairline) var(--text); }
+#tab-bookings .cal-export .cal-menu-btn[aria-expanded="true"] .cal-menu-chevron { transform: rotate(180deg); }
+#tab-bookings .cal-export .cal-menu {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  gap: var(--mb-hair);
+  width: max-content;
+  padding: var(--space-2);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+#tab-bookings .cal-export .cal-menu-btn[aria-expanded="true"] + .cal-menu { display: flex; }
+#tab-bookings .cal-export .cal-menu .cal-btn {
+  justify-content: flex-start;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-xl);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+#tab-bookings .cal-export .cal-menu .cal-btn:focus-visible { outline-offset: calc(var(--focus-offset) * -1); }
 #tab-bookings .cal-actions {
   gap: var(--space-3);
   margin: var(--space-5) 0 0;
@@ -2927,6 +2959,7 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 @media (hover: hover) {
   #tab-bookings .cal-btn:hover,
   #tab-bookings .history-in-bookings-btn:hover { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 var(--hairline) var(--line-strong); }
+  #tab-bookings .cal-export .cal-menu .cal-btn:hover { background: var(--surface-2); box-shadow: none; }
 }
 #tab-bookings .history-in-bookings-btn { display: flex; width: fit-content; margin: var(--space-8) auto 0; }
 #tab-bookings .mb-queue-status {
@@ -2940,7 +2973,10 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   font-weight: var(--weight-label);
 }
 
-/* ── 6. "Book again?" — a surface on the ground (crisp:9a "One surface") ── */
+/* ── 6. "Book again?" — a flat surface on the ground (crisp:9a "One surface") ──
+   No eyebrow and no shadow (2026-12-13, P2): the class and "You usually go …"
+   say it. Above the list with nothing held; under it, after the footer row,
+   while the member holds a class (P6, js/app.js renderRebookHint). */
 #tab-bookings .rebook-hint {
   gap: var(--space-5);
   max-width: none;
@@ -2949,29 +2985,34 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   border: 0;
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-surface);
+  box-shadow: none;
 }
-#tab-bookings .rebook-hint-eyebrow {
-  font-size: var(--type-meta);
-  font-weight: var(--weight-label);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-muted);
+#tab-bookings #upcomingPanel ~ .rebook-hint { margin-top: var(--space-8); }
+/* …on the list's own edges (css/styles.css .upcoming-panel, .usual-week): it
+   sat a step wider than the cards above it from 641px. */
+@media (min-width: 641px) {
+  #tab-bookings .rebook-hint { margin-inline: var(--space-9); }
 }
 #tab-bookings .rebook-hint-main { font-size: var(--type-title); font-weight: var(--weight-strong); color: var(--text-heading); }
 #tab-bookings .rebook-hint-sub { font-size: var(--type-meta); color: var(--text-muted); }
+/* "Find it": the quiet outline (.pill-outline), no longer the accent fill — a
+   suggestion, not the screen's primary. */
 #tab-bookings .rebook-hint-btn {
   min-height: var(--tap-min);
   padding: 0 var(--space-7);
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 var(--hairline) var(--line-strong);
   /* (a <button> does not inherit the page's face) */
   font-family: var(--font-body);
   font-size: var(--type-meta);
   font-weight: var(--weight-strong);
 }
 #tab-bookings .rebook-hint-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@media (hover: hover) {
+  #tab-bookings .rebook-hint-btn:hover { filter: none; box-shadow: inset 0 0 0 var(--hairline) var(--text); }
+}
 
 /* ── 7. Your usual week: a surface card of COMPACT class components ── */
 #usualWeekCard.has-template {
@@ -3102,8 +3143,38 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 @media (min-width: 1024px) {
   #usualWeekCard .usual-week-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
 }
-#usualWeekCard .usual-week-invite { gap: var(--space-5); }
-#usualWeekCard .usual-week-invite-text { font-size: var(--type-meta); color: var(--text-muted); }
+/* The invitation: a NOTICE at the top of the tab (2026-12-13, the owner's P2
+   call) — a flat surface with its × in the corner, kept until dismissed. On a
+   phone the sentence beside the ×, the button under it; from 641px one row.
+   (Layout: css/styles.css.) */
+#usualWeekCard.is-invite {
+  padding: var(--space-5) var(--space-3) var(--space-5) var(--space-7);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+#usualWeekCard .usual-week-invite-text { font-size: var(--type-meta); color: var(--text); }
+#usualWeekCard .usual-week-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--type-mark-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+#usualWeekCard .usual-week-dismiss svg { display: block; flex: none; width: var(--tile-sm); height: var(--tile-sm); }
+#usualWeekCard .usual-week-dismiss:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -1); }
+@media (hover: hover) {
+  #usualWeekCard .usual-week-dismiss:hover { background: var(--sunken); color: var(--text-heading); }
+}
+/* Put away: the way back, a quiet word at the end of the tab. */
+#usualWeekCard.is-later { display: flex; justify-content: center; margin-top: var(--space-5); }
 
 /* …and the same compact component in the sheet that books it. */
 #usualWeekSheet .usual-week-pick { align-items: center; gap: var(--space-4); }
@@ -3243,7 +3314,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 #usualWeekSheet .usual-week-plan::after { bottom: 0; margin-top: calc(var(--hairline) * -1); }
 #usualWeekSheet .usual-week-row:first-child { border-top-color: transparent; }
 
-/* ── 8. The next-class pill: docked over the tab bar, the list padded under it ── */
+/* ── 8. The next-class pill: docked over the tab bar, on every tab but My Bookings ── */
 .next-class-pill {
   gap: 0;
   padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3);
@@ -3277,11 +3348,8 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
    carries the transition. */
 .next-class-pill.is-tucked { opacity: 0; transform: translateX(-50%) translateY(var(--space-8)); pointer-events: none; }
 .next-class-pill.is-tucked:focus-visible { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
-/* While it shows, My Bookings ends a pill higher, so the last card's actions
-   can always be scrolled clear of it. (Wider screens: css/settings.css.) */
-@media (max-width: 640px) {
-  body.has-next-pill #tab-bookings { padding-bottom: calc(var(--tap-lg) + var(--space-10) + env(safe-area-inset-bottom)); }
-}
+/* (It is not drawn on My Bookings, 2026-12-13 P1 — js/settings.js updatePill —
+   so that tab keeps no room for it.) */
 
 @media (prefers-reduced-motion: reduce) {
   #tab-bookings .my-booking-card .mb-primary-btn,
@@ -3289,6 +3357,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   #tab-bookings .my-booking-card .mb-more-btn,
   #tab-bookings .mb-period-chevron,
   #tab-bookings .cal-btn,
+  #tab-bookings .cal-export .cal-menu-chevron,
   #tab-bookings .history-in-bookings-btn { transition: none; }
   /* The pill neither slides nor fades: it is simply not drawn, then drawn. */
   .next-class-pill { transition: none; }

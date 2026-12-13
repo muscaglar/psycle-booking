@@ -236,7 +236,7 @@ module.exports = async function (t) {
     t.eq(chip('2026-09-17T18:00:00', '2026-09-17T17:00:20'), 'In 1h', 'chip, 59m40s to go: "In 1h" (was "In 60 min")');
     t.eq([chip('2026-09-17T18:00:00', '2026-09-17T15:45:00'), chip('2026-09-17T18:00:00', '2026-09-17T17:15:00')], ['In 2h 15m', 'In 45 min'], 'chip: ordinary times unchanged');
     t.eq([chip('2026-09-18T07:00:00', '2026-09-17T20:00:00'), chip('2026-09-19T07:00:00', '2026-09-17T20:00:00'), chip('2026-09-17T07:00:00', '2026-09-17T20:00:00')],
-      ['Tomorrow 07:00', null, null], 'chip: tomorrow, later and past classes unchanged');
+      ['Tomorrow', null, null], 'chip: tomorrow says the day alone (the time is printed beside it, 2026-12-13); later and past classes unchanged');
 
     // The REAL confirmCancelWithPolicy, with the clock pinned (it asks _cancelDeadline for "now").
     const askAt = (startAt, nowAt, title, what) => {

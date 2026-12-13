@@ -190,6 +190,19 @@
         (slots ? '<div class="ct-badge is-seat ncp-seat">' + escapeHTML(slots) + '</div>' : '') +
       '</div>';
 
+    // Not on My Bookings (P1): the first card there IS this class — it glows,
+    // with the same names, the seat chip and the countdown — and the pill's tap
+    // opens the tab already open. Hidden the way "no class" hides it (aria,
+    // body.has-next-pill), but its words are kept, written fresh above: back on
+    // another tab it shows again with nothing seen to empty. switchTab asks
+    // again (refreshNextClassPill), and so does every 30 s tick. (typeof:
+    // suites run updatePill on its own.)
+    if (typeof _pillOnBookings === 'function' && _pillOnBookings()) {
+      _pillEl.classList.add('hidden');
+      _pillA11y(null);
+      return;
+    }
+
     _pillEl.classList.remove('hidden');
     _pillA11y('Next class in ' + countdown + ': ' + (next._typeName || 'Class') +
       (next._instrName ? ' with ' + next._instrName : '') + (slots ? ', ' + slots : '') + '. View my bookings');
@@ -198,6 +211,19 @@
     // (typeof: suites run updatePill on its own.)
     if (typeof _pillRestCheck === 'function') _pillRestCheck();
   }
+
+  // Is My Bookings the tab on screen? (Its panel carries .active: tabs.js switchTab.)
+  function _pillOnBookings() {
+    var tab = document.getElementById('tab-bookings');
+    return !!tab && tab.classList.contains('active');
+  }
+
+  // A tab switch is not a tap the pill hears (a hash link, the code's own
+  // switchTab('bookings')): tabs.js calls this once the panels have changed. No
+  // pill yet (bookings not loaded) = nothing to decide.
+  window.refreshNextClassPill = function () {
+    if (_pillEl) updatePill();
+  };
 
   function startPillTimer() {
     createPill();
@@ -386,12 +412,29 @@
     var f = { hidden: _pillEl.classList.contains('hidden'), focused: _pillKeyFocused() };
     if (f.hidden) { _pillRest = false; _pillRestClear = false; } // nothing showing: the next pill decides afresh (updatePill asks)
     else if (_pillRestApplies(_pillTuck, f) && !_pillDialogUp()) {
-      var s = _pillRestStep({ rest: _pillRest, clear: _pillRestClear }, _pillCoversBook(_pillBox(), _pillBookRects()));
-      _pillRest = s.rest;
-      _pillRestClear = s.clear;
-      if (s.again) _pillRestQueue(PILL_REST_AGAIN_MS);
+      if (_pillOverFilters()) { _pillRest = true; _pillRestClear = false; } // back once the panel closes (a tap: it asks again)
+      else {
+        var s = _pillRestStep({ rest: _pillRest, clear: _pillRestClear }, _pillCoversBook(_pillBox(), _pillBookRects()));
+        _pillRest = s.rest;
+        _pillRestClear = s.clear;
+        if (s.again) _pillRestQueue(PILL_REST_AGAIN_MS);
+      }
     }
     _pillDraw();
+  }
+
+  // Discover's Filters panel is OPEN below 1024px (P1): its rows run down to
+  // the tab bar, and the pill rested on them — over the Instructor row at
+  // 375 x 667, where only Book buttons were measured. At rest it stands aside
+  // there as it does over a Book button. Not a page with no Filters panel, and
+  // never a throw (tests/suites/10c-polish.js runs this over a bare fake).
+  function _pillOverFilters() {
+    try {
+      var panel = document.getElementById('controlsPanel');
+      if (!panel || panel.classList.contains('filters-collapsed') || !(window.innerWidth <= 1023)) return false;
+      var tab = document.getElementById('tab-discover');
+      return !tab || tab.classList.contains('active');
+    } catch (e) { return false; }
   }
 
   var _pillTuck = { y: 0, anchor: 0, dir: 0, tucked: false };

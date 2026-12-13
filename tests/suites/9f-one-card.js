@@ -136,7 +136,7 @@ module.exports = function (t) {
       /\.tab-empty \.tab-empty-btn \{ font-family: var\(--font-body\); \}/.test(s9e.replace(/[^{}]*,\s*(?=\.tab-empty \.tab-empty-btn \{ font-family)/, '')),
       'sentence case, a --tap-lg button, in the body face (a <button> does not inherit the page\'s)');
     ok(!/#(statsEmpty|membershipSignin|bookingsEmpty) \.tab-empty-/.test(crispAll.replace(/\/\*[\s\S]*?\*\//g, '')), 'no hero rule is scoped to a host id any more');
-    ok(/#tab-bookings \.rebook-hint-btn \{[^}]*font-family: var\(--font-body\);/.test(s9d), '"Find it" (the Book again? hint) names its face too');
+    ok(/#tab-bookings \.rebook-hint-btn \{[^}]*font-family: var\(--font-body\);/.test(s9d), '"Find it" (the "Book again" hint) names its face too');
   }
 
   t.section('9f: the favourite STAR has ONE look, keyed on its own class — and it is the only mark on an instructor');

@@ -253,7 +253,8 @@ module.exports = function (t) {
     })();
     const surface = paintedToken(id, '.rebook-hint', 'background', null);
     const bg = surface ? tk[surface] : soft;
-    [['.rebook-hint-eyebrow', '--accent'], ['.rebook-hint-sub', '--text-dim']].forEach((row) => {
+    // (The "Book again?" eyebrow went on 2026-12-13, P2: the class name is the hint's first line.)
+    [['.rebook-hint-main', '--text-heading'], ['.rebook-hint-sub', '--text-dim']].forEach((row) => {
       const ink = paintedToken(id, row[0], 'color', row[1]);
       const r = contrast(tk[ink], bg);
       t.ok(r >= 4.5, id + ': ' + row[0] + ' ' + ink + ' on the hint (' + (surface || '--accent-soft') + ') is ' + r.toFixed(2) + ':1 (≥4.5)');

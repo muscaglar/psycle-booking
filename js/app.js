@@ -1196,17 +1196,41 @@ function _dialogLiveRegion(id, assertive) {
   } catch (e) { return null; } // an announcement must never break the toast that carries it
 }
 
+// Is a dialog on screen? The test _dialogLiveRegion uses: an aria-modal
+// dialog that is rendered and not on its way out — every sheet, the picker,
+// confirmModal, the usual-week sheet, Settings, history, a profile.
+// (_dialogOpen() names only the three a background dialog must wait for.)
+function _aModalDialogUp() {
+  try {
+    return Array.prototype.some.call(document.querySelectorAll('[role="dialog"][aria-modal="true"]'), d =>
+      d.getClientRects().length > 0 && !(d.closest('body > *') || d)._psycleClosing);
+  } catch (e) { return false; } // a test page with no DOM to ask: no dialog
+}
+
 // Toast (toastTimer managed by state.js)
 function toast(msg, type = 'info') {
   const el = document.getElementById('toast');
   const text = String(msg ?? '');
   // The visible write stays synchronous — callers and the verify recipe read
-  // #toast straight after the call.
+  // #toast straight after the call. While a dialog is up it rides at the TOP
+  // (.is-top, css/styles.css): at the foot it lay on the sheet's own buttons —
+  // Book, the usual-week sheet's spend — for as long as it showed.
   el.textContent = text;
-  el.className = `toast show ${type}`;
+  el.className = `toast show ${type}${typeof _aModalDialogUp === 'function' && _aModalDialogUp() ? ' is-top' : ''}`;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), _toastDuration(text));
   announce(text, type === 'error');
+}
+
+// …and a toast already up when a dialog opens over it ("Saved 4 classes as
+// your usual week", then the review sheet) goes to the top with it, and back
+// down when the last one closes. Called by the overlay observer below. A toast
+// on its way out is left where it fades.
+function _toastFollowDialogs() {
+  const el = document.getElementById('toast');
+  if (!el || !el.classList.contains('show')) return;
+  const top = _aModalDialogUp();
+  if (el.classList.contains('is-top') !== top) el.classList.toggle('is-top', top);
 }
 
 // ── Discover empty state: signed-out users get one clear action ───
@@ -5442,7 +5466,7 @@ let _waitlistRepaintOwed = false; // an offer changed while a dialog / busy butt
 // their card.
 function _bookingsRepaintSafe() {
   return !_dialogOpen() && !document.getElementById('classDetailOverlay') &&
-    !document.querySelector('#upcomingList button:disabled, #upcomingList .find-similar-popup, #upcomingList .mb-more-btn[aria-expanded="true"]');
+    !document.querySelector('#upcomingList button:disabled, #upcomingList .find-similar-popup, #upcomingList .mb-more-btn[aria-expanded="true"], #upcomingList .cal-menu-btn[aria-expanded="true"]');
 }
 
 // What the cards show for each seatless place: its offer state and where it
@@ -6979,7 +7003,11 @@ function _syncOverlayStack() {
 }
 
 if (typeof MutationObserver === 'function' && document.body) {
-  const _overlayObserver = new MutationObserver(_syncOverlayStack);
+  // (…and the toast follows the dialogs: _toastFollowDialogs, beside toast().)
+  const _overlayObserver = new MutationObserver(() => {
+    _syncOverlayStack();
+    if (typeof _toastFollowDialogs === 'function') _toastFollowDialogs();
+  });
   // Every built overlay is appended to <body>: direct children are enough.
   _overlayObserver.observe(document.body, { childList: true });
   ['bikeModal'].forEach(id => {
@@ -9392,7 +9420,9 @@ function getCountdownText(eventDate, now, startAt) {
     if (mins === 0) return `In ${hrs}h`;
     return `In ${hrs}h ${mins}m`;
   } else if (eventDayStr === tomorrowStr) {
-    return `Tomorrow ${_clock24(eventDate.getHours(), eventDate.getMinutes())}`;
+    // The day alone: the card prints the class's own time beside it, 34px tall
+    // ("Tomorrow 06:30" said it twice).
+    return 'Tomorrow';
   }
   return null; // not today or tomorrow
 }
@@ -9666,19 +9696,23 @@ function _mbShortDay(dayKey) {
   return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate();
 }
 
-// Which actions a held class shows, and which sit behind "More". The card has
-// room for the one that matters (cancel / leave / claim or check) and ONE quiet
-// companion; the rest are a tap away. The ORDER of `more` is the order on
-// screen. A menu of one is no menu: a lone overflow action goes on the card.
+// Which actions a held class shows, and which sit behind "More". The card's
+// action row has room for the one that matters (cancel / leave / claim or
+// check) and, on a place, ONE quiet companion; the rest are a tap away. A seat
+// carries "Change" beside its seat chips instead (`change`: 2026-12-13, the
+// owner's P19 option c), so its row is Cancel and the free-cancel deadline
+// alone. The ORDER of `more` is the order on screen. A menu of one is no menu:
+// a lone overflow action goes on the card. Nothing that spends or gives up a
+// seat is ever in the menu — Change ends in a swap (executeSpotSwap).
 //   f = { place, offerOpen, checkFirst, seats, canChange, hasMap }
-//   → { primary, secondary | null, inline: [...], more: [...] }
+//   → { primary, secondary | null, change: bool, inline: [...], more: [...] }
 function _mbActionPlan(f) {
   f = f || {};
   var lead = !!(f.offerOpen || f.checkFirst);
   var plan = f.place
     // A place has no seat to add or change, and "I'm going to…" is untrue for it.
-    ? { primary: lead ? (f.offerOpen ? 'claim' : 'check') : 'leave', secondary: lead ? 'leave' : 'check', more: ['similar'] }
-    : { primary: 'cancel', secondary: (f.canChange && Number(f.seats) > 0) ? 'change' : null, more: [] };
+    ? { primary: lead ? (f.offerOpen ? 'claim' : 'check') : 'leave', secondary: lead ? 'leave' : 'check', change: false, more: ['similar'] }
+    : { primary: 'cancel', secondary: null, change: !!(f.canChange && Number(f.seats) > 0), more: [] };
   if (!f.place) {
     if (!(Number(f.seats) >= 2)) plan.more.push('add');
     plan.more.push('similar');
@@ -10037,12 +10071,12 @@ function renderMyBookings() {
       const offerOpen = !!place && (spotFree || _waitlistOfferPending(place, now.getTime()));
       // Where a seatless place stands on Psycle's clock (books you in → emails
       // offers → closed). The card said "books you in automatically" right up
-      // to class, just when a spot has to be claimed instead: the status line,
-      // the badge and which button leads all follow the phase.
+      // to class, just when a spot has to be claimed instead: the status line
+      // and which button leads both follow the phase.
       const phase = (isPlace && !eventPast) ? _waitlistPhase(evt.start_at, now.getTime()) : 'auto';
       const checkFirst = isPlace && !offerOpen && phase === 'offers';
       // Seats only, upcoming only: ONE 12h cutoff drives the badge, the
-      // "Free cancel until" line and whether Change spot is offered.
+      // "Free cancel until" line and whether Change is offered.
       const deadline = (!eventPast && !isPlace) ? _cancelDeadline(evt.start_at, now.getTime()) : null;
 
       // Crisp Colour: the card is tinted by CLASS TYPE and leads with its
@@ -10057,7 +10091,11 @@ function renderMyBookings() {
 
       // (The duration sits under the time now, not among the badges.)
       let badges = '';
-      if (isPlace) badges += `<span class="badge waitlist">${offerOpen ? (spotFree ? 'Spot available' : 'Spot offered') : (phase === 'closed' ? 'Waitlist closed' : 'Waitlisted')}</span>`;
+      // A place's phase badge only where no status line says it in words: the
+      // line under an upcoming place ("On the waitlist · …", "A spot has opened
+      // up…", "Waitlist closed. …") carries the same fact, so the badge was the
+      // place's third "waitlist" (P18). Kept for a place with no record of its own.
+      if (isPlace && !(place && !eventPast)) badges += `<span class="badge waitlist">${offerOpen ? (spotFree ? 'Spot available' : 'Spot offered') : (phase === 'closed' ? 'Waitlist closed' : 'Waitlisted')}</span>`;
       if (booking.fromWaitlist && !isPlace) badges += `<span class="badge waitlist">From waitlist</span>`;
       if (evt.is_live_stream) badges += `<span class="badge highlight">Online</span>`;
       if (eventPast && !isPlace) badges += `<span class="badge attended">Attended</span>`;
@@ -10149,13 +10187,14 @@ function renderMyBookings() {
         ? `<div class="mb-cancel-deadline">Free cancel until <strong>${deadline.label}</strong></div>`
         : '';
 
-      // The other actions (upcoming only). The card has room for the primary
-      // button and ONE quiet companion — Change spot, or the other waitlist
-      // action; Add spot, Find similar, Map and Share sit behind "More"
-      // (_mbActionPlan, pure:bookings-crisp). css/crisp.css lays the same
-      // buttons out inline at desktop widths.
+      // The other actions (upcoming only). The action row has room for the
+      // primary button and, on a place, ONE quiet companion (the other waitlist
+      // action); a seat's "Change" sits beside its seat chips instead; Add spot,
+      // Find similar, Map and Share sit behind "More" at every width
+      // (_mbActionPlan, pure:bookings-crisp).
       let actionsHtml = '';
       let moreHtml = '';
+      let changeHtml = '';
       if (!eventPast) {
         const plan = _mbActionPlan({
           place: isPlace, offerOpen, checkFirst, seats: slots.length,
@@ -10167,7 +10206,6 @@ function renderMyBookings() {
           // Add a spot — opens bike picker to book an additional slot. It keeps
           // the menu open (data-more-keep): bookClass shows its "…" on THIS button.
           add: `<button class="booking-action-btn" data-more-keep onclick="event.stopPropagation();bookClass(${evtId}, this, ${evt.studio_id})" title="Add another spot">Add spot</button>`,
-          change: `<button class="booking-action-btn" onclick="event.stopPropagation();changeSpot(${evtId})" title="Change to a different spot">Change spot</button>`,
           // A place has no seat to add/change: its companion is the other
           // waitlist action (Claim or Check is the primary button while an offer
           // is showing / the offer window is open — Leave then sits here).
@@ -10179,11 +10217,20 @@ function renderMyBookings() {
           share: `<button class="booking-action-btn" onclick="event.stopPropagation();shareClass(${evtId})" title="Invite a friend to this class">Share</button>`,
         };
         actionsHtml = `<div class="booking-actions mb-actions">${cancelBtn}${deadlineHtml}${plan.secondary ? actionBtn[plan.secondary] : ''}${plan.inline.map(k => actionBtn[k]).join('')}</div>`;
+        // "Spot 7 · Change": a seat's Change, a text button on the seat-chip line
+        // (P19 option c), 0 taps away and still only while cancelling is free.
+        // Its name keeps both words. It opens the swap picker, whose confirm is
+        // what spends (changeSpot → executeSpotSwap). .mb-change-btn: a touch on
+        // it never starts a swipe-to-cancel (SWIPE_IGNORE_SELECTOR).
+        if (plan.change) {
+          changeHtml = `<span class="mb-change-sep" aria-hidden="true">·</span><button class="booking-action-btn mb-change-btn" onclick="event.stopPropagation();changeSpot(${evtId})" aria-label="Change spot" title="Change to a different spot">Change</button>`;
+        }
         if (plan.more.length) {
-          // A disclosure, not an ARIA menu: the same buttons are laid out inline
-          // at desktop widths, where a role="menu" would be a lie. toggleBookingMore
-          // (below) moves focus in, closes on Escape / a tap outside, steps with
-          // the arrow keys. .booking-actions: a touch here never starts a swipe.
+          // A disclosure, not an ARIA menu (a few plain buttons; role="menu"
+          // would promise menu keys and semantics it does not keep).
+          // toggleBookingMore (below) moves focus in, closes on Escape / a tap
+          // outside, steps with the arrow keys. .booking-actions: a touch here
+          // never starts a swipe.
           const moreName = escapeHTML(_mbMoreName(typeName, plan.more));
           moreHtml = `<div class="booking-actions mb-more">
             <button type="button" class="mb-more-btn" aria-expanded="false" aria-controls="mbMore-${evtId}" aria-label="${moreName}" onclick="event.stopPropagation();toggleBookingMore(this)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="0.8"/><circle cx="12" cy="12" r="0.8"/><circle cx="19" cy="12" r="0.8"/></svg></button>
@@ -10196,16 +10243,15 @@ function renderMyBookings() {
       const instrHtml = instrLink(instrName, evt.instructor_id);
       const cardCls = (isPlace ? ' is-dashed is-waitlisted' : ' is-booked') + (isNext ? ' glow-mine-card' : '') +
         ((deadline && deadline.insideWindow) ? ' is-late' : '');
-      // More comes LAST in the markup: on a phone the stylesheet pins its button
-      // to the card's corner; at desktop widths its buttons follow the action
-      // row — so what is seen and what Tab reaches stay in the same order.
+      // More comes LAST in the markup (the stylesheet pins its button to the
+      // card's corner): the card's own actions are reached first.
       html += `<div class="class-card ct-card${cardCls} my-booking-card" data-id="${evtId}" data-ct="${ctKey}" data-studio-id="${evt.studio_id}"
         onclick="openClassDetail(${evtId})" style="cursor:pointer">
         ${whenHtml}
         <div class="class-info mb-what">
           <div class="cc-head mb-title">${tileHtml}<span class="cc-name mb-name" role="button" tabindex="0">${escapeHTML(typeName)}</span></div>
           <div class="class-instructor cc-sub mb-meta">${instrHtml ? `<span class="cc-who">${instrHtml}</span>` : ''}${whereHtml ? `<span class="cc-loc class-location">${whereHtml}</span>` : ''}</div>
-          ${(seatHtml || badges) ? `<div class="class-meta mb-badges">${seatHtml}${badges}</div>` : ''}
+          ${(seatHtml || badges) ? `<div class="class-meta mb-badges">${seatHtml}${changeHtml}${badges}</div>` : ''}
         </div>
         ${placeHtml ? `<div class="mb-status">${placeHtml}</div>` : ''}
         ${actionsHtml}
@@ -10370,7 +10416,7 @@ let _minuteTimer = null;
 // Has a card changed by itself since the list was last known right? A class
 // started (by the card's own device-local test, or the real London start the
 // chip counts to), its free-cancel cutoff passed, a waitlist offer ran out — or
-// the day turned, which puts "Tomorrow 07:00" on a card that had no chip.
+// the day turned, which puts "Tomorrow" on a card that had no chip.
 function _bookingsFlipDue(sinceMs, nowMs) {
   if (localDateStr(new Date(sinceMs)) !== localDateStr(new Date(nowMs))) return true;
   try { if (_gymDayKey(sinceMs, 0) !== _gymDayKey(nowMs, 0)) return true; } catch (e) { /* no Europe/London data */ }
@@ -10395,6 +10441,7 @@ function _bookingsListBusy(list) {
   if (_dialogOpen()) return true;
   if (list.querySelector('.find-similar-popup')) return true;
   if (list.querySelector('.mb-more-btn[aria-expanded="true"]')) return true; // an open More menu, likewise
+  if (list.querySelector('.cal-menu-btn[aria-expanded="true"]')) return true; // …and the web footer's Add to calendar menu
   if (Array.from(list.querySelectorAll('.my-booking-card')).some(c => c.style.transform)) return true;
   return Array.from(list.querySelectorAll('button')).some(_mbInFlight);
 }
@@ -10428,10 +10475,11 @@ if (typeof PsycleEvents !== 'undefined') {
 }
 
 // ── My Bookings: the card's "More" menu ──────────────────────────
-// Add spot · Find similar · Map · Share sit behind one button on a phone
-// (renderMyBookings builds both; css/crisp.css shows the same buttons inline at
-// desktop widths, where the More button is not displayed and none of this
-// runs). A disclosure: the button carries aria-expanded / aria-controls, and
+// Add spot · Find similar · Map · Share sit behind one button, at every width
+// (2026-12-13, P24: at 1024px and up they were a fourth row of buttons on every
+// card). The web footer's "Add to calendar" opens its three exports through the
+// same code (js/calendar.js renderCalendarActions: no card, so no
+// data-more-open). A disclosure: the button carries aria-expanded / aria-controls, and
 // the stylesheet shows the menu off that attribute — so opening one touches no
 // class and no label, and _commitBookingsHtml's "is every button as we left
 // it?" check still holds. Focus moves in on open; Escape hands it back; the
@@ -13938,6 +13986,19 @@ function bookPrediction(pred) {
   toast('Showing ' + pred.label + ' for ' + when, 'info');
 }
 
+// Does the member hold a class that has not started — a seat or a waitlist
+// place, i.e. a card on the list? Then the "Book again?" hint goes under the
+// list (P6). Read off _myBookings and the event cache, the list's own source.
+function _rebookHintBelowList() {
+  try {
+    const nowMs = Date.now();
+    return Object.keys(_myBookings || {}).some(id => {
+      const evt = _eventCache[id];
+      return !!evt && !_classHasStarted(evt.start_at, nowMs, _gymClassStartMs);
+    });
+  } catch (e) { return false; }
+}
+
 // Render the gentle "Book again?" hint on the My Bookings tab.
 function renderRebookHint() {
   const panel = document.getElementById('upcomingPanel');
@@ -13960,19 +14021,28 @@ function renderRebookHint() {
   const tile = typeof classPictogram === 'function'
     ? '<span class="ct-tile is-lg" data-ct="' + ctKey + '" aria-hidden="true">' + classPictogram(ctKey, 20) + '</span>' : '';
 
+  // No "Book again?" eyebrow (P2): the class and "You usually go …" say it.
+  // The button's name STARTS with its visible label (a voice command says what
+  // it sees: "Find it") and goes on to name the class — in the markup string,
+  // never setAttribute (tests/suites/predict.js runs this on a bare element).
+  const when = escapeHTML(dayName) + 's at ' + escapeHTML(timeStr);
   const el = document.createElement('div');
   el.id = 'rebookHint';
   el.className = 'rebook-hint';
   el.innerHTML = tile +
     '<div class="rebook-hint-text">' +
-      '<span class="rebook-hint-eyebrow">Book again?</span>' +
       '<span class="rebook-hint-main">' + escapeHTML(pred.label) + '</span>' +
-      '<span class="rebook-hint-sub">You usually go ' + escapeHTML(dayName) + 's at ' + escapeHTML(timeStr) + '</span>' +
+      '<span class="rebook-hint-sub">You usually go ' + when + '</span>' +
     '</div>' +
-    '<button class="rebook-hint-btn" data-rebook-predict>Find it</button>';
+    '<button class="rebook-hint-btn" data-rebook-predict aria-label="Find it: ' + escapeHTML(pred.label) + ', ' + when + '">Find it</button>';
 
-  // Place it just above the upcoming panel (or where it would be).
-  if (panel && panel.parentNode) panel.parentNode.insertBefore(el, panel);
+  // Where it goes (P6). While the member holds a class, their own list comes
+  // first and the suggestion sits under it, after the list's footer row; with
+  // nothing held it IS the tab's content, so it stays above the panel. Decided
+  // from what is held, never from the panel's display (this can run before
+  // renderMyBookings has shown it). js/tabs.js _placeUsualWeekCard keeps the
+  // usual-week card where it belongs around it.
+  if (panel && panel.parentNode) panel.parentNode.insertBefore(el, typeof _rebookHintBelowList === 'function' && _rebookHintBelowList() ? panel.nextSibling : panel);
   else {
     const bookingsTab = document.getElementById('tab-bookings');
     if (bookingsTab) bookingsTab.insertBefore(el, bookingsTab.firstChild);
