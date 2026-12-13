@@ -596,7 +596,9 @@
             '</select>' +
             // Swatches mirror .bike-pref-svg-slot in css/settings.css (same
             // tokens, avoid dashed) so the legend matches the map in every theme.
-            '<div class="bike-pref-legend">' +
+            // Hidden until there is a map to read it against: renderBikePrefGrid
+            // shows it only when it draws one (P10).
+            '<div class="bike-pref-legend" id="bikePrefLegend" hidden>' +
               '<span><i style="background:var(--bg-input);border:1px solid var(--border-light)"></i> Neutral</span>' +
               '<span><i style="background:var(--badge-highlight-bg);border:1px solid var(--badge-highlight-text)"></i> Prefer</span>' +
               '<span><i style="background:var(--badge-full-bg);border:1px dashed var(--badge-full-text)"></i> Avoid</span>' +
@@ -608,22 +610,25 @@
               '<div class="settings-section-title" role="heading" aria-level="3">Calendar sync</div>' +
               '<div id="calendarSyncPanel" class="cal-sync-panel">Loading calendars…</div>' +
             '</div>' : '') +
+          // Data and Help: rows, as Membership's settings list draws them (P10)
+          // — not a wrap of pills. The chevron is CSS (::after), so the label
+          // stays each button's last text.
           '<div class="settings-section" id="settingsSecData">' +
             '<div class="settings-section-title" role="heading" aria-level="3">Data</div>' +
-            '<div class="app-advanced">' +
-              '<button class="app-advanced-btn" onclick="exportSettings()">Export settings</button>' +
-              '<button class="app-advanced-btn" onclick="document.getElementById(\'settingsImportFile\')?.click()">Import settings</button>' +
+            '<div class="ms-list settings-actions">' +
+              '<button type="button" class="ms-row" onclick="exportSettings()">Export settings</button>' +
+              '<button type="button" class="ms-row" onclick="document.getElementById(\'settingsImportFile\')?.click()">Import settings</button>' +
               '<input type="file" id="settingsImportFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="importSettings(this)">' +
-              '<button class="app-advanced-btn" onclick="downloadBugReport()">Bug report</button>' +
-              '<button class="app-advanced-btn" onclick="openPrivacyPolicy()">Privacy policy</button>' +
+              '<button type="button" class="ms-row" onclick="downloadBugReport()">Bug report</button>' +
+              '<button type="button" class="ms-row" onclick="openPrivacyPolicy()">Privacy policy</button>' +
             '</div>' +
           '</div>' +
           // The first-run welcome again (app.js replayOnboarding). It opens
           // over this panel and clears nothing; closing it lands back here.
           '<div class="settings-section">' +
             '<div class="settings-section-title" role="heading" aria-level="3">Help</div>' +
-            '<div class="app-advanced">' +
-              '<button class="app-advanced-btn" onclick="if(typeof replayOnboarding===\'function\')replayOnboarding()">Show the welcome again</button>' +
+            '<div class="ms-list settings-actions">' +
+              '<button type="button" class="ms-row" onclick="if(typeof replayOnboarding===\'function\')replayOnboarding()">Show the welcome again</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1127,6 +1132,9 @@
     var studioId = document.getElementById('bikePrefStudio')?.value;
     var grid = document.getElementById('bikePrefGrid');
     if (!grid) return;
+    // The key (Neutral · Prefer · Avoid) only beside a map it describes (P10).
+    var legend = document.getElementById('bikePrefLegend');
+    if (legend) legend.hidden = true;
 
     if (!studioId) { grid.style.display = 'none'; return; }
     grid.style.display = '';
@@ -1193,6 +1201,7 @@
 
     grid.innerHTML = '<svg width="' + svgW + '" height="' + h + '" viewBox="0 0 ' + svgW + ' ' + h + '"' +
       ' style="display:block;margin:0 auto">' + inner + '</svg>';
+    if (legend) legend.hidden = false;
   };
 
   window.toggleBikePref = function (studioId, slotId) {

@@ -34,8 +34,12 @@ module.exports = function (t) {
     ok(from !== -1 && to > from, 'the Stats panel assembly can be sliced (anchor moved?)');
     const made = [];
     tabsSrc.slice(from, to).replace(/^\s+(\w+): '<div id="(\w+)"/gm, (m, key, id) => { made.push(key); if (key !== id) made.push('MISMATCH:' + key + '/' + id); return m; });
-    eq(made.slice().sort(), all.slice().sort(), 'every section initTabs can build sits on exactly one page, keyed by its own id (' + made.length + ')');
-    eq(all.length, 13, 'all thirteen sections survived the move');
+    // …or at a page's foot: a quiet line drawn after its sections, never one of them (P15).
+    const feet = PAGES.map((pg) => pg.foot).filter(Boolean);
+    eq(made.slice().sort(), all.concat(feet).sort(), 'every section initTabs can build sits on exactly one page, keyed by its own id (' + made.length + ')');
+    // Thirteen until 2026-12-13 (P15): "Your routine" (recoSection) became part of "Your usual slots".
+    eq(all.length, 12, 'all twelve sections survived the move');
+    eq(feet.filter((f) => all.indexOf(f) !== -1), [], 'a foot is never also a section');
   }
   // Wave 9 (Crisp Colour): the approved Stats board IS Overview — all time with
   // this month and upcoming, the week streak, "When you train", class types,
@@ -44,8 +48,11 @@ module.exports = function (t) {
     'Overview, in the board\'s order: the tiles, the streak, When you train, class types, the year wrap, share');
   // The page a section sits on, read from the shipped table; null when it is on none.
   const pageOf = (sid) => { const pg = PAGES.find((x) => x.sections.indexOf(sid) !== -1); return pg ? pg.id : null; };
-  eq([pageOf('habitSection'), pageOf('recoSection')],
-    ['habits', 'habits'], 'Habits: what repeats, each with its action — usual slots, routine');
+  eq(PAGES[1].sections, ['habitSection'], 'Habits: what repeats, with its action — your usual slots, ONE list (the routine merged into it, P15)');
+  eq(pageOf('recoSection'), null, '…and "Your routine" is on no page any more');
+  // The history sync, once done, is one quiet line at Overview's foot (P15): a foot, so it never
+  // makes a page "not empty", and the banner above the switcher is up only while it asks.
+  eq(PAGES.map((pg) => pg.foot || null), ['historySyncSection', null, null], 'the synced-history line sits at the foot of Overview, and of no other page');
   eq([pageOf('heatmapSection'), pageOf('classTypeSection')], ['overview', 'overview'], 'the two charts of the board sit on Overview');
   ok(/var model = _heatmapModel\(allEvents\.map\(function \(evt\) \{ return evt\.start_at; \}\)\);/.test(tabsSrc), 'renderHeatmap still plots WHEN you train (weekday × time of day, pure:stats-charts) — not a calendar of volume');
   eq(pageOf('varietySection'), 'instructors', '"Instructor variety" counts unique INSTRUCTORS per month — who, not what');
@@ -71,10 +78,11 @@ module.exports = function (t) {
 
   t.section('Stats pages: a page with nothing on it');
   {
-    const none = {}, some = { recoSection: true };
+    const none = {}, some = { habitSection: true };
     eq([p._statsPageIsEmpty('habits', none), p._statsPageIsEmpty('habits', some), p._statsPageIsEmpty('overview', some), p._statsPageIsEmpty('habits', null)],
       [true, false, true, true], 'empty = none of ITS sections is shown (another page\'s do not count)');
     eq(p._statsPageIsEmpty('nonsense', none), false, 'an unknown page is not "empty" — there is nowhere to say so');
+    eq(p._statsPageIsEmpty('overview', { historySyncSection: true }), true, 'the synced line at Overview\'s foot does not make the page "not empty" (it is a foot, not a section)');
     eq(p._statsEmptyState('habits', some, { hasToken: true }), null, 'a page with content says nothing');
     const line = (o) => plain(p._statsEmptyState('overview', none, o));
     eq(line({ hasToken: true, synced: true, bannerUp: true }), { line: 'Nothing here yet.', sync: false }, 'ONE quiet line — never a blank page');
@@ -122,7 +130,7 @@ module.exports = function (t) {
       getComputedStyle: (node) => (node && node.id === '__scroller' ? { overflowY: o.phone ? 'auto' : 'clip' } : { position: o.phone ? 'fixed' : 'sticky' }),
       MutationObserver: function (cb) { log.mutate = cb; this.observe = (node) => log.observed.push(node.id); },
       renderQuickStats: paint('statsBar'), renderStreaks: paint('streakSection'), renderYearReview: paint('yearReviewSection'),
-      renderHabitSlots: paint('habitSection'), renderRecommendations: paint('recoSection'), renderHeatmap: paint('heatmapSection'),
+      renderHabitSlots: paint('habitSection'), renderHeatmap: paint('heatmapSection'),
       renderClassTypeDistribution: paint('classTypeSection'), renderVarietyTrend: paint('varietySection'), renderLapsedFavourites: paint('lapsedSection'),
     });
     ctx.window = {
@@ -188,7 +196,13 @@ module.exports = function (t) {
       eq(pg.sections.map((sid) => body.split('id="' + sid + '"').length - 1), pg.sections.map(() => 1), pg.label + ' wraps its own sections, each once');
     });
     eq(w.log.observed.slice().sort(), [].concat.apply(['exploreSyncSection'], PAGES.map((pg) => pg.sections)).sort(),
-      'every section\'s style attribute is watched (explore.js shows and hides its three after renderInsights has run) — and the banner\'s');
+      'every section\'s style attribute is watched (explore.js shows and hides its three after renderInsights has run) — and the banner\'s (never the foot: it decides nothing)');
+    // The foot is drawn inside Overview's wrapper, after its sections AND its empty line.
+    const withFoot = w.ctx._statsPagesHtml(Object.assign({}, sectionHtml, { historySyncSection: '<div id="historySyncSection" class="history-sync-foot" style="display:none"></div>' }), 'overview');
+    const ov = withFoot.slice(withFoot.indexOf('<div id="statsPageOverview"'), withFoot.indexOf('<div id="statsPageHabits"'));
+    ok(ov.indexOf('id="shareSection"') < ov.indexOf('class="stats-page-empty"') && ov.indexOf('class="stats-page-empty"') < ov.indexOf('id="historySyncSection"') && ov.indexOf('id="historySyncSection"') !== -1,
+      'Overview: its sections, its empty line, then the synced line at the foot');
+    eq(withFoot.split('id="historySyncSection"').length - 1, 1, '…once, on Overview only');
   }
 
   t.section('Stats switcher: opening a page');
@@ -202,19 +216,19 @@ module.exports = function (t) {
     eq(w.ctx.window.showStatsPage('habits'), true, 'showStatsPage answers true for a page it knows');
     eq([w.selected(), w.open()], [['habits'], ['habits']], 'Habits is selected, and only Habits is displayed');
     eq(PAGES.map((pg) => w.els[pg.tab].tabIndex), [-1, 0, -1], 'the Tab stop moved with it');
-    eq(w.log.paints, ['habitSection', 'recoSection'], 'its sections are built when it is first opened, in page order');
+    eq(w.log.paints, ['habitSection'], 'its section is built when it is first opened');
     eq([w.log.announced, w.session.get('psycle_stats_page'), w.log.actions], [['Habits'], 'habits', ['stats:page to=habits']],
       'announced by name, remembered for the session, and left on the bug-report trail');
     eq(w.log.scrolls, [], 'opened from the top of the tab: nothing scrolls');
 
     w.ctx.window.showStatsPage('overview');
     w.ctx.window.showStatsPage('habits');
-    eq(w.log.paints.length, 2, 'there and back again: nothing is built twice in one visit');
+    eq(w.log.paints.length, 1, 'there and back again: nothing is built twice in one visit');
     w.ctx.window.showStatsPage('habits');
     eq(w.log.announced, ['Habits', 'Overview', 'Habits'], 'a tap on the page already open is not announced again');
 
     w.ctx.window.showStatsPage('instructors');
-    eq([w.log.paints.slice(2), w.log.explore], [['varietySection', 'lapsedSection'], 1], 'Instructors: its own two sections, and explore.js is asked once for its three');
+    eq([w.log.paints.slice(1), w.log.explore], [['varietySection', 'lapsedSection'], 1], 'Instructors: its own two sections, and explore.js is asked once for its three');
 
     eq([w.ctx.window.showStatsPage('nonsense'), w.ctx.window.showStatsPage(undefined), w.selected()], [false, false, ['instructors']], 'an id it does not know changes nothing');
 
@@ -301,7 +315,7 @@ module.exports = function (t) {
     w.ctx.window.showStatsPage('habits');
     eq([w.open(), w.log.paints], [[], []], '…a page asked for meanwhile is remembered, not shown');
     w.ctx._syncStatsPages(false);
-    eq([w.els.__bar.hidden, w.open(), w.log.paints], [false, ['habits'], ['habitSection', 'recoSection']], 'signed in again: the switcher is back, on that page');
+    eq([w.els.__bar.hidden, w.open(), w.log.paints], [false, ['habits'], ['habitSection']], 'signed in again: the switcher is back, on that page');
   }
   {
     const w = world({ synced: true });
@@ -360,8 +374,8 @@ module.exports = function (t) {
     // explore.js: the real gate, sliced out of renderExplore.
     const from = exSrc.indexOf('    var closed = function (el) {'), to = exSrc.indexOf('    // Loading state if data not ready');
     ok(from !== -1 && to > from, 'explore.js: the closed-page gate can be sliced (anchor moved?)');
-    ok(exSrc.indexOf('renderSyncBanner(syncSection);') < from && exSrc.indexOf('renderSyncBanner(syncSection);') > exSrc.indexOf('window.renderExplore = function () {'),
-      'the banner is drawn BEFORE the gate: it is global, whichever page is open');
+    ok(exSrc.indexOf('renderSyncBanner(syncSection, syncFoot);') < from && exSrc.indexOf('renderSyncBanner(syncSection, syncFoot);') > exSrc.indexOf('window.renderExplore = function () {'),
+      'the banner (and its line at Overview\'s foot) is drawn BEFORE the gate: it is global, whichever page is open');
     const run = (hiddenFlags) => {
       const page = (hidden) => ({ closest: (sel) => (sel === '.stats-page' && hidden !== null ? { hidden } : null) });
       const ctx = t.vm.createContext({ _exploreDirty: false, newSection: page(hiddenFlags[0]), likeSection: page(hiddenFlags[1]), mapSection: page(hiddenFlags[2]), built: false });

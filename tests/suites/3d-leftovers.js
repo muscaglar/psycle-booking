@@ -178,7 +178,7 @@ module.exports = async function (t) {
     }))));
     eq(bad, [], 'swept over plans / usage / prices / days: every "Book N more" fits the plan and the days, and really beats £10 — no Infinity / NaN');
 
-    // The REAL renderCostTracker + _forecastHtml around it.
+    // The REAL renderCostTracker + _forecastModel around it.
     const stamp = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-') +
       ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
     const daysFromNow = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return stamp(d); };
@@ -189,7 +189,7 @@ module.exports = async function (t) {
         escapeHTML: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
         _activeSubscription: sub,
       }, extra || {}));
-      t.vm.runInContext([grab(tabsSrc, '  function renderCostTracker() {', '  }'), grab(tabsSrc, '  function _forecastHtml(', '  }'),
+      t.vm.runInContext([grab(tabsSrc, '  function renderCostTracker() {', '  }'), grab(tabsSrc, '  function _forecastModel(', '  }'),
         grab(tabsSrc, '  function _formatGbp(', '  }'), grab(tabsSrc, '  function _daysLeftInBillingPeriod(', '  }')].join('\n'), ctx, { filename: 'js/tabs.js[cost tracker]' });
       ctx.renderCostTracker();
       return el;
@@ -197,24 +197,34 @@ module.exports = async function (t) {
     const plan = (o) => Object.assign({ name: 'Plan', price: 14000, period_start: daysFromNow(-28), period_end: daysFromNow(2) }, o);
     const asks = (html) => (html.match(/Book (\d+) more/g) || []).map((s) => Number(s.replace(/\D/g, '')));
     let el = tracker(plan({ max_bookings: 12, bookings_made: 10 }));
-    ok(/Left this period/.test(el.innerHTML) && /2 days to go/.test(el.innerHTML), 'capped 12, 10 made, 2 days left: the pace card says 2 left');
+    // 2026-12-13 (P14): what is left this period — classes and days — is said once, on the plan
+    // card ("10 of 12 classes used (2 remaining)", "· 2 days left"); the tracker's "Left this
+    // period" card said it a second time.
+    ok(!/Left this period|days to go|Per week needed/.test(el.innerHTML), 'capped 12, 10 made, 2 days left: no pace card (the plan card says what is left)');
     eq(asks(el.innerHTML), [2], '…and the only "Book N more" on the tab is the 2 that are left (to hit £11.67)');
     ok(/This plan&#39;s best is £11\.67\/class|This plan's best is £11\.67\/class/.test(el.innerHTML) && !/to beat/.test(el.innerHTML), '…the forecast agrees: no "to beat £10.00/class" on a plan whose best is £11.67');
     el = tracker(plan({ max_bookings: 12, bookings_made: 2, period_start: daysFromNow(-29), period_end: daysFromNow(1) }));
-    eq(asks(el.innerHTML), [], '10 left with a day to go: no "Book 10 more" anywhere — the pace card says what is left');
-    ok(/1 day left</.test(el.innerHTML), '"1 day left", not "1 days left"');
+    eq(asks(el.innerHTML), [], '10 left with a day to go: no "Book 10 more" anywhere — the plan card says what is left');
+    ok(/>Day 30 of 30</.test(el.innerHTML) && !/days? left/.test(el.innerHTML), 'the forecast counts the period\'s days ("Day 30 of 30"); the days left are the plan card\'s');
     el = tracker(plan({ max_bookings: 0, bookings_made: 5 }));
     ok(el.style.display === '' && !/Infinity|NaN/.test(el.innerHTML) && /Too few days left/.test(el.innerHTML), 'unlimited plan: no Infinity / NaN, and the days still bound the advice');
     eq([tracker(plan({ price: 0, max_bookings: 12, bookings_made: 3 })).style.display, tracker(plan({ price: 'abc', max_bookings: 12, bookings_made: 3 })).style.display,
       tracker(plan({ price: undefined, max_bookings: 12, bookings_made: 3 })).style.display], ['none', 'none', 'none'], 'no usable price: the tracker hides (a non-numeric one read "£NaN")');
 
-    // The price card names the period from its length, with My Bookings' own
-    // word (_mbPeriodWord): a weekly plan read "Monthly plan".
+    // ONE large figure, every other figure once (2026-12-13, P14). The plan price is the plan
+    // card's ("£140.00/month", named from the period's length — tests/suites/9e): the
+    // tracker's "Monthly plan" card said it twice.
     const word = { _mbPeriodWord: t.loadPure('js/app.js', 'bookings-crisp')._mbPeriodWord };
-    const label = (o) => (/<div class="cost-label">(Monthly plan|Weekly plan|Plan price)<\/div>/.exec(tracker(plan(Object.assign({ max_bookings: 12, bookings_made: 3 }, o)), word).innerHTML) || [])[1];
-    eq([label({}), label({ period_start: daysFromNow(-5), period_end: daysFromNow(2) }), label({ period_start: daysFromNow(-8), period_end: daysFromNow(2) }),
-      label({ period_start: undefined, period_end: undefined })], ['Monthly plan', 'Weekly plan', 'Plan price', 'Plan price'],
-      'a 30-day period is a "Monthly plan", a 7-day one a "Weekly plan"; any other length, or none, is the "Plan price"');
+    el = tracker(plan({ max_bookings: 12, bookings_made: 3, period_start: daysFromNow(-10), period_end: daysFromNow(20) }), word);
+    const big = (el.innerHTML.match(/<div class="cost-card cost-main">/g) || []).length;
+    const figures = (el.innerHTML.split('<div class="cost-cards">')[1] || '').split(/<div class="(?:cost-savings|forecast-meta)">/)[0];
+    const labels = (figures.match(/<div class="cost-label">([^<]*)<\/div>/g) || []).map((x) => x.replace(/<[^>]+>/g, ''));
+    eq([big, /<div class="cost-label">Per class this period<\/div>/.test(el.innerHTML)], [1, true], 'one large figure: what a class costs this period');
+    eq(labels, ['Best possible', 'Per week needed', 'Projected classes', 'Projected per class'],
+      '…every other figure once, in one group under it — the forecast\'s two included');
+    ok(!/Monthly plan|Weekly plan|Plan price|£140\.00/.test(el.innerHTML), '…and no plan-price card (the plan card prints the price)');
+    ok(/<div class="forecast-meta">Day 11 of 30<\/div><div class="forecast-verdict">/.test(el.innerHTML), '…the day count, then the one-line verdict, under the group');
+    ok(/<div class="cost-hint">9 classes in 20 days<\/div>/.test(el.innerHTML), '"Per week needed" still says what it is made of, while a week or more is left');
 
     // Days left are calendar days, today included, at any hour: rounding the
     // hours flipped at noon and, before it, counted today twice — on a
@@ -225,10 +235,10 @@ module.exports = async function (t) {
     const midway = plan({ max_bookings: 12, bookings_made: 6, period_start: '2026-09-03 00:00:00', period_end: '2026-09-26 00:00:00' });
     eq([at(lastDay, 25, 10) === at(lastDay, 25, 13), at(midway, 23, 10) === at(midway, 23, 13)], [true, true], 'the same screen at 10:00 and at 13:00');
     const morning = at(lastDay, 25, 10);
-    ok(/day 31 of 31 · 1 day left</.test(morning) && /Too few days left to beat £10\.00\/class/.test(morning) && !/Book 4 more/.test(morning),
-      'the last morning of the period: "1 day left", and four more is not advice');
+    ok(/>10 booked · Day 31 of 31</.test(morning) && /Too few days left to beat £10\.00\/class/.test(morning) && !/Book 4 more/.test(morning),
+      'the last morning of the period: day 31 of 31, and four more is not advice (an unlimited plan has no usage line: the count stays here)');
     const mid = at(midway, 23, 10);
-    ok(/day 21 of 23 · 3 days left</.test(mid) && /3 days to go</.test(mid), '23 Sept of a 3 Sept period: day 21, with today and two more to go (it read "day 20 of 23" until noon)');
+    ok(/>Day 21 of 23</.test(mid) && !/booked · Day/.test(mid), '23 Sept of a 3 Sept period: day 21 (it read "day 20 of 23" until noon) — a capped plan\'s count is on its usage line');
   }
 
   // ── 3. Past / started ────────────────────────────────────────────────────

@@ -285,8 +285,10 @@ module.exports = async function (t) {
     const phone = tabsCss.slice(tabsCss.indexOf('@media (max-width: 640px) {\n  .insights-section'));
     const block = phone.slice(0, phone.indexOf('\n}'));
     const sideInset = (sel) => (new RegExp('\\n  ' + sel.replace('.', '\\.') + '[^{]*\\{ padding: 0 (var\\(--space-\\d+\\)) ').exec(block) || [])[1];
-    eq([sideInset('.insights-section'), sideInset('.reco-section'), sideInset('.heatmap-section')], ['var(--space-7)', 'var(--space-7)', 'var(--space-7)'],
-      '"Your routine" and "Activity heatmap" sit at the same 16px token as the sections around them (they kept the desktop 24px)');
+    // ("Your routine", the other section that kept 24px, became part of "Your usual slots" — 2026-12-13, P15.)
+    eq([sideInset('.insights-section'), sideInset('.heatmap-section')], ['var(--space-7)', 'var(--space-7)'],
+      '"Activity heatmap" sits at the same 16px token as the sections around it (it kept the desktop 24px)');
+    ok(!/reco-/.test(tabsCss), '…and "Your routine" has no rules left to keep apart');
   }
 
   // ── g. "Fri 18" ──────────────────────────────────────────────────────────

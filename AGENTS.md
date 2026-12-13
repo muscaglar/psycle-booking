@@ -87,7 +87,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | search, filters, the Filters bar and its chips, the range button (the date row on a phone), signed-out Discover, the timetable window cache | discover.md | 3,700 |
 | the day strip / pager, the held-day dot, or the swipe rules | day-pager.md | 2,650 |
 | the Monday 12:00 release, the iOS Monday reminder, how far ahead Psycle books | monday-release.md | 2,500 |
-| Stats sub-pages, a section's title and its card | stats.md | 1,000 |
+| Stats sub-pages, a section's title and its card, the sync banner, Your usual slots | stats.md | 1,650 |
 | the first-run welcome, or a dialog that may open at launch | welcome.md | 1,000 |
 | sign-in, session states, account switch, stored data, settings import | session-and-accounts.md | 1,400 |
 | parsing, comparing or printing a class time | time.md | 1,500 |

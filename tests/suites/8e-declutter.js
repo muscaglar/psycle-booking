@@ -61,8 +61,11 @@ module.exports = function (t) {
     });
     // The other way round: what is still printed still has its rule.
     const tabsCss = read('css/tabs.css');
-    ok(/\n\.streak-hint \{/.test(tabsCss) && /class="streak-hint"/.test(tabs), '.streak-hint stays — "N to M" still uses it');
-    ok(/\n\.cost-hint \{/.test(tabsCss) && /class="cost-hint"/.test(tabs), '.cost-hint stays — plan name, days to go and "If you use all N" still use it');
+    ok(/\n\.streak-hint \{/.test(tabsCss) && /class="stat-detail streak-hint"/.test(tabs), '.streak-hint stays — "N to M" still uses it (under All time since 2026-12-13, P15)');
+    ok(/\n\.cost-hint \{/.test(tabsCss) && /class="cost-hint"/.test(tabs), '.cost-hint stays — "If you use all N" and "N classes in D days" still use it');
+    // The milestone pills went (P15): their rules with them, in every sheet.
+    const cssAll = cssFiles.map((f) => read('css/' + f)).join('\n');
+    eq([/\.milestone-/.test(cssAll), /milestone-(row|badge|num|cap)/.test(tabs)], [false, false], '.milestone-row / -badge / -num / -cap: no markup, no rule');
     ok(/\n\.discover-empty-sub \{/.test(read('css/styles.css')) && /class="discover-empty-sub"/.test(page), '.discover-empty-sub stays — the signed-out line still uses it');
     ok(/\.ms-row-sub \{/.test(read('css/redesign.css')) && (tabs.match(/class="ms-row-sub"/g) || []).length === 2,
       '.ms-row-sub stays for the two rows that list what is inside (Reminders, Data & privacy)');
@@ -95,26 +98,25 @@ module.exports = function (t) {
       const d = new Date(NOW - i * 7 * 86400000);
       return { eventId: String(i), date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' 07:00:00' };
     });
-    const hints = (html) => { const out = []; html.replace(/<div class="streak-hint">([^<]*)<\/div>/g, (m, s) => { out.push(s); return m; }); return out; };
+    const hints = (html) => { const out = []; html.replace(/<div class="stat-detail streak-hint">([^<]*)<\/div>/g, (m, s) => { out.push(s); return m; }); return out; };
 
     let box = streaks(weekly(3));
-    eq(hints(box.innerHTML), ['7 to 10'], 'three weeks running: ONE hint, and it is a number (it read "Keep it alive!" · "Best run of weeks" · "7 to 10")');
     ok(/streak-live/.test(box.innerHTML) && /<div class="streak-value">3<\/div><div class="streak-text"><div class="streak-label">week streak<\/div>/.test(box.innerHTML),
       'the live streak is still marked — by the card, not by a sentence');
     ok(!/!/.test(text(box.innerHTML)), 'no exclamation mark anywhere in the section');
     // Wave 9 (the Stats board): one block — the streak, "Longest N", twelve
-    // weekly bars (no text) — then the milestones with their unit said once.
-    eq(text(box.innerHTML).replace(/\d+/g, '#'), '# week streak Longest # # # # # classes # to #',
-      'everything the section prints: the streak and its name, the longest run, four milestones, their unit once, one distance');
+    // weekly bars (no text). The milestone pills under it went, 2026-12-13
+    // (P15): the next milestone is All time's "N to M" (below).
+    eq(text(box.innerHTML).replace(/\d+/g, '#'), '# week streak Longest #',
+      'everything the section prints: the streak and its name, the longest run — no milestone pills, no distance (All time has it)');
     eq((box.innerHTML.match(/class="streak-week[ "]/g) || []).length, 12, 'the last twelve weeks as bars');
     eq([(box.innerHTML.match(/streak-week is-on is-live/g) || []).length, /role="img" aria-label="Last 12 weeks: 3 with a class, 3 in a row now\."/.test(box.innerHTML)], [3, true],
       'three weeks running: three lit bars, and the chart says so in words');
 
     box = streaks(weekly(1));
-    eq(hints(box.innerHTML), ['9 to 10'], 'a first class: no "Book this week to build it" under a streak of 1');
+    eq(text(box.innerHTML).replace(/\d+/g, '#'), '# week streak Longest #', 'a first class: no "Book this week to build it" under a streak of 1');
     box = streaks(weekly(120));
-    eq([hints(box.innerHTML), /!|Century/.test(text(box.innerHTML)), /milestone-row/.test(box.innerHTML)], [[], false, false],
-      'past the last milestone: no hint at all (it read "Century club!") — and no row of four reached badges either');
+    ok(!/!|Century/.test(text(box.innerHTML)), 'a long run: no "Century club!"');
     box = streaks([]);
     eq(box.style.display, 'none', 'no history: the section still hides');
 
@@ -123,8 +125,36 @@ module.exports = function (t) {
     // no run. Five weeks taken, then Saturday's class and the next two Mondays booked.
     const later = ['2026-09-19 07:00:00', '2026-09-21 07:00:00', '2026-09-28 07:00:00'].map((date, i) => ({ eventId: 'f' + i, date }));
     box = streaks(weekly(5).concat(later));
-    eq([/<div class="streak-value">5<\/div>/.test(box.innerHTML), /Longest 5</.test(box.innerHTML), hints(box.innerHTML)], [true, true, ['5 to 10']],
-      'five weeks taken plus three classes booked ahead: "5 week streak · Longest 5" and "5 to 10" (it read "Longest 7" and "2 to 10")');
+    eq([/<div class="streak-value">5<\/div>/.test(box.innerHTML), /Longest 5</.test(box.innerHTML)], [true, true],
+      'five weeks taken plus three classes booked ahead: "5 week streak · Longest 5" (it read "Longest 7")');
+
+    // The next milestone: ONE line under All time, the number it counts from (2026-12-13, P15).
+    const hero = (rows) => {
+      const bar = { style: {}, innerHTML: '' };
+      const region = (src, name) => src.slice(src.indexOf('// ── pure:' + name + ':start'), src.indexOf('// ── pure:' + name + ':end'));
+      const appSrc = read('js/app.js');
+      const ctx = t.vm.createContext({
+        console, Object, Math, Number, String, isNaN, Date: fixedDate(NOW),
+        document: { getElementById: (id) => (id === 'statsBar' ? bar : null) },
+        _myBookings: {}, _eventCache: {}, getFullHistory: () => rows, escapeHTML: (x) => String(x),
+      });
+      t.vm.runInContext([region(appSrc, 'gym-time'), region(appSrc, 'bookings-started'), region(appSrc, 'copy'), region(tabsSrc, 'year-review'), region(tabsSrc, 'stats-charts'),
+        grab(tabsSrc, '  function _historyStartMs(', '  }'), grab(tabsSrc, '  function _stillToCome(', '  }'), grab(tabsSrc, '  function renderQuickStats(', '  }')].join('\n'), ctx, { filename: 'js/tabs.js[quick stats]' });
+      ctx.renderQuickStats();
+      return bar.innerHTML;
+    };
+    const heroOf = (html) => (/<div class="stat-card is-hero">([\s\S]*?)<\/div><div class="stats-hero-side">/.exec(html) || [])[1] || '';
+    let h = hero(weekly(3));
+    eq(hints(h), ['7 to 10'], 'three classes taken: ONE hint, and it is a number (it read "Keep it alive!" · "Best run of weeks" · "7 to 10")');
+    ok(/^<div class="stat-value">3<\/div><div class="stat-label">All time<\/div><div class="stat-detail streak-hint">7 to 10<\/div>$/.test(heroOf(h)),
+      '…inside the All time card, after its figure and its label');
+    eq(hints(hero(weekly(1))), ['9 to 10'], 'a first class: "9 to 10"');
+    eq(hints(hero(weekly(5).concat(later))), ['5 to 10'], 'five taken plus three booked ahead: "5 to 10" — a class still to come is not taken (it read "2 to 10")');
+    eq([hints(hero(weekly(40))), hints(hero(weekly(100))), hints(hero(weekly(120)))], [['10 to 50'], [], []],
+      '40 taken: "10 to 50"; at 100 and past it, nothing (no "Century club!", no row of reached badges)');
+    const c = t.loadPure('js/tabs.js', 'stats-charts');
+    eq([0, 9, 10, 24, 25, 49, 50, 99, 100, 214, -3, 'x'].map((n) => c._nextMilestone(n)), [10, 10, 25, 25, 50, 50, 100, 100, null, null, 10, 10],
+      '_nextMilestone: the next of 10 · 25 · 50 · 100 above what is taken; none past the last');
   }
 
   t.section('Declutter: a usual-slot card leads with the slot');
@@ -143,7 +173,8 @@ module.exports = function (t) {
     });
     t.vm.runInContext(dayLine + '\n' + grab(tabsSrc, '  function _nextWeekdayDateStr(', '  }') + '\n' + grab(tabsSrc, '  function renderHabitSlots() {', '  }'), ctx, { filename: 'js/tabs.js[habits]' });
     ctx.renderHabitSlots();
-    eq(text(box.innerHTML), 'Your usual slots Mondays ~07:00 Ride 45 3x in your history Find this week',
+    // Since 2026-12-13 (P15) a slot is a weekday, an EXACT start and a class type: "at 07:00", not "~07:00".
+    eq(text(box.innerHTML), 'Your usual slots Mondays at 07:00 Ride 45 3x in your history Find this week',
       'heading, slot, class, count, button — no subtitle, and no "You usually book" in front of what the heading already says');
     ok(/<button class="habit-find-btn" data-date="2026-09-21" data-cat="RIDE">Find this week<\/button>/.test(box.innerHTML), 'the button is untouched (next Monday, the category key)');
   }

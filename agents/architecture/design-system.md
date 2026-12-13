@@ -48,13 +48,14 @@ tokens instead. ios-app/build.js discovers it and the fonts by itself. Marked se
   "Book again" card, the usual-week card and its invitation notice — is the surface fill, the card corner (`--radius-card`), ONE padding
   (`--space-7`) and `--shadow-surface`; stacked, they are `--space-stack` apart. A section's TITLE stands on the page
   above its card (the heading role, `role="heading"`); the 13.5 caption is only for a group inside a section. No sunken
-  box inside a surface: what it holds sits on it with a hairline between (the cost tracker's figures). The class card
+  box inside a surface: what it holds sits on it with a hairline between (the cost tracker's group of figures, Most
+  booked's rows, Settings' Data and Help rows). The class card
   keeps its own anatomy (9b.7).
 - **Three button looks, one label** (2026-12-13, P11): FILLED (`.pill-primary`; `.pill-secondary` is the quiet fill on a
   tint), the QUIET OUTLINE (`.pill-outline`, and a held card's Cancel: `--line-strong`, ≥3:1 on every ground and tint —
   tests/suites/1f-contrast-tokens.js; "Find it" on the "Book again" card) and TEXT (`.pill-quiet`: "Change spot", "View on Psycle",
   the dismissed usual-week invitation's "Save my usual week"; a held seat's underlined "Change" is the same idea in the class ink). The INK ring means
-  selected or current (a lit filter, the chosen calendar date, `.cost-main`, a reached milestone); the red ring is the
+  selected or current (a lit filter, the chosen calendar date); the red ring is the
   late Cancel's alone; `--text-off` is for what is disabled. A look sets colours and lines, never a size or a weight:
   every pill reads `--type-meta` at `--weight-strong`, `.is-lg` the title size. A FILLED primary that cannot be
   pressed (`.pill-primary:disabled`, `.confirm-btn-primary:disabled`; 2026-12-13, P3) goes HOLLOW: no fill, the faint

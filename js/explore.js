@@ -650,30 +650,22 @@
 
     var html = '<div class="explore-title">Your instructor map</div>';
 
-    // Stat cards row
+    // Stat cards row: the instructors only (2026-12-13, P15). The classes
+    // in all are All time on Overview, and Solo / With a friend are Overview's
+    // tiles — each count is said once, where it belongs.
     html += '<div class="explore-map-stats">';
     html += '<div class="explore-map-stat">' +
       '<div class="explore-map-stat-value">' + data.uniqueCount + '</div>' +
       '<div class="explore-map-stat-label">Instructors</div></div>';
-    html += '<div class="explore-map-stat">' +
-      '<div class="explore-map-stat-value">' + data.totalBookings + '</div>' +
-      '<div class="explore-map-stat-label">Total classes</div></div>';
     if (data.triedOnce > 0) {
       html += '<div class="explore-map-stat">' +
         '<div class="explore-map-stat-value">' + data.triedOnce + '</div>' +
         '<div class="explore-map-stat-label">Tried once</div></div>';
     }
-    if (data.socialCount > 0) {
-      html += '<div class="explore-map-stat">' +
-        '<div class="explore-map-stat-value">' + data.soloCount + '</div>' +
-        '<div class="explore-map-stat-label">Solo</div></div>';
-      html += '<div class="explore-map-stat">' +
-        '<div class="explore-map-stat-value">' + data.socialCount + '</div>' +
-        '<div class="explore-map-stat-label">With a friend</div></div>';
-    }
     html += '</div>';
 
-    // Most booked list
+    // Most booked: ONE surface of rows with hairlines between them (P10) — the
+    // order is the ranking, so no rank numerals.
     if (data.mostBooked.length > 0) {
       html += '<div class="explore-map-label" style="margin-bottom:8px">Most booked</div>';
       html += '<div class="explore-top-list">';
@@ -682,7 +674,6 @@
         var instrId = entry[0];
         var stat = entry[1];
         html += '<div class="explore-top-item">' +
-          '<span class="explore-top-rank">' + (m + 1) + '</span>' +
           '<span class="explore-top-name">' + ((typeof instrLink === 'function') ? instrLink(stat.name, instrId) : escapeHtml(stat.name)) + '</span>' +
           '<span class="explore-top-count">' + stat.count + ' class' + (stat.count !== 1 ? 'es' : '') + '</span>' +
         '</div>';
@@ -699,11 +690,11 @@
   // ═══════════════════════════════════════════════════════════════════
 
   function instrCard(profile, whyLabel) {
-    // Class type tags, in the member's class-type colours: the tag only says
-    // which type it is (data-ct) and css/crisp.css colours it — deep ink on the
-    // class wash, which holds on light AND dark bases (the base colour as TEXT
-    // was ~2.5:1 on a dark panel). One tag per category: three kinds of Ride
-    // used to print "Ride" three times.
+    // Class types, in the member's class-type colours: a dot and the name, as
+    // the Class types legend prints them (2026-12-13, P10: filled washes in a
+    // row of cards were colour where nothing was being picked). The item only
+    // says which type it is (data-ct); css/crisp.css colours the dot. One per
+    // category: three kinds of Ride used to print "Ride" three times.
     var tagHtml = '';
     if (profile.classTypes.size > 0) {
       var seenTags = {};
@@ -714,7 +705,7 @@
         if (seenTags['t:' + label]) return;
         seenTags['t:' + label] = true;
         var ct = (typeof classTypeKey === 'function') ? classTypeKey(typeName) : 'other';
-        tagHtml += '<span class="explore-type-tag" data-ct="' + ct + '">' + escapeHtml(label) + '</span>';
+        tagHtml += '<span class="ctd-item" data-ct="' + ct + '"><span class="ct-dot" aria-hidden="true"></span>' + escapeHtml(label) + '</span>';
       });
       tagHtml += '</div>';
     }
@@ -757,13 +748,19 @@
     return !!localStorage.getItem(SYNC_KEY);
   }
 
-  function renderSyncBanner(container) {
+  // container: the banner above the Stats switcher (#exploreSyncSection).
+  // foot: the quiet line at the foot of Overview (#historySyncSection).
+  // The banner is up ONLY while it asks for something (2026-12-13, P15): never
+  // synced, past classes a top-up left for Re-sync, or a sync running (its
+  // progress, on every page). Otherwise the foot says it, once: "40 bookings
+  // in history · synced 3 Sept 2026 · Re-sync".
+  function renderSyncBanner(container, foot) {
     if (!container) return;
     if (!getBearerToken()) {
       container.style.display = 'none';
+      if (foot) foot.style.display = 'none';
       return;
     }
-    container.style.display = '';
 
     var synced = hasSynced();
     var syncDate = synced ? localStorage.getItem(SYNC_KEY) : null;
@@ -784,6 +781,26 @@
     // section, the progress kept going to the detached button, and a fresh,
     // enabled "Sync now" that did nothing (_syncing) sat in its place.
     var btnState = _syncing ? ' disabled>' + escapeHtml(_syncLabel || 'Syncing…') : null;
+
+    // Synced, nothing missing: the foot line — drawn busy while a sync runs,
+    // like the banner's button (the member who tapped it is looking there).
+    var quiet = synced && !missing;
+    if (foot) {
+      if (quiet) {
+        setHtml(foot,
+          '<p class="history-sync-line">' + _plural(historyCount, 'booking') + ' in history' +
+            (dateLabel ? ' · synced ' + dateLabel : '') + ' · ' +
+            '<button type="button" class="history-sync-btn" onclick="window._explore_syncHistory()"' + (btnState || '>Re-sync') + '</button>' +
+          '</p>');
+      }
+      foot.style.display = quiet ? '' : 'none';
+    }
+    if (quiet && !_syncing) {
+      setHtml(container, '');
+      container.style.display = 'none';
+      return;
+    }
+    container.style.display = '';
 
     if (synced) {
       setHtml(container,
@@ -841,7 +858,7 @@
     // A top-up never drives it — nothing is repainted for a sync the member
     // did not start. (A section rebuilt mid-top-up still draws busy, _syncing
     // being true; every way out below repaints it idle.)
-    var paintBanner = function () { renderSyncBanner(document.getElementById('exploreSyncSection')); };
+    var paintBanner = function () { renderSyncBanner(document.getElementById('exploreSyncSection'), document.getElementById('historySyncSection')); };
     _syncLabel = 'Syncing…';
     if (!silent) paintBanner();
 
@@ -1208,6 +1225,7 @@
     _exploreDirty = false;
 
     var syncSection = document.getElementById('exploreSyncSection');
+    var syncFoot = document.getElementById('historySyncSection');
     var newSection = document.getElementById('exploreNewSection');
     var likeSection = document.getElementById('exploreLikeSection');
     var mapSection = document.getElementById('exploreMapSection');
@@ -1215,12 +1233,13 @@
 
     var instrs = (typeof instructors !== 'undefined') ? instructors : [];
 
-    // Sync banner
-    renderSyncBanner(syncSection);
+    // Sync banner (and its quiet line at Overview's foot)
+    renderSyncBanner(syncSection, syncFoot);
 
     // The three sections sit on a Stats sub-page (tabs.js, pure:stats-pages)
     // and are not built while it is closed — showStatsPage() asks again when it
-    // opens. The banner above is global, so it is drawn either way.
+    // opens. The banner above is global, so it is drawn either way (and so is
+    // the foot line: it sits on Overview, not on their page).
     var closed = function (el) { var page = el.closest ? el.closest('.stats-page') : null; return !!(page && page.hidden); };
     if (closed(newSection) && closed(likeSection) && closed(mapSection)) { _exploreDirty = true; return; }
 

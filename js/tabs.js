@@ -142,11 +142,9 @@
       statsBar: '<div id="statsBar" class="stats-bar" style="display:none"></div>',
       // Habitual slot alerts
       habitSection: '<div id="habitSection" class="habit-section" style="display:none"></div>',
-      // Streaks & milestones
+      // The week streak
       streakSection: '<div id="streakSection" class="streak-section" style="display:none"></div>',
       lapsedSection: '<div id="lapsedSection" class="insights-section" style="display:none"></div>',
-      // Patterns
-      recoSection: '<div id="recoSection" class="reco-section" style="display:none"></div>',
       // Instructor suggestions (explore.js fills them by id)
       exploreLikeSection: '<div id="exploreLikeSection" class="explore-section" style="display:none"></div>',
       exploreNewSection: '<div id="exploreNewSection" class="explore-section" style="display:none"></div>',
@@ -160,11 +158,17 @@
       // Share
       // (insets from .insights-section like its neighbours — it carried an inline 24px that ignored the phone inset)
       shareSection: '<div id="shareSection" class="insights-section"><button class="share-insights-btn" onclick="shareInsights()">Share my stats</button></div>',
+      // The history sync, once it is done: one quiet line at the foot of
+      // Overview (explore.js renderSyncBanner fills it). Not a section — it
+      // never makes a page "not empty" (pure:stats-pages, `foot`).
+      historySyncSection: '<div id="historySyncSection" class="history-sync-foot" style="display:none"></div>',
     };
     statsPanel.innerHTML =
       // Signed-out hero (filled by renderInsights)
       '<div id="statsEmpty" class="tab-empty" style="display:none"></div>' +
-      // Sync banner (if needed) — global: above the switcher, whichever page is open
+      // The sync banner — global, above the switcher, whichever page is open —
+      // ONLY while it asks for something: never synced, bookings missing, or a
+      // sync running. Once done, the line moves to Overview's foot (P15).
       '<div id="exploreSyncSection" class="explore-section" style="display:none"></div>' +
       // Content switcher + the three sub-pages (only the open one is displayed)
       _statsPagesHtml(statsSectionHtml, _statsPageNow);
@@ -180,10 +184,23 @@
     // (reminders, calendar, data) live in the Settings panel.
     membershipPanel.innerHTML =
       '<div id="membershipSignin" class="tab-empty" style="display:none"></div>' +
-      // Who, their plan, then what it costs per class (the tracker used to sit
-      // above the member's own name).
+      // Who and their plan (one card: name, plan, period, usage), then what
+      // it costs per class, then the instructors they follow (2026-12-13, P14:
+      // the settings come after what is theirs, and Sign out closes the list,
+      // just above the about block).
       '<div id="membershipInfo" class="insights-section" style="display:none"></div>' +
       '<div id="costSection" class="cost-section" style="display:none"></div>' +
+      '<div class="insights-section">' +
+        '<div class="insights-title" role="heading" aria-level="3">Favourite instructors</div>' +
+        '<div class="section-card">' +
+          '<div class="favs-list favs-list-short" id="favListMine"></div>' +
+          '<div class="favs-group-label" id="favBookedLabel" style="margin-top:16px">Taken a class with</div>' +
+          '<div class="favs-list favs-list-short" id="favListBooked"></div>' +
+          '<div class="favs-group-label" style="margin-top:16px">Search all instructors</div>' +
+          '<input class="favs-search" id="favSearch" placeholder="Type a name…" oninput="filterFavList()">' +
+          '<div class="favs-list" id="favListSearch" style="display:none"></div>' +
+        '</div>' +
+      '</div>' +
       // Appearance: the class colours. (The app has one theme, Cloud — the
       // theme picker that stood above them went with the others, 2026-12-13.)
       '<div class="ms-section">' +
@@ -204,19 +221,6 @@
         '<button class="ms-row" id="msRowCalendar" onclick="openSettings(\'calendar\')"><span class="ms-row-text"><span class="ms-row-label">Calendar sync</span></span><span class="ms-row-chev">›</span></button>' +
         '<button class="ms-row" onclick="openSettings(\'data\')"><span class="ms-row-text"><span class="ms-row-label">Data &amp; privacy</span><span class="ms-row-sub">Export · import · bug report</span></span><span class="ms-row-chev">›</span></button>' +
       '</div>' +
-      // Sign out (signed-in only — toggled in renderMembershipInfo)
-      '<button id="signOutRow" class="ms-signout" onclick="if(typeof confirmSignOut===\'function\')confirmSignOut();else if(typeof clearToken===\'function\')clearToken()" style="display:none">Sign out</button>' +
-      '<div class="insights-section">' +
-        '<div class="insights-title" role="heading" aria-level="3">Favourite instructors</div>' +
-        '<div class="section-card">' +
-          '<div class="favs-list favs-list-short" id="favListMine"></div>' +
-          '<div class="favs-group-label" id="favBookedLabel" style="margin-top:16px">Taken a class with</div>' +
-          '<div class="favs-list favs-list-short" id="favListBooked"></div>' +
-          '<div class="favs-group-label" style="margin-top:16px">Search all instructors</div>' +
-          '<input class="favs-search" id="favSearch" placeholder="Type a name…" oninput="filterFavList()">' +
-          '<div class="favs-list" id="favListSearch" style="display:none"></div>' +
-        '</div>' +
-      '</div>' +
       // Support Psync: optional tips through the store's own in-app purchase. Hidden until renderSupportPsync()
       // finds the native plugin AND the store returns at least one of the three products: never in the web app.
       '<div class="ms-section ms-support" id="supportPsync" style="display:none">' +
@@ -224,6 +228,8 @@
         '<div class="ms-support-note">Psync is free. A tip is a thank-you, and unlocks nothing.</div>' +
         '<div class="ms-list" id="supportPsyncTips"></div>' +
       '</div>' +
+      // Sign out (signed-in only — toggled in renderMembershipInfo)
+      '<button id="signOutRow" class="ms-signout" onclick="if(typeof confirmSignOut===\'function\')confirmSignOut();else if(typeof clearToken===\'function\')clearToken()" style="display:none">Sign out</button>' +
       '<div class="about-block">' +
         '<div class="about-mark">PSYNC</div>' +
         '<div class="about-text">An independent companion for Psycle London members.<br>Not affiliated with, or endorsed by, Psycle.</div>' +
@@ -440,14 +446,18 @@
   //  · Overview    — the Crisp Colour Stats board, in its order: all time with
   //                  this month and upcoming, the week streak, "When you
   //                  train", class types, the year wrap, share.
-  //  · Habits      — what repeats, each with its action: usual slots, routine.
+  //  · Habits      — what repeats, each with its action: your usual classes
+  //                  (the usual slots and the routine were one list, P15).
   //  · Instructors — who: the map, variety (unique INSTRUCTORS per month),
   //                  lapsed favourites, and the two suggestion rows.
+  // `foot`: a quiet line drawn after a page's sections and its empty line —
+  // never one of its sections, so it never counts towards "is the page empty".
   var STATS_PAGES = [
     { id: 'overview', label: 'Overview', tab: 'statsTabOverview', panel: 'statsPageOverview',
-      sections: ['statsBar', 'streakSection', 'heatmapSection', 'classTypeSection', 'yearReviewSection', 'shareSection'] },
+      sections: ['statsBar', 'streakSection', 'heatmapSection', 'classTypeSection', 'yearReviewSection', 'shareSection'],
+      foot: 'historySyncSection' },
     { id: 'habits', label: 'Habits', tab: 'statsTabHabits', panel: 'statsPageHabits',
-      sections: ['habitSection', 'recoSection'] },
+      sections: ['habitSection'] },
     { id: 'instructors', label: 'Instructors', tab: 'statsTabInstructors', panel: 'statsPageInstructors',
       sections: ['exploreMapSection', 'varietySection', 'lapsedSection', 'exploreLikeSection', 'exploreNewSection'] },
   ];
@@ -527,7 +537,6 @@
     streakSection: renderStreaks,
     yearReviewSection: renderYearReview,
     habitSection: renderHabitSlots,
-    recoSection: renderRecommendations,
     heatmapSection: renderHeatmap,
     classTypeSection: renderClassTypeDistribution,
     varietySection: renderVarietyTrend,
@@ -546,6 +555,7 @@
       pages += '<div id="' + p.panel + '" class="stats-page" role="tabpanel" aria-labelledby="' + p.tab + '"' + (on ? '' : ' hidden') + '>' +
         p.sections.map(function (sid) { return sectionHtml[sid] || ''; }).join('') +
         '<div class="stats-page-empty" hidden></div>' +
+        (p.foot ? sectionHtml[p.foot] || '' : '') +
       '</div>';
     });
     return '<div class="stats-switcher-bar"><div id="statsSwitcher" class="stats-switcher" role="tablist" aria-label="Stats pages">' + tabs + '</div></div>' + pages;
@@ -909,11 +919,16 @@
     // tile underneath. Every figure keeps its .stat-value + .stat-label pair,
     // value first (tests and the old order of reading rely on it) — the hero
     // puts its label on top in css/crisp.css.
+    // Under All time, the next milestone and how far it is — "10 to 50" —
+    // beside the number it counts from (the milestone pills under the streak
+    // went, P15). Nothing past the last one.
+    var next = typeof _nextMilestone === 'function' ? _nextMilestone(totalClasses) : null;
     var html =
       '<div class="stats-hero">' +
         '<div class="stat-card is-hero">' +
           '<div class="stat-value">' + totalClasses + '</div>' +
           '<div class="stat-label">All time</div>' +
+          (next ? '<div class="stat-detail streak-hint">' + (next - totalClasses) + ' to ' + next + '</div>' : '') +
         '</div>' +
         '<div class="stats-hero-side">' +
           '<div class="stat-card is-side">' +
@@ -2468,67 +2483,6 @@
       ? '<span class="ct-tile is-sm" aria-hidden="true">' + classPictogram(ct, 15) + '</span>' : '';
   }
 
-  // ── Recommendations ────────────────────────────────────────────
-
-  function renderRecommendations() {
-    var container = document.getElementById('recoSection');
-    if (!container) return;
-
-    var history = getFullHistory();
-    if (history.length < 2) { container.style.display = 'none'; return; }
-
-    // Analyse booking patterns from full history
-    var daySlots = {}; // "friday-730-Ride" => { type, instr, loc, count }: keyed by type too, so the count is that class's (as "Your usual slots")
-
-    history.forEach(function (h) {
-      if (h.cancelledAt || !h.date) return;
-      var dt = new Date(String(h.date).replace(' ', 'T'));
-      // An unreadable date used to become its own "Invalid dates at NaN:NaN" card.
-      if (isNaN(dt.getTime())) return;
-      // Not toLocaleDateString: that builds a new Intl formatter per entry — for
-      // a full history, 2,000 of them and most of the time Stats took to paint.
-      var dayName = DAY_NAMES_FULL[dt.getDay()].toLowerCase();
-      var timeKey = dt.getHours() * 100 + dt.getMinutes();
-      var key = dayName + '-' + timeKey + '-' + (h.typeName || 'Class');
-      if (!daySlots[key]) {
-        daySlots[key] = {
-          day: dayName,
-          time: _clock24(dt.getHours(), dt.getMinutes()), // app.js (pure:clock): "18:30"
-          type: h.typeName || 'Class',
-          instr: h.instrName || '',
-          loc: h.locName || '',
-          count: 0,
-        };
-      }
-      daySlots[key].count++;
-    });
-
-    // Sort by frequency
-    var patterns = Object.values(daySlots)
-      .filter(function (p) { return p.count >= 1; })
-      .sort(function (a, b) { return b.count - a.count; })
-      .slice(0, 4);
-
-    if (patterns.length === 0) { container.style.display = 'none'; return; }
-    container.style.display = '';
-
-    var html = '<div class="reco-title">Your routine</div><div class="reco-cards">';
-    patterns.forEach(function (p) {
-      var dayCapital = p.day.charAt(0).toUpperCase() + p.day.slice(1);
-      // The compact class component: tinted by class type, the slot first.
-      // (typeof: tests run this function on its own, without app.js.)
-      var ct = (typeof classTypeKey === 'function') ? classTypeKey(p.type) : 'other';
-      html += '<div class="reco-card ct-card" data-ct="' + ct + '">' +
-        '<div class="reco-badge">' + dayCapital + 's at ' + p.time + '</div>' +
-        '<div class="reco-class">' + (typeof _statsTile === 'function' ? _statsTile(ct) : '') + escapeHTML(p.type) + '</div>' +
-        '<div class="reco-detail">' + instrLink(p.instr) + (p.loc ? ' · ' + escapeHTML(p.loc) : '') + '</div>' +
-        '<div class="reco-detail">' + p.count + 'x booked</div>' +
-      '</div>';
-    });
-    html += '</div>';
-    container.innerHTML = html;
-  }
-
   // ── Habit-slot alerts (Feature 1) ──────────────────────────────
   // Detect the user's most habitual day-of-week + time + class-type from
   // history frequency. Each card nudges "Find this week" → sets the date
@@ -2548,37 +2502,53 @@
       String(d.getDate()).padStart(2, '0');
   }
 
+  // "Your usual slots" — ONE list on Habits (2026-12-13, P15: it and "Your
+  // routine" were two carousels about the same slots). A slot is a weekday,
+  // an EXACT start time and a class type — 07:00 and 07:30 on a Monday are
+  // two slots, never one "~07:00" (the routine's key). Up to four cards,
+  // stacked: the ones booked twice or more first, then slots taken once. Each
+  // names the instructor and studio seen most often in it.
   function renderHabitSlots() {
     var container = document.getElementById('habitSection');
     if (!container) return;
 
     var history = getFullHistory();
-    if (history.length < 3) { container.style.display = 'none'; return; }
+    if (history.length < 2) { container.style.display = 'none'; return; }
 
-    // Bucket by day-of-week + hour + class-type. Minute is kept for the
-    // label but not the key, so 7:00 and 7:05 sessions count as one habit.
-    var slots = {}; // "1-7-Ride" => { dow, hour, type, count, minuteVotes }
+    var slots = {}; // "1-0730-Ride" => { dow, hour, minute, type, count, last, instrs, locs }
+    var vote = function (box, name, id) {
+      if (!name) return;
+      var v = box[name] || (box[name] = { n: 0, id: '' });
+      v.n++;
+      if (id && !v.id) v.id = String(id);
+    };
+    var top = function (box) {
+      var best = '', bestN = 0;
+      Object.keys(box).forEach(function (k) { if (box[k].n > bestN) { best = k; bestN = box[k].n; } });
+      return best;
+    };
     history.forEach(function (h) {
       if (h.cancelledAt || !h.date) return;
       var dt = new Date(String(h.date).replace(' ', 'T'));
+      // An unreadable date used to become its own "Invalid dates at NaN:NaN" card.
       if (isNaN(dt.getTime())) return;
-      var dow = dt.getDay();
-      var hour = dt.getHours();
+      // Numbers only, per entry — no Intl formatter (toLocaleDateString built
+      // one per entry: for a full history, most of the time Stats took to paint).
+      var dow = dt.getDay(), hour = dt.getHours(), minute = dt.getMinutes();
       var type = h.typeName || 'Class';
-      var key = dow + '-' + hour + '-' + type;
-      if (!slots[key]) {
-        slots[key] = { dow: dow, hour: hour, type: type, count: 0, minuteVotes: {} };
-      }
-      slots[key].count++;
-      var mm = dt.getMinutes();
-      slots[key].minuteVotes[mm] = (slots[key].minuteVotes[mm] || 0) + 1;
+      var key = dow + '-' + (hour * 100 + minute) + '-' + type;
+      var s = slots[key] || (slots[key] = { dow: dow, hour: hour, minute: minute, type: type, count: 0, last: 0, instrs: {}, locs: {} });
+      s.count++;
+      if (dt.getTime() > s.last) s.last = dt.getTime();
+      vote(s.instrs, h.instrName || '', h.instrId);
+      vote(s.locs, h.locName || '');
     });
 
-    // Habits = booked at least twice; strongest first.
+    // Strongest first (a slot booked twice or more before one taken once);
+    // between equals, the one booked most recently.
     var habits = Object.values(slots)
-      .filter(function (s) { return s.count >= 2; })
-      .sort(function (a, b) { return b.count - a.count; })
-      .slice(0, 3);
+      .sort(function (a, b) { return (b.count - a.count) || (b.last - a.last); })
+      .slice(0, 4);
 
     if (habits.length === 0) { container.style.display = 'none'; return; }
     container.style.display = '';
@@ -2587,25 +2557,25 @@
       '<div class="habit-cards">';
 
     habits.forEach(function (s) {
-      // Most common minute for this slot, for a natural "~07:00" label.
-      var topMinute = 0, topMinuteCount = -1;
-      Object.keys(s.minuteVotes).forEach(function (mk) {
-        if (s.minuteVotes[mk] > topMinuteCount) { topMinuteCount = s.minuteVotes[mk]; topMinute = Number(mk); }
-      });
-      var timeLabel = _clock24(s.hour, topMinute);
+      var timeLabel = _clock24(s.hour, s.minute); // app.js (pure:clock): "07:30"
       var dayName = DAY_NAMES_FULL[s.dow];
       var dateStr = _nextWeekdayDateStr(s.dow);
       // The habit's class type as one of app.js's fixed category keys ('RIDE',
       // 'STRENGTH'…) — what "Find this week" narrows Discover to. '' when the
       // type is only the 'Class' placeholder: better no filter than a wrong one.
       var catKey = (typeof getCategory === 'function' && s.type !== 'Class') ? String((getCategory(s.type) || {}).key || '') : '';
+      var instr = top(s.instrs), loc = top(s.locs);
+      // The name opens the instructor's profile (app.js instrLink); typeof: tests run this on its own.
+      var who = [instr ? (typeof instrLink === 'function' ? instrLink(instr, s.instrs[instr].id) : escapeHTML(instr)) : '',
+        loc ? escapeHTML(loc) : ''].filter(Boolean).join(' · ');
 
       // The compact class component: tinted by class type, the slot first.
       // (typeof: tests run this function on its own, without app.js.)
       var ct = (typeof classTypeKey === 'function') ? classTypeKey(s.type) : 'other';
       html += '<div class="habit-card ct-card" data-ct="' + ct + '">' +
-        '<div class="habit-line"><strong>' + escapeHTML(dayName) + 's ~' + timeLabel + '</strong></div>' +
+        '<div class="habit-line"><strong>' + escapeHTML(dayName) + 's at ' + timeLabel + '</strong></div>' +
         '<div class="habit-class">' + (typeof _statsTile === 'function' ? _statsTile(ct) : '') + escapeHTML(s.type) + '</div>' +
+        (who ? '<div class="habit-meta habit-who">' + who + '</div>' : '') +
         '<div class="habit-meta">' + s.count + 'x in your history</div>' +
         '<button class="habit-find-btn" data-date="' + dateStr + '" data-cat="' + escapeHTML(catKey) + '">Find this week</button>' +
       '</div>';
@@ -2646,7 +2616,8 @@
 
   // ── Streaks & milestones (Feature 3) ───────────────────────────
   // Weekly streak = consecutive ISO-ish calendar weeks (Mon-anchored)
-  // with >=1 attended class. Milestones at 10/25/50/100 total classes.
+  // with >=1 attended class. (Milestones — 10/25/50/100 classes — are All
+  // time's "N to M" line: _nextMilestone, pure:stats-charts.)
 
   // Monday-anchored week index: whole weeks since a fixed epoch Monday.
   // Computed from CALENDAR components in UTC space so DST transitions can't
@@ -2667,8 +2638,8 @@
     var history = getFullHistory();
 
     // Set of week indices with an attended class. History holds a booking from
-    // the moment it is made: a class still to come adds to no milestone (All
-    // time counts _takenRows), and a week still to come is in no run (next
+    // the moment it is made: a class still to come is not counted as taken
+    // (All time counts _takenRows), and a week still to come is in no run (next
     // week's bookings ran "Longest" into the future). This week's booked class
     // keeps the week lit, the grace below.
     var nowMs = Date.now();
@@ -2707,12 +2678,6 @@
       while (weeks[cursor]) { current++; cursor--; }
     }
 
-    var MILESTONES = [10, 25, 50, 100];
-    var nextMilestone = null;
-    for (var mi = 0; mi < MILESTONES.length; mi++) {
-      if (total < MILESTONES[mi]) { nextMilestone = MILESTONES[mi]; break; }
-    }
-
     container.style.display = '';
     // Crisp Colour (the Stats board): one block — the streak as a big numeral,
     // "Longest N" under its name, and the last twelve weeks as bars (the run
@@ -2730,24 +2695,9 @@
       '</div>' +
     '</div>';
 
-    // Milestones, while there is still one to reach: earned ones are filled,
-    // the next is outlined as a target — and the one hint is a number: how far
-    // that next one is. Past the last one the row has nothing left to say (four
-    // filled badges under a member's 214 classes were only noise).
-    if (nextMilestone) {
-      html += '<div class="milestone-row">';
-      MILESTONES.forEach(function (m) {
-        var earned = total >= m;
-        var isNext = !earned && m === nextMilestone;
-        html += '<div class="milestone-badge' + (earned ? ' earned' : '') + (isNext ? ' next' : '') + '">' +
-          '<span class="milestone-num">' + m + '</span>' +
-        '</div>';
-      });
-      // The unit once, after the four numbers — not under each of them.
-      html += '<span class="milestone-cap">classes</span>';
-      html += '<div class="streak-hint">' + (nextMilestone - total) + ' to ' + nextMilestone + '</div>';
-      html += '</div>';
-    }
+    // (The milestone pills that sat under it went, 2026-12-13, P15: the next
+    // milestone and how far it is are one line under All time, beside the
+    // number it counts from — renderQuickStats, _nextMilestone.)
 
     container.innerHTML = html;
   }
@@ -2770,6 +2720,15 @@
     { from: 18, label: '18', name: 'evening' },
   ];
   var HEAT_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  // The next milestone above `total` classes taken — 10, 25, 50, 100 — or
+  // null past the last one: All time's "10 to 50" line (renderQuickStats).
+  var MILESTONES = [10, 25, 50, 100];
+  function _nextMilestone(total) {
+    var n = Math.max(0, Math.floor(Number(total) || 0));
+    for (var i = 0; i < MILESTONES.length; i++) if (n < MILESTONES[i]) return MILESTONES[i];
+    return null;
+  }
 
   // 'YYYY-MM-DD HH:MM…' (space or T) → { day: 0–6 Monday first, hour } | null.
   function _wallParts(s) {
@@ -3082,6 +3041,20 @@
     if (signinEl) signinEl.style.display = 'none';
     container.style.display = '';
 
+    // Who: the plan card's first lines, name over email (the avatar card that
+    // sat above it went, P14 — the initials were only derived from the name).
+    // No name on the account: the email alone; neither: nothing.
+    var whoHtml = '';
+    if (user) {
+      var _fn = ((user.first_name || '') + ' ' + (user.last_name || '')).trim();
+      if (_fn || user.email) {
+        whoHtml = '<div class="membership-who">' +
+          (_fn ? '<div class="membership-name">' + escapeHTML(_fn) + '</div>' : '') +
+          (user.email ? '<div class="membership-email">' + escapeHTML(user.email) + '</div>' : '') +
+        '</div>';
+      }
+    }
+
     var html = '';
 
     if (sub) {
@@ -3116,11 +3089,40 @@
       var periodFrom = fmtD(sub.period_start), periodTo = fmtEnd(sub.period_end);
       var periodLabel = periodFrom && periodTo ? periodFrom + ' – ' + periodTo : '';
 
+      // Plan price, per billing period: the period is named from its own
+      // length, as My Bookings names it (_mbPeriodWord) — a weekly plan is
+      // "/week", a length that is neither gets no suffix. The price is read
+      // as renderCostTracker reads it (plan.price or price, in pence). The
+      // cost tracker no longer repeats it in a card of its own (P14).
+      var priceHtml = '';
+      var price = Number(sub.plan?.price || sub.price || 0);
+      if (price > 0 && isFinite(price)) {
+        var _ps = parseD(sub.period_start), _pe = parseD(sub.period_end);
+        var _pWord = typeof _mbPeriodWord === 'function'
+          ? _mbPeriodWord(_ps ? _ps.getTime() : NaN, _pe ? _pe.getTime() : NaN) : 'month';
+        priceHtml = '<div class="membership-price">£' + (price / 100).toFixed(2) +
+          (_pWord === 'period' ? '' : '/' + _pWord) + '</div>';
+      }
+      // Days left — calendar days, today included, the ones the cost tracker
+      // paces against. Said ONCE, here (the tracker's "Left this period" card
+      // and the forecast's "· N days left" went, P14): on the period line, or
+      // on a line of its own when Psycle sent no period we can read.
+      var daysLeft = typeof _daysLeftInBillingPeriod === 'function' ? _daysLeftInBillingPeriod(sub) : 0;
+      var leftText = daysLeft > 0 ? daysLeft + ' day' + (daysLeft !== 1 ? 's' : '') + ' left' : '';
+
       html += '<div class="membership-card">';
-      html += '<div class="membership-plan">' + escapeHTML(planName) + '</div>';
-      html += '<div class="membership-status">' + escapeHTML(status) + '</div>';
+      html += whoHtml;
+      // "Monthly 30 · Active", the price at the end of the line. Each keeps
+      // its own element (the status is read whole, tests/suites/9e).
+      html += '<div class="membership-planline">' +
+        '<div class="membership-plan">' + escapeHTML(planName) + '</div>' +
+        '<div class="membership-status">' + escapeHTML(status) + '</div>' +
+        priceHtml +
+      '</div>';
       if (periodLabel) {
-        html += '<div class="membership-period">Current period: ' + periodLabel + '</div>';
+        html += '<div class="membership-period">Current period: ' + periodLabel + (leftText ? ' · ' + leftText : '') + '</div>';
+      } else if (leftText) {
+        html += '<div class="membership-period">' + leftText + ' this period</div>';
       }
       if (max > 0) {
         var pct = Math.round((made / max) * 100);
@@ -3129,30 +3131,22 @@
         html += '<div class="sub-progress" style="margin-top:8px"><div class="sub-progress-fill" style="width:' + Math.min(pct, 100) + '%"></div></div>';
       }
 
-      // Upcoming billing periods
+      // Upcoming billing periods. ONE is one line — "Next period: … ·
+      // Pausable", a word, not a pill; two or three keep their heading and list.
       var periods = sub.upcoming_billing_periods || [];
       // A period whose dates can't be read gets no row (never " — ").
-      var periodRows = periods.slice(0, 3).map(function (p) {
+      var spans = periods.slice(0, 3).map(function (p) {
         var span = [fmtD(p && p.start), fmtD(p && p.end)].filter(Boolean).join(' – ');
-        return span ? '<div class="membership-period-item">' + span +
-          (p.pausable ? ' <span class="membership-pausable">Pausable</span>' : '') + '</div>' : '';
+        return span ? { span: span, pausable: !!p.pausable } : null;
       }).filter(Boolean);
-      if (periodRows.length > 0) {
+      if (spans.length === 1) {
+        html += '<div class="membership-next">Next period: ' + spans[0].span + (spans[0].pausable ? ' · Pausable' : '') + '</div>';
+      } else if (spans.length > 1) {
         html += '<div class="membership-upcoming-title">Upcoming periods</div>';
-        html += '<div class="membership-periods">' + periodRows.join('') + '</div>';
-      }
-
-      // Plan price, per billing period: the period is named from its own
-      // length, as My Bookings names it (_mbPeriodWord) — a weekly plan is
-      // "/week", a length that is neither gets no suffix. The price is read
-      // as renderCostTracker reads it (plan.price or price, in pence).
-      var price = Number(sub.plan?.price || sub.price || 0);
-      if (price > 0 && isFinite(price)) {
-        var _ps = parseD(sub.period_start), _pe = parseD(sub.period_end);
-        var _pWord = typeof _mbPeriodWord === 'function'
-          ? _mbPeriodWord(_ps ? _ps.getTime() : NaN, _pe ? _pe.getTime() : NaN) : 'month';
-        html += '<div class="membership-price">£' + (price / 100).toFixed(2) +
-          (_pWord === 'period' ? '' : '/' + _pWord) + '</div>';
+        html += '<div class="membership-periods">' + spans.map(function (r) {
+          return '<div class="membership-period-item">' + r.span +
+            (r.pausable ? ' <span class="membership-pausable">Pausable</span>' : '') + '</div>';
+        }).join('') + '</div>';
       }
 
       html += '</div>';
@@ -3167,8 +3161,11 @@
       }, 0);
 
       html += '<div class="membership-card">';
-      html += '<div class="membership-plan">Credit pack</div>';
-      html += '<div class="membership-status">Pay as you go</div>';
+      html += whoHtml;
+      html += '<div class="membership-planline">' +
+        '<div class="membership-plan">Credit pack</div>' +
+        '<div class="membership-status">Pay as you go</div>' +
+      '</div>';
       if (totalCredits > 0) {
         html += '<div class="membership-usage">' + totalCredits + ' credit' + (totalCredits !== 1 ? 's' : '') + ' remaining</div>';
       } else {
@@ -3188,31 +3185,19 @@
             expiryLabel = ' · expires ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
           }
         }
-        return '<div class="membership-period-item">' + escapeHTML(name) + ': ' + left +
-          ' credit' + (left !== 1 ? 's' : '') + expiryLabel + '</div>';
+        return escapeHTML(name) + ': ' + left + ' credit' + (left !== 1 ? 's' : '') + expiryLabel;
       }).filter(Boolean);
-      if (packRows.length > 0) {
+      // One pack is one line; two or more keep their heading and list.
+      if (packRows.length === 1) {
+        html += '<div class="membership-next">' + packRows[0] + '</div>';
+      } else if (packRows.length > 1) {
         html += '<div class="membership-upcoming-title">Your packs</div>';
-        html += '<div class="membership-periods">' + packRows.join('') + '</div>';
+        html += '<div class="membership-periods">' + packRows.map(function (r) { return '<div class="membership-period-item">' + r + '</div>'; }).join('') + '</div>';
       }
       html += '</div>';
     }
 
-    // Account card (avatar + name + email), rendered above the plan/usage card.
-    var acctHTML = '';
-    if (user) {
-      var _fn = ((user.first_name || '') + ' ' + (user.last_name || '')).trim() || 'You';
-      var _ini = ((user.first_name || user.email || '?').trim().charAt(0) + (user.last_name ? user.last_name.trim().charAt(0) : '')).toUpperCase();
-      acctHTML = '<div class="ms-account">' +
-        '<div class="ms-account-avatar">' + escapeHTML(_ini) + '</div>' +
-        '<div class="ms-account-info">' +
-          '<div class="ms-account-name">' + escapeHTML(_fn) + '</div>' +
-          (user.email ? '<div class="ms-account-email">' + escapeHTML(user.email) + '</div>' : '') +
-        '</div>' +
-      '</div>';
-    }
-
-    container.innerHTML = acctHTML + html;
+    container.innerHTML = html;
   }
 
   // ── Cost Per Class Tracker ─────────────────────────────────────
@@ -3245,7 +3230,7 @@
     var savingsMsg = '';
     if (max > 0 && made > 0 && made < max) {
       // Only while the rest of the plan still fits in the days left: "Book 10
-      // more" with a day to go is not advice (the pace card says what is left).
+      // more" with a day to go is not advice (the plan card says what is left).
       // daysLeft counts today; _bookableMore adds today itself: pass the days after it.
       if (remaining <= _bookableMore(made, max, Math.max(0, daysLeft - 1))) {
         savingsMsg = 'Book ' + remaining + ' more to hit ' + _formatGbp(costAtMax) + '/class';
@@ -3254,67 +3239,53 @@
       savingsMsg = 'You\'ve maxed out your ' + max + ' classes';
     }
 
+    // ONE large figure — what a class costs this period — and every other
+    // figure once, in one group under it, two to a row: nothing scrolls
+    // sideways any more (P14). The plan price is on the plan card above, and
+    // what is left this period (classes and days) too: the "Plan price" and
+    // "Left this period" cards said it a second time.
     var html = '<div class="cost-title" role="heading" aria-level="3">Cost tracker</div>';
-    html += '<div class="section-card"><div class="cost-cards">';
-
-    // Cost per class card
+    html += '<div class="section-card">';
     html += '<div class="cost-card cost-main">';
     html += '<div class="cost-value">' + _formatGbp(costPerClass) + '</div>';
     html += '<div class="cost-label">Per class this period</div>'; // bookings_made is per billing period
     html += '</div>';
 
-    // Plan price card, named by the period's own length (_mbPeriodWord, the
-    // word My Bookings uses): a weekly plan is not a "Monthly plan".
-    var _pMs = function (d) {
-      var x = typeof parsePsycleDate === 'function' ? parsePsycleDate(d) : (d ? new Date(String(d).replace(' ', 'T')) : null);
-      return x && !isNaN(x.getTime()) ? x.getTime() : NaN;
+    var figures = '';
+    var figure = function (value, label, hint) {
+      return '<div class="cost-card"><div class="cost-value">' + value + '</div><div class="cost-label">' + label + '</div>' +
+        (hint ? '<div class="cost-hint">' + hint + '</div>' : '') + '</div>';
     };
-    var periodWord = typeof _mbPeriodWord === 'function' ? _mbPeriodWord(_pMs(sub.period_start), _pMs(sub.period_end)) : 'month';
-    html += '<div class="cost-card">';
-    html += '<div class="cost-value">' + _formatGbp(priceGbp) + '</div>';
-    html += '<div class="cost-label">' + (periodWord === 'month' ? 'Monthly plan' : periodWord === 'week' ? 'Weekly plan' : 'Plan price') + '</div>';
-    html += '<div class="cost-hint">' + escapeHTML(sub.name || 'Unlimited') + '</div>';
-    html += '</div>';
-
-    // Target card (a cap to aim for: capped plans only)
-    if (max > 0) {
-      html += '<div class="cost-card">';
-      html += '<div class="cost-value">' + _formatGbp(costAtMax) + '</div>';
-      html += '<div class="cost-label">Best possible</div>';
-      html += '<div class="cost-hint">If you use all ' + max + ' classes</div>';
-      html += '</div>';
+    // Target (a cap to aim for: capped plans only)
+    if (max > 0) figures += figure(_formatGbp(costAtMax), 'Best possible', 'If you use all ' + max + ' classes');
+    // Pace — a weekly rate only while at least a week is left: under that,
+    // 4 classes in 3 days read "10 per week needed". What is left is said on
+    // the plan card then ("18 remaining", "· 3 days left").
+    if (max > 0 && daysLeft >= 7 && remaining > 0) {
+      var perWeek = Math.ceil(remaining / (daysLeft / 7));
+      figures += figure(perWeek, 'Per week needed', remaining + ' class' + (remaining !== 1 ? 'es' : '') + ' in ' + daysLeft + ' days');
     }
-
-    // Pace card
-    if (max > 0 && daysLeft > 0 && remaining > 0) {
-      html += '<div class="cost-card">';
-      if (daysLeft < 7) {
-        // Under a week left a weekly rate is nonsense: 4 classes in 3 days
-        // read "10 per week needed". Say what is left instead.
-        html += '<div class="cost-value">' + remaining + '</div>';
-        html += '<div class="cost-label">Left this period</div>';
-        html += '<div class="cost-hint">' + daysLeft + ' day' + (daysLeft !== 1 ? 's' : '') + ' to go</div>';
-      } else {
-        var perWeek = Math.ceil(remaining / (daysLeft / 7));
-        html += '<div class="cost-value">' + perWeek + '</div>';
-        html += '<div class="cost-label">Per week needed</div>';
-        html += '<div class="cost-hint">' + remaining + ' class' + (remaining !== 1 ? 'es' : '') + ' in ' + daysLeft + ' days</div>'; // daysLeft >= 7 here
-      }
-      html += '</div>';
+    // ── Spend-vs-usage forecast (Feature 2) ──
+    // Project end-of-period bookings from current pace, then the £/class
+    // you're trending toward. Uses real period dates when present; falls
+    // back to the calendar-month estimate otherwise. Its two figures join the
+    // group; its day count and its one-line verdict go under it.
+    var fc = _forecastModel(sub, made, max, priceGbp, costAtMax);
+    if (fc) {
+      figures += figure(fc.projected, 'Projected classes') + figure(_formatGbp(fc.projectedCost), 'Projected per class');
     }
-
-    html += '</div>';
+    if (figures) html += '<div class="cost-cards">' + figures + '</div>';
 
     // Savings message
     if (savingsMsg) {
       html += '<div class="cost-savings">' + savingsMsg + '</div>';
     }
-
-    // ── Spend-vs-usage forecast (Feature 2) ──
-    // Project end-of-period bookings from current pace, then the £/class
-    // you're trending toward. Uses real period dates when present; falls
-    // back to the calendar-month estimate otherwise.
-    html += _forecastHtml(sub, made, max, priceGbp, costAtMax);
+    if (fc) {
+      // Classes made this period are on the plan card's usage line — which a
+      // plan with no cap does not print: the count stays here for that one.
+      html += '<div class="forecast-meta">' + (max > 0 ? '' : made + ' booked · ') + 'Day ' + fc.daysElapsed + ' of ' + fc.totalDays + '</div>';
+      html += '<div class="forecast-verdict">' + escapeHTML(fc.verdict) + '</div>';
+    }
     html += '</div>';
 
     container.innerHTML = html;
@@ -3358,9 +3329,11 @@
   }
   // ── pure:cost-forecast:end
 
-  // Returns the forecast block HTML (or '' if there isn't enough to forecast).
-  function _forecastHtml(sub, made, max, priceGbp, costAtMax) {
-    if (!(priceGbp > 0) || !isFinite(priceGbp)) return '';
+  // The forecast's numbers — { projected, projectedCost, daysElapsed,
+  // totalDays, verdict } — or null when there isn't enough to forecast.
+  // renderCostTracker draws them.
+  function _forecastModel(sub, made, max, priceGbp, costAtMax) {
+    if (!(priceGbp > 0) || !isFinite(priceGbp)) return null;
 
     // Period window from real dates if available. Note: the API's
     // period_end is the START of the next period, so it's the right
@@ -3390,7 +3363,7 @@
     }
 
     // Need at least a day of usage to project anything meaningful.
-    if (daysElapsed < 1 || made < 1) return '';
+    if (daysElapsed < 1 || made < 1) return null;
 
     var pacePerDay = made / daysElapsed;
     var projected = Math.round(pacePerDay * totalDays);
@@ -3402,15 +3375,7 @@
     // _bookableMore (inside the verdict) adds today itself: the days after it.
     var verdict = _forecastVerdict(made, max, priceGbp, costAtMax, projected, projectedCost, Math.max(0, daysLeft - 1));
 
-    var html = '<div class="forecast-block">';
-    html += '<div class="forecast-head">';
-    html += '<div class="forecast-stat"><span class="forecast-num">' + projected + '</span><span class="forecast-cap">projected classes</span></div>';
-    html += '<div class="forecast-stat"><span class="forecast-num">' + _formatGbp(projectedCost) + '</span><span class="forecast-cap">projected per class</span></div>';
-    html += '</div>';
-    html += '<div class="forecast-meta">' + made + ' booked · day ' + daysElapsed + ' of ' + totalDays + ' · ' + daysLeft + ' day' + (daysLeft !== 1 ? 's' : '') + ' left</div>';
-    html += '<div class="forecast-verdict">' + escapeHTML(verdict) + '</div>';
-    html += '</div>';
-    return html;
+    return { projected: projected, projectedCost: projectedCost, daysElapsed: daysElapsed, totalDays: totalDays, verdict: verdict };
   }
 
   // ── Class colours (Membership → Appearance) ────────────────────
@@ -3498,6 +3463,11 @@
   // ── pure:class-colour-control:end ──
 
   var _ccOpenKey = ''; // the row whose swatches are showing (one at a time) — memory only
+  // The eight class-type rows and Reset colours fold behind ONE disclosure,
+  // "Colour per class type" (2026-12-13, P13): they are rarely touched, and
+  // open they were the tallest thing on Membership. Closed at every launch —
+  // memory only, as _ccOpenKey. The preview and Off · Soft · Bold stay out.
+  var _ccFoldOpen = false;
 
   function _ccThemeNow() {
     var id = document.documentElement.getAttribute('data-theme');
@@ -3508,7 +3478,8 @@
 
   var CC_TICK = '<svg class="cc-swatch-tick" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5.5 12.5l4.5 4.5 8.5-9.5"/></svg>';
 
-  function _ccControlHtml(m) {
+  // foldOpen: is "Colour per class type" open (the rows and Reset showing)?
+  function _ccControlHtml(m, foldOpen) {
     var pic = function (key, size) { return (typeof classPictogram === 'function') ? classPictogram(key, size) : ''; };
     // The preview IS the class card (js/app.js eventCard's anatomy: the shared
     // time block, .cc-head, .cc-sub, .cc-spots, the Book pill — all styled by
@@ -3533,6 +3504,14 @@
       }).join('') +
     '</div>';
 
+    // The disclosure: a real button naming the wrapper it opens. Named in the
+    // Class COLOURS family (.cc-rows-*), apart from the class card's .cc-*
+    // parts (learnings D6).
+    html += '<button type="button" class="cc-rows-toggle" aria-expanded="' + !!foldOpen + '" aria-controls="ccRowsFold" data-cc-fold="1" data-cc-focus="fold">' +
+        '<span class="cc-rows-toggle-label">Colour per class type</span><span class="cc-rows-toggle-chev" aria-hidden="true">›</span>' +
+      '</button>' +
+      '<div class="cc-rows-fold" id="ccRowsFold"' + (foldOpen ? '' : ' hidden') + '>';
+
     html += '<div class="cc-rows">' + m.rows.map(function (r) {
       var panelId = 'ccSwatches-' + r.key;
       return '<div class="cc-row' + (r.open ? ' is-open' : '') + '" data-ct="' + r.key + '">' +
@@ -3556,6 +3535,7 @@
     }).join('') + '</div>';
 
     html += '<button type="button" class="pill-btn pill-quiet cc-reset" data-cc-reset="1" data-cc-focus="reset"' + (m.canReset ? '' : ' disabled') + '>Reset colours</button>';
+    html += '</div>';
     return html;
   }
 
@@ -3570,9 +3550,12 @@
     if (title) title.style.display = m ? '' : 'none';
     if (!m) { box.innerHTML = ''; box.style.display = 'none'; return; }
     box.style.display = '';
-    var html = _ccControlHtml(m);
-    if (box._ccHtml === html) return;
     var held = document.activeElement && box.contains(document.activeElement) ? document.activeElement.getAttribute('data-cc-focus') : null;
+    // The keyboard is on a row, a swatch or Reset: the fold they sit in stays
+    // open through the rebuild (focus is never put back into a hidden part).
+    if (held && /^(row:|sw:|reset$)/.test(held)) _ccFoldOpen = true;
+    var html = _ccControlHtml(m, _ccFoldOpen);
+    if (box._ccHtml === html) return;
     box.innerHTML = html;
     box._ccHtml = html;
     _wireClassColours(box);
@@ -3580,8 +3563,9 @@
     var back = null;
     box.querySelectorAll('[data-cc-focus]').forEach(function (el) { if (el.getAttribute('data-cc-focus') === held && !el.disabled) back = el; });
     // Reset disables itself once there is nothing to reset: the heading row of
-    // the first class type is the nearest thing still there.
-    if (!back) back = box.querySelector('.cc-row-btn');
+    // the first class type is the nearest thing still there (the disclosure
+    // itself, should the fold be closed).
+    if (!back) back = box.querySelector(_ccFoldOpen ? '.cc-row-btn' : '.cc-rows-toggle');
     if (back) { try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); } }
   }
   window.renderClassColours = renderClassColours;
@@ -3601,8 +3585,15 @@
     if (box._ccWired) return;
     box._ccWired = true;
     box.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('[data-cc-intensity], [data-cc-swatch], [data-cc-row], [data-cc-reset]') : null;
+      var t = e.target && e.target.closest ? e.target.closest('[data-cc-intensity], [data-cc-swatch], [data-cc-row], [data-cc-reset], [data-cc-fold]') : null;
       if (!t || !box.contains(t) || t.disabled) return;
+      if (t.hasAttribute('data-cc-fold')) {
+        // Folding it away also closes a row left open inside it.
+        _ccFoldOpen = !_ccFoldOpen;
+        if (!_ccFoldOpen) _ccOpenKey = '';
+        renderClassColours();
+        return;
+      }
       if (t.hasAttribute('data-cc-intensity')) { _ccSet({ intensity: t.getAttribute('data-cc-intensity') }); return; }
       if (t.hasAttribute('data-cc-swatch')) {
         var map = {};
@@ -3784,7 +3775,7 @@
   function _daysLeftInBillingPeriod(sub) {
     var now = new Date();
     // Use the subscription's REAL billing period when available (same
-    // normalization as _forecastHtml) — plans rarely renew on the 1st, and
+    // normalization as _forecastModel) — plans rarely renew on the 1st, and
     // pacing against the calendar month gave wildly wrong "per week needed".
     if (sub && sub.period_end) {
       var end = new Date(String(sub.period_end).replace(' ', 'T'));
@@ -3835,7 +3826,6 @@
 
     var html = '<div class="ctd-head">' +
       '<div class="insights-title" role="heading" aria-level="3">Class types</div>' +
-      '<div class="ctd-total">' + _plural(data.total, 'class', 'classes') + '</div>' +
     '</div>';
     html += '<div class="section-card"><div class="ctd-bar" aria-hidden="true">' +
       data.rows.map(function (c) { return '<span class="ctd-seg" data-ct="' + c.ct + '" style="flex-grow:' + c.count + '"></span>'; }).join('') +

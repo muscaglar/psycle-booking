@@ -313,11 +313,15 @@ module.exports = function (t) {
     ok(!/\bhistory\.(sort|reverse|push|unshift|splice|pop|shift)\(/.test(tabsSrc), 'no section mutates the shared array');
   }
 
-  t.section('Stats: "Your routine" names the weekday without an Intl formatter per entry');
+  // "Your routine" and "Your usual slots" were two carousels about the same slots; since
+  // 2026-12-13 (P15) they are ONE list, renderHabitSlots, keyed as the routine was: a weekday,
+  // an EXACT start time and a class type.
+  t.section('Stats: "Your usual slots" names the weekday without an Intl formatter per entry');
   {
     const tabsSrc = t.readSource('js/tabs.js');
-    const reco = grab(tabsSrc, '  function renderRecommendations(', '  }');
-    ok(!/toLocale/.test(noComments(reco)) && /DAY_NAMES_FULL\[dt\.getDay\(\)\]\.toLowerCase\(\)/.test(reco), 'weekday from a lookup (toLocaleDateString built 2,000 formatters for a full history)');
+    const slots = grab(tabsSrc, '  function renderHabitSlots(', '  }');
+    ok(!/toLocale/.test(noComments(slots)) && /var dow = dt\.getDay\(\)/.test(slots) && /var dayName = DAY_NAMES_FULL\[s\.dow\];/.test(slots),
+      'weekday from a number and a lookup (toLocaleDateString built 2,000 formatters for a full history)');
     const box = { style: {}, innerHTML: '' };
     const hist = [
       { typeName: 'Ride', instrName: 'Ana', locName: 'Bank', date: '2026-09-04 07:30:00' }, // a Friday
@@ -325,26 +329,58 @@ module.exports = function (t) {
       { typeName: 'Yoga', instrName: 'Bo', locName: '', date: 'never' },
       { typeName: 'Yoga', instrName: 'Bo', locName: '', date: '2026-09-06T18:05:00', cancelledAt: 'x' },
     ];
+    const links = [];
     const ctx = t.vm.createContext({
-      document: { getElementById: () => box }, getFullHistory: () => hist, escapeHTML: esc, instrLink: (n) => esc(n),
+      document: { getElementById: () => box }, getFullHistory: () => hist, escapeHTML: esc,
+      instrLink: (n, id) => { links.push(n + '#' + (id || '')); return esc(n); },
       DAY_NAMES_FULL: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
       _clock24: t.loadPure('js/app.js', 'clock')._clock24, // app.js's ONE time formatter (24-hour)
     });
-    t.vm.runInContext(reco, ctx);
-    ctx.renderRecommendations();
-    ok(/Fridays at 07:30/.test(box.innerHTML) && /2x booked/.test(box.innerHTML), 'two Friday 7:30s (space- and T-form alike) are one routine, named in 24-hour time');
+    t.vm.runInContext(grab(tabsSrc, '  function _nextWeekdayDateStr(', '  }') + '\n' + slots, ctx);
+    const cards = () => box.innerHTML.split(/<div class="habit-card [^>]*>/).slice(1).map((c) => c.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+    ctx.renderHabitSlots();
+    eq(cards(), ['Fridays at 07:30 Ride Ana · Bank 2x in your history Find this week'],
+      'two Friday 7:30s (space- and T-form alike) are one slot, named in 24-hour time, with who and where');
     ok(!/Invalid|NaN/.test(box.innerHTML), 'an unreadable date is skipped — it used to become an "Invalid dates at NaN:NaNam" card');
 
     // One slot, two classes: the count belongs to the class it names (keyed by
-    // type too, as "Your usual slots" just below it). A newer Yoga in a Ride
-    // regular's Monday 07:00 slot became "YOGA Flow · Bo · Victoria · 5x booked".
+    // type too). A newer Yoga in a Ride regular's Monday 07:00 slot became
+    // "YOGA Flow · Bo · Victoria · 5x booked".
     const mixed = [{ typeName: 'YOGA Flow', instrName: 'Bo', locName: 'Victoria', date: '2026-09-14 07:00:00' }]
       .concat(['2026-08-17', '2026-08-24', '2026-08-31', '2026-09-07'].map((d) => ({ typeName: 'RIDE 45', instrName: 'Alex', locName: 'Bank', date: d + ' 07:00:00' })));
-    const cards = (html) => html.split(/<div class="reco-card [^>]*>/).slice(1).map((c) => c.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
     hist.splice(0, hist.length, ...mixed);
-    ctx.renderRecommendations();
-    eq(cards(box.innerHTML), ['Mondays at 07:00 RIDE 45 Alex · Bank 4x booked', 'Mondays at 07:00 YOGA Flow Bo · Victoria 1x booked'],
-      'four Rides and one Yoga at Monday 07:00: two cards, each with its own count');
+    ctx.renderHabitSlots();
+    eq(cards(), ['Mondays at 07:00 RIDE 45 Alex · Bank 4x in your history Find this week', 'Mondays at 07:00 YOGA Flow Bo · Victoria 1x in your history Find this week'],
+      'four Rides and one Yoga at Monday 07:00: two cards, each with its own count — booked twice or more first, then a slot taken once');
+
+    // The exact minute is the key (the routine's): Monday 07:00 and 07:30 Rides are two
+    // slots. Keyed by the hour they were ONE "~07:00, 4x" and the 07:30 vanished.
+    const two = ['2026-08-24', '2026-08-31'].map((d) => ({ typeName: 'Ride', instrName: 'Ana', locName: 'Bank', date: d + ' 07:00:00' }))
+      .concat(['2026-09-07', '2026-09-14'].map((d) => ({ typeName: 'Ride', instrName: 'Ana', locName: 'Bank', date: d + ' 07:30:00' })));
+    hist.splice(0, hist.length, ...two);
+    ctx.renderHabitSlots();
+    eq(cards().map((c) => c.split(' Ride')[0]), ['Mondays at 07:30', 'Mondays at 07:00'], 'Monday 07:00 and Monday 07:30: two slots, each at its own time (equals: the one booked most recently first)');
+
+    // Who and where: the instructor and the studio seen MOST in the slot (not the first entry's),
+    // the name through instrLink with the id history kept for it.
+    links.length = 0;
+    hist.splice(0, hist.length,
+      { typeName: 'Ride', instrName: 'Bo', locName: 'Victoria', date: '2026-08-31 18:30:00' },
+      { typeName: 'Ride', instrName: 'Ana', instrId: '41', locName: 'Bank', date: '2026-09-07 18:30:00' },
+      { typeName: 'Ride', instrName: 'Ana', locName: 'Bank', date: '2026-09-14 18:30:00' });
+    ctx.renderHabitSlots();
+    eq([cards(), links], [['Mondays at 18:30 Ride Ana · Bank 3x in your history Find this week'], ['Ana#41']],
+      'the most frequent instructor and studio, the name linked to its profile by the id on record');
+
+    // At most four cards, the strongest first.
+    hist.splice(0, hist.length, ...[1, 2, 3, 4, 5, 6].map((n) => ({ typeName: 'Ride', instrName: '', locName: '', date: '2026-09-0' + n + ' 0' + n + ':00:00' })),
+      { typeName: 'Ride', instrName: '', locName: '', date: '2026-08-30 06:00:00' });
+    ctx.renderHabitSlots();
+    eq([cards().length, cards()[0]], [4, 'Sundays at 06:00 Ride 2x in your history Find this week'], 'four cards at most, a slot booked twice before the ones taken once — and no "·" line when there is no one to name');
+
+    hist.splice(0, hist.length, { typeName: 'Ride', date: '2026-09-04 07:30:00' });
+    ctx.renderHabitSlots();
+    eq(box.style.display, 'none', 'one class in history: nothing to call usual yet');
   }
 
   // ── Class History modal ──────────────────────────────────────────────────
@@ -482,18 +518,34 @@ module.exports = function (t) {
       grab(expSrc, '  function getHistory(', '  }') + '\n' + grab(expSrc, '  function setHtml(', '  }') + '\n' +
       grab(expSrc, '  function hasSynced(', '  }') + '\n' + grab(expSrc, '  function renderSyncBanner(', '  }') + '\n' +
       appSrc.slice(appSrc.indexOf('// ── pure:copy:start'), appSrc.indexOf('// ── pure:copy:end')), bctx); // the banner counts with _plural
-    const banner = mkSection();
-    bctx.renderSyncBanner(banner);
-    ok(/id="syncHistoryBtn" onclick="window\._explore_syncHistory\(\)">Re-sync<\/button>/.test(banner.html), 'idle: an enabled "Re-sync"');
+    // Synced with nothing missing, the banner above the switcher is not shown (2026-12-13, P15):
+    // the count, the date and Re-sync are one quiet line at Overview's foot.
+    const banner = mkSection(), foot = mkSection();
+    bctx.renderSyncBanner(banner, foot);
+    eq([banner.style.display, banner.html, foot.style.display], ['none', '', ''], 'synced, nothing missing: no banner — the foot line instead');
+    eq(foot.html, '<p class="history-sync-line">1 booking in history · synced 1 Sept 2026 · <button type="button" class="history-sync-btn" onclick="window._explore_syncHistory()">Re-sync</button></p>',
+      '…"1 booking in history · synced 1 Sept 2026 · Re-sync", Re-sync an enabled text button');
     t.vm.runInContext("_syncing = true; _syncLabel = 'Fetching details (31/200)...';", bctx);
-    bctx.renderSyncBanner(banner); // a bookings event lands mid-sync
-    ok(/id="syncHistoryBtn"[^>]* disabled>Fetching details \(31\/200\)\.\.\.<\/button>/.test(banner.html), 'mid-sync a re-render draws the button DISABLED with the live progress — it used to hand back an enabled "Sync now" that did nothing');
+    bctx.renderSyncBanner(banner, foot); // a bookings event lands mid-sync
+    ok(banner.style.display === '' && /id="syncHistoryBtn"[^>]* disabled>Fetching details \(31\/200\)\.\.\.<\/button>/.test(banner.html), 'mid-sync the banner is up, on every page, its button DISABLED with the live progress — it used to hand back an enabled "Sync now" that did nothing');
+    ok(/class="history-sync-btn"[^>]* disabled>Fetching details \(31\/200\)\.\.\.<\/button>/.test(foot.html), '…and the foot line, where a Re-sync was tapped, is drawn busy too');
     t.vm.runInContext("_syncLabel = '<img src=x>';", bctx);
-    bctx.renderSyncBanner(banner);
-    ok(banner.html.indexOf('<img') === -1, 'the label is escaped');
+    bctx.renderSyncBanner(banner, foot);
+    ok(banner.html.indexOf('<img') === -1 && foot.html.indexOf('<img') === -1, 'the label is escaped');
     t.vm.runInContext('_syncing = false;', bctx);
+    bctx.renderSyncBanner(banner, foot);
+    ok(banner.style.display === 'none' && />Re-sync<\/button>/.test(foot.html) && !/ disabled>/.test(foot.html), 'when the sync ends the banner goes and the idle Re-sync is back at the foot');
     bctx.renderSyncBanner(banner);
-    ok(/>Re-sync<\/button>/.test(banner.html) && !/ disabled>/.test(banner.html), 'when the sync ends the idle button is back');
+    eq(banner.style.display, 'none', 'no foot handed in: the banner still does not stand in for it');
+    state.synced = null;
+    bctx.renderSyncBanner(banner, foot);
+    ok(banner.style.display === '' && /Sync your booking history/.test(banner.html) && /id="syncHistoryBtn" onclick="window\._explore_syncHistory\(\)">Sync now<\/button>/.test(banner.html) && foot.style.display === 'none',
+      'never synced: the banner asks, on top, in the words it always had — and there is no foot line');
+    state.synced = '2026-09-01T10:00:00.000Z';
+    state.token = '';
+    bctx.renderSyncBanner(banner, foot);
+    eq([banner.style.display, foot.style.display], ['none', 'none'], 'no session: neither');
+    state.token = 'tok';
 
     const sync = expSrc.slice(expSrc.indexOf('window._explore_syncHistory = async function'), expSrc.indexOf('// MASTER RENDER'));
     const lastRender = sync.lastIndexOf('markDirtyAndMaybeRender();');
