@@ -67,7 +67,7 @@ module.exports = async function (t) {
       slotLabelForEvent: () => 'Bike', _waitlistClassLine: () => '', _parseSlots: x => x,
       _clearUnverifiedBooking: async () => true,
       _clashFor: () => null, _clashLabel: () => '',
-      applyBookedState: (b, id, booking) => { log.restored.push(id); b.textContent = 'Bike ' + booking.slots.join(' & ') + ' ✓'; },
+      applyBookedState: (b, id, booking) => { log.restored.push(id); b.textContent = booking.waitlisted ? 'Waitlisted ✓' : 'Booked ✓'; },
     };
     const ctx = t.vm.createContext(globals);
     t.vm.runInContext(apiClientSrc, ctx, { filename: 'api-client.js' }); // → window.PsycleAPI, the real categorizeError
@@ -133,14 +133,14 @@ module.exports = async function (t) {
     eq(w.log.pickers, [202], 'the latest tap gets its picker');
   }
   {
-    // The overtaken class is one the member HOLDS ("Bike 7 ✓" → manage it).
+    // The overtaken class is one the member HOLDS ("Booked ✓" → manage it).
     const w = raceWorld({ bookings: held7 });
-    const a = btn('Bike 7 ✓', 'book-btn booked'), b = btn();
+    const a = btn('Booked ✓', 'book-btn booked'), b = btn();
     const [pa, pb] = await twoTaps(w, a, b);
     w.gets['/events/202'].resolve(okDetail([9, 11]));
     w.gets['/events/101'].resolve(okDetail([9, 11]));
     await Promise.all([pa, pb]);
-    eq([w.log.pickers, a.textContent, a.disabled], [[202], 'Bike 7 ✓', false], 'a held class is put back as HELD (applyBookedState) — never as "Book"');
+    eq([w.log.pickers, a.textContent, a.disabled], [[202], 'Booked ✓', false], 'a held class is put back as HELD (applyBookedState) — never as "Book"');
     eq(w.log.restored, [101], '…through applyBookedState, which also re-wires its onclick');
   }
   {
@@ -183,15 +183,15 @@ module.exports = async function (t) {
     eq(w.log.pickers, [101, 202], 'a later tap, after the first settled, books as normal');
   }
   {
-    // Not a race, the same hand-back: "Bike 7 ✓" opens the "Your booking" sheet.
+    // Not a race, the same hand-back: "Booked ✓" opens the "Your booking" sheet.
     // Nothing restores the card when that sheet is simply closed again.
     const w = raceWorld({ bookings: held7 });
-    const a = btn('Bike 7 ✓', 'book-btn booked');
+    const a = btn('Booked ✓', 'book-btn booked');
     const pa = w.ctx.bookClass(101, a, 4);
     await tick();
     w.gets['/events/101'].resolve(okDetail([9, 11]));
     await pa;
-    eq([w.log.pickers, a.textContent, a.disabled], [[101], 'Bike 7 ✓', false], 'a held class still reads as held BEHIND its picker (it was left on "Book": close the sheet and the card offered a booking the member already had)');
+    eq([w.log.pickers, a.textContent, a.disabled], [[101], 'Booked ✓', false], 'a held class still reads as held BEHIND its picker (it was left on "Book": close the sheet and the card offered a booking the member already had)');
   }
 
   t.section('Book: a picker somebody else opened meanwhile is never replaced — and a closed one never blocks');
@@ -481,7 +481,7 @@ module.exports = async function (t) {
     ['the My Bookings seat ×', w => w.ctx.upcomingSeatCancel(77, 7, chip())],
     ['the picker\'s own seat', w => w.ctx.cancelBikeSlot(7, 77)],
     ['"Cancel all"', w => w.ctx.upcomingCancel(77, { textContent: 'Cancel all 2', disabled: false })],
-    ['the Discover card', w => w.ctx.confirmUnbook('A', 77, { textContent: 'Bike 5 & 7 ✓', disabled: false })],
+    ['the Discover card', w => w.ctx.confirmUnbook('A', 77, { textContent: 'Booked ✓', disabled: false })],
   ];
 
   t.section('Cancel: a DELETE answered 5xx — never the raw "Server Error", and /bookings is re-read');

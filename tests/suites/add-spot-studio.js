@@ -136,7 +136,7 @@ module.exports = async function (t) {
       eq([w.log.confirms, w.log.posts, w.log.pickers], [[], [], []], what + ': no confirm, no POST, no picker');
       eq(w.log.toasts, [["Couldn't load the studio map. Try again.", 'error']], what + ': the member is told, once');
       eq([b.textContent, b.className, b.disabled, b.dataset.busy, w.log.booked], ['+ Add spot', 'booking-action-btn', false, undefined, []],
-        what + ': "+ Add spot" is usable again — and never restyled as the card\'s "Bike 7 ✓" button');
+        what + ': "+ Add spot" is usable again — and never restyled as the card\'s "Booked ✓" button');
     }
     // Another studio's has_layout:false must not lend this class a count body.
     let w = world({ confirm: true, detail: { studio_id: 4 }, envelope: rel([{ id: 12, has_layout: false }]) });

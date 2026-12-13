@@ -131,14 +131,19 @@ function initTheme() {
 // In Crisp Colour, colour means CLASS TYPE and nothing else. Each of the
 // eight categories of app.js's CATEGORY_MAP (keys lower-cased) wears one
 // swatch of ONE curated palette, at one of three intensities:
-//   off   cards stay the neutral surface; the colour shows only in the
-//         pictogram tile and small marks
-//   soft  THE DEFAULT — a card tint about half-way between the boards' tint
-//         and the surface
+//   off   THE DEFAULT (2026-12-13, the owner's P22 option c) — cards stay the
+//         neutral surface; the colour shows only in the pictogram tile and
+//         small marks (seat chips, the held-day dot, the glow)
+//   soft  a card tint about half-way between the boards' tint and the surface
+//         (the default until 2026-12-13)
 //   bold  the boards as drawn
 // Stored in localStorage psycle_class_colours =
 //   {"v":1,"intensity":"soft","map":{"ride":"cobalt", …}}   (only the member's
-//   own choices are kept in `map`; everything else follows DEFAULTS)
+//   own choices are kept in `map`; everything else follows DEFAULTS). A stored
+//   intensity is kept as the member's choice. Every stored value carries one
+//   (set() writes the intensity in effect with a swatch change too), so a
+//   member who changed only a swatch before 2026-12-13 keeps "soft"; one who
+//   never touched the control has nothing stored and gets the default.
 // mirrored on iOS (SYNC_KEYS) and carried by settings export / import.
 //
 // apply() writes, on <html>:
@@ -171,7 +176,7 @@ var CLASS_COLOUR_KEY = 'psycle_class_colours';
 var CLASS_COLOUR_KEYS = ['ride', 'strength', 'yoga', 'hiit', 'pilates', 'lagree', 'barre', 'other'];
 var CLASS_COLOUR_INTENSITIES = ['off', 'soft', 'bold'];
 var CLASS_COLOUR_ROLES = ['tint', 'wash', 'base', 'deep', 'ring', 'drop'];
-var CLASS_COLOUR_DEFAULT_INTENSITY = 'soft';
+var CLASS_COLOUR_DEFAULT_INTENSITY = 'off';
 var CLASS_COLOUR_DEFAULTS = {
   ride: 'cobalt', strength: 'ember', yoga: 'jade', hiit: 'sun',
   pilates: 'violet', lagree: 'teal', barre: 'orchid', other: 'slate',
@@ -395,8 +400,8 @@ window.PsycleClassColours = {
     return _ccClean(next);
   },
 
-  // Back to DEFAULTS at "soft". reset({ keepIntensity: true }) forgets only
-  // the per-type choices.
+  // Back to DEFAULTS at the default intensity ("off"). reset({ keepIntensity:
+  // true }) forgets only the per-type choices.
   reset: function (opts) {
     var keep = opts && opts.keepIntensity ? _ccClean(_ccReadStored()).intensity : null;
     try {

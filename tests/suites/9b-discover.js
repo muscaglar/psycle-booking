@@ -189,12 +189,20 @@ module.exports = function (t) {
     // States — the label contract and the wrapper contract.
     ctx = mk({ 501: { bookingId: 9, slots: [12] } });
     html = card(ctx);
-    ok(/^<div class="class-card ct-card is-booked" data-ct="ride"/.test(html) && /<button class="book-btn booked" [^>]*data-booking-id="9"[^>]*>Bike 12 ✓<\/button>/.test(html) && !/cc-spots/.test(html),
-      'booked-yours: .is-booked on the card (css/crisp.css gives it the glow), className exactly "book-btn booked", the seat + ✓ as plain text');
+    ok(/^<div class="class-card ct-card is-booked" data-ct="ride"/.test(html) && /<button class="book-btn booked" [^>]*data-booking-id="9"[^>]*>Booked ✓<\/button>/.test(html) && !/cc-spots/.test(html),
+      'booked-yours: .is-booked on the card (css/crisp.css gives it the glow), className exactly "book-btn booked", "Booked ✓" as plain text — ONE held label at one width (2026-12-13, P25)');
+    ok(/<span class="cc-sub">[^]*?<\/span><\/span>\s*<span class="cc-held">Bike 12<\/span>/.test(html),
+      '…and the seat is on a line of its own, straight after the meta line, where the availability line would be');
+    html = mk({ 501: { bookingId: 9, slots: [5, 6] } }).eventCard(evt({ occupancy: 20 }), maps[0], maps[1], maps[2], maps[3]);
+    ok(/>Booked ✓<\/button>/.test(html) && /<span class="cc-held">Bike 5 &amp; 6<\/span>/.test(html) && !/Only 1 left/.test(html),
+      'two seats: still "Booked ✓" on the pill; "Bike 5 & 6" (escaped) on the line, never beside a count');
+    ctx = mk({ 501: { bookingId: 9, slots: [] } });
+    html = ctx.eventCard(evt({ studio_id: 8 }), maps[0], maps[1], maps[2], maps[3]);
+    ok(/>Booked ✓<\/button>/.test(html) && !/cc-held/.test(html), 'a held space at a no-layout studio has no seat to name: "Booked ✓" and no line (as before)');
     ctx = mk({ 501: { bookingId: null, slots: [], waitlisted: true, waitlist: { id: 5 } } });
     html = card(ctx);
-    ok(/class="class-card ct-card is-waitlisted"/.test(html) && /<button class="book-btn booked" [^>]*onclick="event\.stopPropagation\(\);leaveWaitlist\(501, this\)">Waitlisted ✓<\/button>/.test(html),
-      'a waitlist place: .is-waitlisted (dashed), and the tap still manages the place — never the picker');
+    ok(/class="class-card ct-card is-waitlisted"/.test(html) && /<button class="book-btn booked" [^>]*onclick="event\.stopPropagation\(\);leaveWaitlist\(501, this\)">Waitlisted ✓<\/button>/.test(html) && !/cc-held/.test(html),
+      'a waitlist place: .is-waitlisted (dashed), "Waitlisted ✓" (a place is never "Booked"), no seats line, and the tap still manages the place — never the picker');
     ctx = mk();
     ok(/<button class="book-btn waitlist" [^>]*>Join waitlist<\/button>/.test(card(ctx, { is_fully_booked: true, is_waitlistable: true })), 'full + waitlistable: className exactly "book-btn waitlist"');
     html = card(ctx, { is_fully_booked: true, is_waitlistable: false });
@@ -203,8 +211,8 @@ module.exports = function (t) {
     ctx = mk({ 501: { bookingId: 9, slots: [] } });
     ok(/confirmUnbook\(9, 501, this\)/.test(ctx.eventCard(evt({ studio_id: 8 }), maps[0], maps[1], maps[2], maps[3])), 'a held space at a no-layout studio still cancels directly');
     // The in-place sync, the contract readers and the wrappers still find what they look for.
-    ok(/card\?\.querySelector\('\.cc-sub'\)\?\.insertAdjacentHTML\('afterend', line\)/.test(app) && /btn\.className = 'book-btn booked';/.test(app) && /btn\.className === 'book-btn booked'/.test(t.readSource('js/reliability.js')),
-      'the hooks the booking code relies on are the ones the card still carries');
+    ok(/const sub = card\.querySelector\('\.cc-sub'\);[^]*?sub\.insertAdjacentElement\('afterend', line\);/.test(fnSrc(app, 'function _paintHeldSeats(')) && /btn\.className = 'book-btn booked';/.test(app) && /btn\.className === 'book-btn booked'/.test(t.readSource('js/reliability.js')),
+      'the hooks the booking code relies on are the ones the card still carries (.cc-sub, after which the seats line goes; the exact "book-btn booked")');
     ok(/function eventCard\(evt, instrMap, studioMap, locationMap, typeMap\) \{/.test(app), 'five parameters, as features.js\'s wrapper forwards them');
   }
 
@@ -395,8 +403,11 @@ module.exports = function (t) {
     const line = (vw) => vw - 2 * rootTok['--space-7'] - rootTok['--space-5'] - rootTok['--space-6'];
     const inline = (vw, action) => 2.4 * rootTok['--type-time'] + basis + action + 2 * rootTok['--space-4'] <= line(vw);
     eq([inline(390, 114), inline(390, 126)], [false, false], 'at 390px "Full" + the bell (114px), or a 126px action, take a row of their own — the text gets the card\'s width');
-    // Widths measured in Chrome with the pill's one label (--type-meta at --weight-strong, 2026-12-13): 64 / 88.8 / 91.7px.
-    eq([inline(390, 64), inline(390, 89), inline(390, 92), inline(375, 64)], [true, true, true, true], '"Book" (64px), "Bike 7 ✓" (89px) and "Join waitlist" (92px) stay beside the text at 390px; "Book" at 375px too');
+    // Widths measured in Chrome with the pill's one label (--type-meta at --weight-strong, 2026-12-13): 64 / 84.5 / 91.7px.
+    eq([inline(390, 64), inline(390, 85), inline(390, 92), inline(375, 64)], [true, true, true, true], '"Book" (64px), "Booked ✓" (85px) and "Join waitlist" (92px) stay beside the text at 390px; "Book" at 375px too');
+    // P25 (2026-12-13): a held class's pill is "Booked ✓" whatever its seats. "Bikes 5 & 6 ✓" (108px) took a row of its
+    // own at 390px — the held card grew a line and its pill sat bottom-right while every other card's sat centre-right.
+    eq([inline(390, 108), inline(375, 85)], [false, true], '…where "Bikes 5 & 6 ✓" (108px) dropped to a row of its own; "Booked ✓" stays inline at 375px too, two seats or one');
     ok(100 + 114 + 2.4 * rootTok['--type-time'] + 2 * rootTok['--space-4'] <= line(390), '…where the old 100px basis kept "Full" + the bell inline, in a 116px column');
   }
 

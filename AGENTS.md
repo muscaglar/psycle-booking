@@ -94,7 +94,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | class history, its sync, the notify bell | history-and-notify.md | 350 |
 | any CSS: tokens, type sizes and weights by role, one surface, the three button looks, the Crisp Colour layer's rules, the z-index ladder and overlay frames | design-system.md | 3,900 |
 | the theme (Cloud, the only one), `themeBoot`, retired theme ids, a rule that "does not take" on Cloud | theming.md | 1,150 |
-| class-type colours, `data-ct`, pictograms, the Class colours control | class-type-colours.md | 900 |
+| class-type colours, `data-ct`, pictograms, the Class colours control | class-type-colours.md | 1,200 |
 | the class card (Discover and My Bookings wear the same one) | class-card.md | 1,100 |
 | an overlay (checklist: playbooks P5), a toast, focus, a control that is not a `<button>` | accessibility.md | 1,150 |
 | sw.js or the update banner | pwa-shell.md | 450 |

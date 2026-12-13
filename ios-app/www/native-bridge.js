@@ -1765,7 +1765,11 @@
       if (!key || !engine || typeof engine.get !== 'function' || !engine.PALETTE) return {};
       var own = function (obj, k) { return !!obj && Object.prototype.hasOwnProperty.call(obj, k); };
       var state = engine.get() || {};
-      var intensity = ['off', 'soft', 'bold'].indexOf(state.intensity) !== -1 ? state.intensity : 'soft';
+      // An intensity the engine does not name reads as its default ("off"
+      // since 2026-12-13), as the app's own cards do.
+      var levels = ['off', 'soft', 'bold'];
+      var fallback = levels.indexOf(engine.DEFAULT_INTENSITY) !== -1 ? engine.DEFAULT_INTENSITY : 'off';
+      var intensity = levels.indexOf(state.intensity) !== -1 ? state.intensity : fallback;
       var name = own(state.map, key) ? state.map[key] : (own(engine.DEFAULTS, key) ? engine.DEFAULTS[key] : null);
       if (typeof name !== 'string' || !own(engine.PALETTE, name)) return {};
       var swatch = engine.PALETTE[name] || {};

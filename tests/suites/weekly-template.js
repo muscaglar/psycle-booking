@@ -292,7 +292,7 @@ module.exports = async function (t) {
       joinWaitlist: async () => { log.joins++; return true; },
       submitBooking: async (id, slots, btn, opts) => {
         log.posts.push({ id, slots, opts: opts || null });
-        btn.textContent = o.label || 'Bike 2 ✓';
+        btn.textContent = o.label || 'Booked ✓';
         if (o.lands !== false) g._myBookings[String(id)] = { bookingId: 1, slots: o.landed || slots || [], waitlisted: false };
       },
     };
@@ -342,7 +342,7 @@ module.exports = async function (t) {
     eq([await w.run(), w.log.posts[0].slots], ['booked', [1, 2, 3, 4]], 'bounded again before anything is sent: at most four seats, whatever the caller built');
     w = seatWorld({ data: { max_bookable_slots: 1 }, slots: [2, 5] }, { want: { slots: [2, 5] } });
     eq([await w.run(), w.log.posts], ['stale', []], 'Psycle now allows fewer seats per booking than were shown → nothing is sent (never silently fewer)');
-    w = seatWorld({ data: {}, slots: [2, 5] }, { want: { slots: [2, 5] }, landed: [2], label: 'Bike 2 ✓' });
+    w = seatWorld({ data: {}, slots: [2, 5] }, { want: { slots: [2, 5] }, landed: [2], label: 'Booked ✓' });
     eq(await w.run(), 'partial', 'a ✓ that does not hold EVERY spot shown is not "booked"');
     w = seatWorld({ data: {}, slots: [2] }, { want: { joinOnly: true } });
     eq([await w.run(), w.log.posts, w.log.joins], ['opened', [], 0], 'a ticked waitlist row whose class has a spot again: nothing is booked (none was shown) and nothing is joined');
@@ -388,8 +388,8 @@ module.exports = async function (t) {
   t.section('Usual week seat: submitBooking\'s label contract tells "taken" from "refused" from "may still land"');
   {
     const outcome = async (label, lands, o) => (await seatWorld({ data: {}, slots: [2] }, Object.assign({ label, lands }, o || {})).run());
-    eq(await outcome('Bike 2 ✓', true), 'booked', '✓ and a seat in state → booked');
-    eq(await outcome('Bike 2 ✓', false), 'failed', '✓ without a seat in state is not a booking (the optimistic label alone proves nothing)');
+    eq(await outcome('Booked ✓', true), 'booked', '✓ and a seat in state → booked');
+    eq(await outcome('Booked ✓', false), 'failed', '✓ without a seat in state is not a booking (the optimistic label alone proves nothing)');
     eq(await outcome('Book', false), 'taken', '"Book" = the seat went to someone else → this class only');
     eq(await outcome('Unconfirmed — retry', false), 'unconfirmed', '"Unconfirmed — retry" → the run stops on it');
     eq(await outcome('Queued', false), 'queued', '"Queued" (offline wrapper) is reported as such, never as booked');

@@ -168,7 +168,7 @@ module.exports = function (t) {
     eq(JSON.parse(JSON.stringify(cc.CLASS_COLOUR_DEFAULTS)), { ride: 'cobalt', strength: 'ember', yoga: 'jade', hiit: 'sun', pilates: 'violet', lagree: 'teal', barre: 'orchid', other: 'slate' },
       'DEFAULTS: ride cobalt · strength ember · yoga jade · hiit sun · pilates violet · lagree teal · barre orchid · other slate');
     eq(new Set(KEYS.map((k) => cc.CLASS_COLOUR_DEFAULTS[k])).size, KEYS.length, '…eight different swatches, so no two class types look alike out of the box');
-    eq([cc.CLASS_COLOUR_DEFAULT_INTENSITY, Array.from(cc.CLASS_COLOUR_INTENSITIES), cc.CLASS_COLOUR_KEY], ['soft', ['off', 'soft', 'bold'], 'psycle_class_colours'], 'three intensities, "soft" by default, stored as psycle_class_colours');
+    eq([cc.CLASS_COLOUR_DEFAULT_INTENSITY, Array.from(cc.CLASS_COLOUR_INTENSITIES), cc.CLASS_COLOUR_KEY], ['off', ['off', 'soft', 'bold'], 'psycle_class_colours'], 'three intensities, "off" by default (2026-12-13, the owner\'s P22 option c), stored as psycle_class_colours');
     // The boards, value for value.
     const BOARD = { cobalt: ['#D6E2FF', '#2D5FD6', '#1A3785'], ember: ['#FFD8D0', '#CC3A1F', '#7A1E0C'], violet: ['#E6DCFF', '#7045D0', '#42238C'], jade: ['#C4EBDF', '#0A7A64', '#064A3C'], orchid: ['#FAD6F2', '#B82A8E', '#6E1454'] };
     Object.keys(BOARD).forEach((n) => eq([PALETTE[n].light.tintBold, PALETTE[n].light.base, PALETTE[n].light.deep], BOARD[n], n + ': "bold" is the approved board (tint / base / deep)'));
@@ -243,7 +243,7 @@ module.exports = function (t) {
   t.section('Class colours: stored data is untrusted');
   {
     const j = (v) => JSON.parse(JSON.stringify(v));
-    const DEF = { v: 1, intensity: 'soft', map: j(cc.CLASS_COLOUR_DEFAULTS) };
+    const DEF = { v: 1, intensity: 'off', map: j(cc.CLASS_COLOUR_DEFAULTS) };
     [null, undefined, 0, 'soft', [], [1], {}, { v: 2, intensity: 'bold' }, { v: '1', intensity: 'bold' }, { v: 1 }, { v: 1, intensity: 'loud' }, { v: 1, map: 'cobalt' }, { v: 1, map: ['cobalt'] }].forEach((junk) => {
       eq(j(cc._ccClean(junk)), DEF, JSON.stringify(junk) + ' → the defaults');
     });
@@ -255,13 +255,15 @@ module.exports = function (t) {
     const inherited = Object.assign(Object.create({ intensity: 'bold', map: { ride: 'sky' } }), { v: 1 });
     eq([cc._ccChoices(inherited), cc._ccChoices(Object.create({ v: 1, intensity: 'bold' }))], [null, null], 'own members only — nothing is read off a prototype');
     eq(j(cc._ccStorable({ v: 1, intensity: 'off', map: { ride: 'sky', junk: 'x' }, extra: '<img onerror=1>' })), { v: 1, intensity: 'off', map: { ride: 'sky' } }, 'what is stored is REBUILT from known keys — nothing else of the file survives');
-    eq(j(cc._ccStorable({ v: 1, map: { barre: 'rose' } })), { v: 1, intensity: 'soft', map: { barre: 'rose' } }, 'choices without an intensity store "soft"');
+    eq(j(cc._ccStorable({ v: 1, map: { barre: 'rose' } })), { v: 1, intensity: 'off', map: { barre: 'rose' } }, 'choices without an intensity store the default, "off"');
     // set(partial) merges
     eq(j(cc._ccMerge(null, { intensity: 'bold' })), { v: 1, intensity: 'bold', map: {} }, 'merge: an intensity alone keeps the map empty (the types follow DEFAULTS, even if they change later)');
     eq(j(cc._ccMerge({ v: 1, intensity: 'bold', map: { ride: 'sky' } }, { map: { yoga: 'moss' } })), { v: 1, intensity: 'bold', map: { ride: 'sky', yoga: 'moss' } }, 'merge: earlier choices are kept');
     eq(j(cc._ccMerge({ v: 1, intensity: 'bold', map: { ride: 'sky' } }, { intensity: 'neon', map: { ride: 'nope', yoga: 'moss' } })), { v: 1, intensity: 'bold', map: { ride: 'sky', yoga: 'moss' } },
       'merge: an invalid intensity or swatch changes nothing');
-    eq(j(cc._ccMerge('garbage', undefined)), { v: 1, intensity: 'soft', map: {} }, 'merge: garbage in storage and no partial → an empty, valid object');
+    eq(j(cc._ccMerge('garbage', undefined)), { v: 1, intensity: 'off', map: {} }, 'merge: garbage in storage and no partial → an empty, valid object');
+    eq(j(cc._ccMerge({ v: 1, intensity: 'soft', map: { ride: 'sky' } }, { map: { yoga: 'moss' } })), { v: 1, intensity: 'soft', map: { ride: 'sky', yoga: 'moss' } },
+      'merge: an intensity saved while "soft" was the default is the member\'s and is kept — the new default never overwrites a stored choice');
     eq([cc._ccKey('RIDE'), cc._ccKey('ride'), cc._ccKey('Pilates'), cc._ccKey('spin'), cc._ccKey(null), cc._ccKey('constructor')], ['ride', 'ride', 'pilates', 'other', 'other', 'other'], '_ccKey: either case; anything unknown is "other"');
   }
 
@@ -271,12 +273,14 @@ module.exports = function (t) {
     const names = Array.from(cc._ccPropNames());
     eq(names.length, KEYS.length * 6 + 1, 'six roles per class type + --ct-on-base (' + names.length + ' properties)');
     const def = cc._ccClean(null);
-    const soft = cc._ccPlan(def, 'light'), bold = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold' }), 'light'), off = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'off' }), 'light');
+    const dflt = cc._ccPlan(def, 'light');
+    const soft = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'soft' }), 'light'), bold = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold' }), 'light'), off = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'off' }), 'light');
     eq(Object.keys(j(soft.props)).sort(), names.slice().sort(), 'a plan sets every managed property — nothing is left over from the plan before');
     eq([soft.props['--ct-ride-tint'], bold.props['--ct-ride-tint'], off.props['--ct-ride-tint']], [PALETTE.cobalt.light.tintSoft, PALETTE.cobalt.light.tintBold, PALETTE.cobalt.light.tintSoft],
       'tint: pale at "soft", the boards\' at "bold"; "off" keeps the pale one for chips and seats (the CARD goes neutral in css/crisp.css)');
     eq([soft.props['--ct-ride-wash'], bold.props['--ct-ride-wash']], [PALETTE.cobalt.light.tintBold, PALETTE.cobalt.light.tintBold], 'wash is always the full tint (the calm tile of "soft")');
-    eq([soft.intensity, bold.intensity, off.intensity, soft.base], ['soft', 'bold', 'off', 'light'], 'the plan names the intensity for html[data-ct-intensity]');
+    eq([dflt.intensity, soft.intensity, bold.intensity, off.intensity, soft.base], ['off', 'soft', 'bold', 'off', 'light'], 'the plan names the intensity for html[data-ct-intensity] — "off" when nothing is chosen');
+    eq(j(dflt.props), j(soft.props), '…and the default plan writes the same properties as "soft": "off" keeps the pale tint for chips and seats, only the CARD goes neutral');
     eq(Object.keys(j(soft)).sort(), ['base', 'intensity', 'props'], 'a plan is { intensity, base, props } — no mono branch is left (Terminal and Handheld are retired)');
     const dark = cc._ccPlan(def, 'dark');
     eq([dark.props['--ct-strength-base'], dark.props['--ct-strength-deep'], dark.props['--ct-on-base']], [PALETTE.ember.dark.base, PALETTE.ember.dark.deep, '#FFFFFF'], 'a dark base takes the dark side of the same swatch');
@@ -284,7 +288,7 @@ module.exports = function (t) {
     const custom = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold', map: { hiit: 'rose' } }), 'light');
     eq([custom.props['--ct-hiit-base'], custom.props['--ct-ride-base']], [PALETTE.rose.light.base, PALETTE.cobalt.light.base], 'a chosen swatch moves that class type only');
     const forged = cc._ccPlan({ intensity: 'loud', map: { ride: 'constructor' } }, 'light');
-    eq([forged.intensity, forged.props['--ct-ride-base']], ['soft', PALETTE.cobalt.light.base], 'a state that skipped the cleaner still cannot name a non-swatch');
+    eq([forged.intensity, forged.props['--ct-ride-base']], ['off', PALETTE.cobalt.light.base], 'a state that skipped the cleaner still cannot name a non-swatch (nor a non-intensity: the default)');
     // The stylesheet's defaults ARE the default plan (what paints before theme.js has run).
     const block = (re) => {
       const body = (re.exec(themeCss) || [])[1] || '';
@@ -292,7 +296,7 @@ module.exports = function (t) {
       body.replace(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g, (m, k, v) => { out[k] = v.trim(); return m; });
       return out;
     };
-    eq(block(/\nhtml \{\n(\s*--ct-ride-tint[^}]*)\}/), j(soft.props), 'css/theme.css `html { --ct-* }` = the default plan on a light base, value for value');
+    eq(block(/\nhtml \{\n(\s*--ct-ride-tint[^}]*)\}/), j(dflt.props), 'css/theme.css `html { --ct-* }` = the default plan on a light base, value for value');
     ok(!/\nhtml:is\(\[data-theme=/.test(themeCss), '…and there is no dark --ct-* block: no theme has a dark base any more (the widgets read the dark side from the palette itself)');
     ok(themeCss.indexOf('\nhtml {\n  --ct-ride-tint') > themeCss.lastIndexOf('\n[data-theme="cloud"] {'), 'the --ct-* defaults come AFTER the theme token block (suites find a theme block as the first "[data-theme=…] {")');
   }
@@ -328,8 +332,8 @@ module.exports = function (t) {
     const api = w.api;
     eq(Object.keys(api).sort(), ['DEFAULTS', 'DEFAULT_INTENSITY', 'INTENSITIES', 'KEY', 'KEYS', 'PALETTE', 'apply', 'clean', 'get', 'reset', 'resolve', 'set'].sort(), 'window.PsycleClassColours = { PALETTE, DEFAULTS, get, set, reset, apply } (+ KEY, KEYS, INTENSITIES, DEFAULT_INTENSITY, clean, resolve)');
     t.vm.runInContext('_applyTheme("cloud")', w.ctx);
-    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-tint'], w.style.props['--ct-on-base'], Object.keys(w.style.props).length], ['soft', PALETTE.cobalt.light.tintSoft, '#FFFFFF', 49],
-      'applying a theme applies the class colours: html[data-ct-intensity] + 49 custom properties');
+    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-tint'], w.style.props['--ct-on-base'], Object.keys(w.style.props).length], ['off', PALETTE.cobalt.light.tintSoft, '#FFFFFF', 49],
+      'applying a theme applies the class colours: html[data-ct-intensity] ("off", the default: neutral cards) + 49 custom properties');
     eq(w.log.events.map((e) => e[0]), ['classcolours:changed'], 'classcolours:changed is emitted');
     const before = w.log.writes;
     api.apply(); api.apply();
@@ -352,7 +356,7 @@ module.exports = function (t) {
     const kept = api.reset({ keepIntensity: true });
     eq([kept.intensity, kept.map.ride, JSON.parse(w.store.psycle_class_colours)], ['bold', 'cobalt', { v: 1, intensity: 'bold', map: {} }], 'reset({ keepIntensity }) forgets the per-type choices only');
     const fresh = api.reset();
-    eq([fresh.intensity, fresh.map.ride, 'psycle_class_colours' in w.store, w.style.props['--ct-ride-tint']], ['soft', 'cobalt', false, PALETTE.cobalt.light.tintSoft], 'reset() → DEFAULTS at "soft", the key removed, the page repainted');
+    eq([fresh.intensity, fresh.map.ride, 'psycle_class_colours' in w.store, w.style.props['--ct-ride-tint']], ['off', 'cobalt', false, PALETTE.cobalt.light.tintSoft], 'reset() → DEFAULTS at "off", the key removed, the page repainted');
     // a full localStorage
     w = boot({ full: true });
     let threw = false, shown = null;
@@ -362,7 +366,14 @@ module.exports = function (t) {
     // garbage in storage
     w = boot({ store: { psycle_class_colours: '{"v":1,"intensity":"bold","map":{"ride":"<script>"}' } });
     t.vm.runInContext('_applyTheme("cloud")', w.ctx);
-    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-base']], ['soft', PALETTE.cobalt.light.base], 'unparseable JSON in the key → the defaults, no throw');
+    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-base']], ['off', PALETTE.cobalt.light.base], 'unparseable JSON in the key → the defaults, no throw');
+    // A choice saved before Off became the default (2026-12-13) is the member's: Soft or Bold stays.
+    w = boot({ store: { psycle_class_colours: '{"v":1,"intensity":"soft","map":{"ride":"sky"}}' } });
+    t.vm.runInContext('_applyTheme("cloud")', w.ctx);
+    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-tint'], w.api.get().intensity], ['soft', PALETTE.sky.light.tintSoft, 'soft'], 'a stored "soft" is kept: Off is the default only for a member who never chose');
+    w = boot({ store: { psycle_class_colours: '{"v":1,"intensity":"bold","map":{}}' } });
+    t.vm.runInContext('_applyTheme("cloud")', w.ctx);
+    eq(w.attrs['data-ct-intensity'], 'bold', '…and so is a stored "bold"');
     // wiring
     ok(/function _applyTheme\(id\) \{[\s\S]*?_applyClassColours\(\);\n\}/.test(themeJs), '_applyTheme ends by applying the class colours');
     ok(/_psycleNativeRestoreReady\.then\(function \(\) \{ _applyClassColours\(\); \}\);/.test(themeJs), 'iOS: re-applied once the Preferences → localStorage restore has settled');

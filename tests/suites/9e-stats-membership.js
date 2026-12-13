@@ -98,7 +98,7 @@ module.exports = function (t) {
     eq(m.rows.map((r) => r.key), plain(engine.CLASS_COLOUR_KEYS), 'one row per class type the member could meet — all eight, in the engine\'s order');
     eq(m.rows.map((r) => r.label), CATS.map((x) => x.label), '…named as the Discover pills name them');
     eq(m.rows.map((r) => r.swatch), engine.CLASS_COLOUR_KEYS.map((k) => engine.CLASS_COLOUR_DEFAULTS[k]), 'nothing stored → every type wears its default');
-    eq([m.intensity, m.intensities.map((i) => i.label + (i.checked ? '*' : ''))], ['soft', ['Off', 'Soft*', 'Bold']], 'Off · Soft · Bold, Soft chosen');
+    eq([m.intensity, m.intensities.map((i) => i.label + (i.checked ? '*' : ''))], ['off', ['Off*', 'Soft', 'Bold']], 'Off · Soft · Bold, Off chosen: the default since 2026-12-13 (the owner\'s P22 option c) — Soft and Bold one tap away');
     eq([m.canReset, 'muted' in m, m.preview.key, m.rows.some((r) => r.open)], [false, false, 'ride', false], 'at the defaults there is nothing to reset; the preview shows the first type; every row is closed (and no "muted" state is left: no theme hides the colours)');
     ok(m.rows.every((r) => r.swatches.length === swatchIds.length && r.swatches.map((s) => s.id).join() === swatchIds.join()), 'every row offers the ONE curated palette, in its own order');
     ok(m.rows.every((r) => r.swatches.filter((s) => s.checked).length === 1 && r.swatches.filter((s) => s.checked)[0].id === r.swatch), 'exactly one swatch is checked per row: the one in effect');
@@ -114,6 +114,8 @@ module.exports = function (t) {
       'something to reset; the open row is the one previewed');
     const soft = plain(ctl._ccControlModel(apiWith({ v: 1, intensity: 'soft', map: {} }), CATS, { base: 'light' }, '__proto__'));
     eq([soft.rows.some((r) => r.open), soft.preview.key], [false, 'ride'], 'an unknown row key opens nothing');
+    eq([soft.intensity, soft.intensities.filter((i) => i.checked).map((i) => i.label), soft.canReset], ['soft', ['Soft'], true],
+      'a member who chose Soft keeps it, checked — and, Soft no longer being the default, Reset colours is offered (it goes back to Off)');
     eq(ctl._ccControlModel(null, CATS, {}, ''), null, 'no engine (theme.js missing) → no control, nothing thrown');
     const odd = { KEYS: ['ride'], INTENSITIES: ['soft'], DEFAULT_INTENSITY: 'soft', DEFAULTS: { ride: 'x' }, PALETTE: { x: { name: 'X', light: { base: 'url(javascript:1)' }, dark: {} } }, get: () => ({ intensity: 'soft', map: {} }) };
     eq(plain(ctl._ccControlModel(odd, [], { base: 'light' }, '')).rows[0].swatches[0].colour, '', 'only a plain hex colour may reach a style attribute');

@@ -38,7 +38,12 @@ re-reads `/bookings` under a 10s bound (`BOOKING_VERIFY_DEADLINE_MS`) and `_book
 retry" and the class stays in `_unverifiedBookings`, so NO further POST for it goes out until a re-read clears it
 (`_clearUnverifiedBooking`). Label contract (reliability.js, theme.js and the usual-week run read it): ✓ + `.booked`
 ONLY when `/bookings` shows a seat in that class. A refused booking (403 / 422) shows Psycle's own reason and
-leaves the button un-booked.
+leaves the button un-booked. On a Discover card the ✓ label is "Booked ✓" whatever the seats (2026-12-13, P25:
+`eventCard`, `applyBookedState`, `submitBooking`'s 2xx and the optimistic label in reliability.js all write it);
+the seats are the card's `.cc-held` line, which `_paintHeldSeats` paints from the `_myBookings` entry alone —
+from `applyBookedState` and `_syncCardButtonsForEvent`, never from `submitBooking` or the optimistic wrapper — so
+it appears after the trailing re-read and a failed, unconfirmed or cancelled booking leaves none. The class
+sheet's button still names the seat ("Bike 12 ✓"); a place reads "Waitlisted ✓".
 
 **Seat-scoped cancel ids**: Psycle keeps one booking record per seat, but one POST returns ONE id however many
 seats it booked. `_seatCancelId(booking, slotId)` returns a record id only when it is provably that seat's own
