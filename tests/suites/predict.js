@@ -131,4 +131,51 @@ module.exports = function (t) {
     t.ok(/\['bookings:loaded', 'booking:complete', 'booking:cancelled'\]\.forEach\(evt => \{\s*try \{ PsycleEvents\.on\(evt, \(\) => \{ try \{ renderRebookHint\(\);/.test(appSrc),
       'the hint is still re-rendered on bookings:loaded / booking:complete / booking:cancelled');
   }
+
+  // 2026-12-13 — P2: no "Book again?" eyebrow; "Find it" is named for its class, its
+  // name STARTING with the visible label. P6: under the member's own list while they
+  // hold a class, above it (it IS the tab's content) while they hold none.
+  t.section('Book again: the hint names its button for the class, and sits under the list while a class is held');
+  {
+    const grab = (opener) => {
+      const lines = appSrc.split('\n');
+      const from = lines.findIndex((l) => l.startsWith(opener));
+      const to = lines.findIndex((l, i) => i > from && l === '}');
+      if (from === -1 || to === -1) throw new Error('predict suite: cannot slice "' + opener + '" (anchor moved?)');
+      return lines.slice(from, to + 1).join('\n');
+    };
+    const started = t.loadPure('js/app.js', 'bookings-started')._classHasStarted;
+    const hint = (bookings, events) => {
+      const log = { inserted: [] };
+      const panel = { id: 'upcomingPanel', nextSibling: { id: 'bookingsEmpty' } };
+      panel.parentNode = { insertBefore: (el, ref) => log.inserted.push([el, ref && ref.id]) };
+      const ctx = t.vm.createContext({
+        Date, Object,
+        document: { getElementById: (id) => (id === 'upcomingPanel' ? panel : null), createElement: () => ({}) },
+        currentUser: { id: 1 }, _bookingsLoadState: 'loaded',
+        escapeHTML: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
+        _clock24: t.loadPure('js/app.js', 'clock')._clock24,
+        predictNextClass: () => ({ label: 'RIDE 45 · Alice "A"', dayOfWeek: 2, hour: 7, minute: 0 }),
+        _myBookings: bookings, _eventCache: events || {},
+        _classHasStarted: started, _gymClassStartMs: (s) => new Date(s).getTime(),
+      });
+      t.vm.runInContext(grab('function _rebookHintBelowList() {') + '\n' + grab('function renderRebookHint() {'), ctx, { filename: 'js/app.js[renderRebookHint]' });
+      ctx.renderRebookHint();
+      return { el: (log.inserted[0] || [])[0] || {}, ref: (log.inserted[0] || [])[1] };
+    };
+    const soon = new Date(Date.now() + 864e5).toISOString().slice(0, 19);
+    const gone = new Date(Date.now() - 864e5).toISOString().slice(0, 19);
+    const none = hint({});
+    t.ok(!/Book again\?|rebook-hint-eyebrow/.test(none.el.innerHTML), 'no "Book again?" eyebrow: the class and "You usually go …" say it');
+    t.ok(/<button class="rebook-hint-btn" data-rebook-predict aria-label="Find it: RIDE 45 · Alice &quot;A&quot;, Tuesdays at 07:00">Find it<\/button>$/.test(none.el.innerHTML),
+      '"Find it" is named for its class, and its name STARTS with what it shows (a voice command says "Find it"), escaped, in the markup string');
+    t.ok(/<span class="rebook-hint-sub">You usually go Tuesdays at 07:00<\/span>/.test(none.el.innerHTML), 'the "You usually go" line is unchanged');
+    t.eq(none.ref, 'upcomingPanel', 'nothing held: the hint is the tab\'s content, so it stays ABOVE the list panel');
+    t.eq(hint({ 5: { bookingId: 'A', slots: [3] } }, { 5: { id: 5, start_at: soon } }).ref, 'bookingsEmpty', 'a class held: the hint goes UNDER the list (after the panel and its footer row)');
+    t.eq(hint({ 6: { bookingId: null, slots: [], waitlisted: true } }, { 6: { id: 6, start_at: soon } }).ref, 'bookingsEmpty', '…a waitlist place counts too: it is a card on the list');
+    t.eq(hint({ 7: { bookingId: 'B', slots: [1] } }, { 7: { id: 7, start_at: gone } }).ref, 'upcomingPanel', 'only a class that has already started: nothing on the list, so above it');
+    t.eq(hint({ 8: { bookingId: 'C', slots: [1] } }, {}).ref, 'upcomingPanel', 'a booking whose class is not cached is no card: above');
+    const fn = grab('function renderRebookHint() {');
+    t.ok(!/panel\.style\.display|offsetParent/.test(fn), 'decided from what is held, never from whether the panel is showing (this can run before renderMyBookings has shown it)');
+  }
 };

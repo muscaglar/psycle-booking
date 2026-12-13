@@ -513,6 +513,37 @@ module.exports = function (t) {
     w.ctx._pillRestCheck();
     eq(w.tucked(), false, 'no next class: the hidden pill keeps no "aside" for the next one to inherit');
 
+    // Discover's Filters panel, OPEN below 1024px (2026-12-13, P1): the pill rested on its rows
+    // (over the Instructor row at 375 x 667), where no Book button was there to be measured.
+    const filtersWorld = (width, collapsed, tab) => {
+      const fw = world();
+      const cls = new Set(collapsed ? ['filters-collapsed'] : []);
+      const panel = { classList: { contains: (c) => cls.has(c) } };
+      fw.doc.getElementById = (id) => (id === 'controlsPanel' ? panel : id === 'tab-discover' ? { classList: { contains: (c) => c === 'active' && tab !== 'bookings' } } : null);
+      fw.ctx.innerWidth = width;
+      fw.cls = cls;
+      return fw;
+    };
+    w = filtersWorld(375, false);
+    w.ctx._pillRestCheck();
+    eq(w.tucked(), true, 'Filters open on a phone, no Book button under it: it stands aside at rest');
+    w.cls.add('filters-collapsed');
+    w.ctx._pillRestCheck(); w.settle();
+    eq(w.tucked(), false, '…and the panel folded (a tap: it asks again), it is back');
+    w = filtersWorld(1023, false);
+    w.ctx._pillRestCheck();
+    eq(w.tucked(), true, '1023px: still the folding panel, still aside');
+    w = filtersWorld(1280, false);
+    w.ctx._pillRestCheck();
+    eq(w.tucked(), false, 'from 1024px the panel is the pinned column beside the list, never under the pill: nothing to stand aside for');
+    w = filtersWorld(375, false, 'bookings');
+    w.ctx._pillRestCheck();
+    eq(w.tucked(), false, 'another tab on screen (the panel is only in the page): not over it');
+    w = filtersWorld(375, false);
+    w.modals = [{ style: {}, parentElement: { style: { display: 'flex' }, parentElement: w.body } }];
+    w.ctx._pillRestCheck();
+    eq([w.tucked(), w.classWrites], [false, 0], 'a dialog is up: nothing changes under it, panel or no panel');
+
     // The look.
     const tucked = rule(s9d, '.next-class-pill.is-tucked');
     ok(/opacity: 0;/.test(tucked) && /pointer-events: none;/.test(tucked) && /transform: translateX\(-50%\) translateY\(var\(--space-8\)\);/.test(tucked), 'tucked: faded, slid down — and out of the pointer\'s reach, so a tap goes to the card under it');

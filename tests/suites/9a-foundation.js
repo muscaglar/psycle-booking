@@ -520,8 +520,8 @@ module.exports = function (t) {
     const soft = [];
     crisp.replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, decls) => { if (/var\(--shadow-soft\)/.test(decls)) soft.push(sel.trim().replace(/\s+/g, ' ')); return m; });
     eq(soft, ['.pill-secondary', '.seg-btn[aria-selected="true"], .seg-btn[aria-checked="true"], .seg-btn[aria-pressed="true"]', '.date-track .date-quick-btn.active',
-      '.class-card[data-ct] .book-btn', '.class-card[data-ct] .notify-btn', '#tab-bookings .my-booking-card.is-waitlisted .mb-primary-btn.booked', '.stats-switcher-tab[aria-selected="true"]', '.habit-card .habit-find-btn', '.onboard-mini-pill'],
-      'the soft shadow is left only on a pill that sits on a tint and on the chosen segment of a sunken track (P16, option b\'s rule)');
+      '.class-card[data-ct] .book-btn', '.class-card[data-ct] .notify-btn', '.stats-switcher-tab[aria-selected="true"]', '.habit-card .habit-find-btn', '.onboard-mini-pill'],
+      'the soft shadow is left only on a pill that sits on a tint and on the chosen segment of a sunken track (P16, option b\'s rule; Leave waitlist is a hollow outline since 2026-12-13, P18)');
     // Three button looks, one label.
     eq(['.pill-primary', '.pill-secondary', '.pill-outline', '.pill-ct-outline', '.pill-quiet', '.pill-danger'].filter((sel) => /font-(size|weight)/.test(body(sel))), [], 'a pill LOOK sets colours and lines, never a size or a weight');
     ok(/font-size: var\(--type-meta\);\s*font-weight: var\(--weight-strong\);/.test(body('.pill-btn')) && /font-size: var\(--type-title\)/.test(crisp.slice(crisp.indexOf('.pill-btn.is-lg {'))),

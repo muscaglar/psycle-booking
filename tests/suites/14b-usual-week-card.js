@@ -259,6 +259,114 @@ module.exports = function (t) {
     ok(/if \(card\._uwHtml !== html\) \{\s*card\.innerHTML = html;\s*card\._uwHtml = html;\s*\}/.test(renderFn), 'the string last written is kept on the node (innerHTML reads back normalised, so it cannot be compared)');
   }
 
+  // 2026-12-13, the owner (P2): '"same class every week…?" etc should be a dismissable toast at the top'.
+  t.section('14b: the invitation is a notice at the top with its own ×; put away, a quiet way back stays on the tab');
+  {
+    const DISMISS_KEY = 'psycle_usual_week_invite_dismissed';
+    const w = world({ template: [], held: [{}], safeSet: true });
+    w.render();
+    const inv = w.card.innerHTML;
+    eq([w.classes.has('is-invite'), w.classes.has('is-later'), w.classes.has('has-template'), w.card.style.display], [true, false, false, ''], 'nothing saved, classes held: the invitation, as a notice (.is-invite)');
+    ok(inv.indexOf('<span class="usual-week-invite-text">Same classes every week? Save them once, then book them together.</span>') !== -1 &&
+      /<button type="button" class="week-template-btn pill-btn pill-outline" onclick="saveWeekAsTemplate\(\)">Save my usual week<\/button>/.test(inv),
+      'its sentence and its button say what they said, word for word');
+    ok(/<button type="button" class="usual-week-dismiss" onclick="dismissUsualWeekInvite\(\)" aria-label="Dismiss">×<\/button><\/div>$/.test(inv),
+      'a × LAST in the notice (after the action, as Tab meets it), named "Dismiss" — the line mark where app.js is loaded, the character here');
+    w.ctx.window.dismissUsualWeekInvite();
+    eq([w.storage.getItem(DISMISS_KEY), w.state.safeSets, w.state.log.slice(-1)[0]], ['1', 1, 'usual-week:invite-dismiss'], 'dismissed: remembered ("1", through the guarded write), and logged');
+    eq([w.classes.has('is-invite'), w.classes.has('is-later'), w.card.style.display], [false, true, ''], '…the notice is gone and the card is the way back (.is-later), never hidden outright');
+    ok(/^<button type="button" class="week-template-btn pill-btn pill-quiet usual-week-later" onclick="saveWeekAsTemplate\(\)">Save my usual week<\/button>$/.test(w.card.innerHTML),
+      '…a quiet "Save my usual week" that does exactly what the notice\'s button did: nothing the member could do is gone');
+    eq(w.state.toasts, ['You can still save your usual week from the bottom of My Bookings.'], '…and the toast says where it went');
+    const again = world({ template: [], held: [{}], storage: w.storage });
+    again.render();
+    eq([again.classes.has('is-later'), /usual-week-invite/.test(again.card.innerHTML)], [true, false], 'a relaunch reads the key: the notice does not come back');
+    const saved = world({ template: WEEK.slice(), storage: w.storage });
+    saved.render();
+    eq([saved.classes.has('has-template'), saved.classes.has('is-later'), saved.classes.has('is-invite')], [true, false, false], 'a saved week is the card it always was, whether or not the invitation was put away');
+    const out = world({ template: [], held: [{}], storage: w.storage, signedOut: true });
+    out.render();
+    eq([out.card.style.display, out.classes.has('is-later')], ['none', false], 'signed out: nothing at all');
+    const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); }, removeItem() { throw new Error('denied'); } };
+    const b = world({ template: [], held: [{}], storage: broken });
+    b.render();
+    ok(b.classes.has('is-invite'), 'storage that throws: the notice still shows');
+    b.ctx.window.dismissUsualWeekInvite();
+    ok(b.classes.has('is-later'), '…and its × still puts it away for this session');
+    // playbooks P3: a per-device flag, mirrored so a storage purge does not bring the notice back.
+    const bridge = t.readSource('ios-app/www/native-bridge.js');
+    const syncKeys = (/var SYNC_KEYS = \[([\s\S]*?)\n  \];/.exec(bridge) || [])[1] || '';
+    ok(/'psycle_usual_week_invite_dismissed'/.test(syncKeys.replace(/\/\/.*$/gm, '')), 'native-bridge.js SYNC_KEYS mirrors it to the native apps\' Preferences');
+    ok(/var UW_INVITE_DISMISSED_KEY = 'psycle_usual_week_invite_dismissed';/.test(tabsSrc) && (tabsSrc.match(/'psycle_usual_week_invite_dismissed'/g) || []).length === 1, 'the key is spelled once in tabs.js');
+    const appJs = t.readSource('js/app.js'), settingsJs = t.readSource('js/settings.js');
+    ok(appJs.indexOf('psycle_usual_week_invite_dismissed') === -1 && settingsJs.indexOf('psycle_usual_week_invite_dismissed') === -1,
+      'per device: not stashed or cleared with an account, not cleared on sign-out, not exported (like the fold)');
+  }
+
+  t.section('14b: where the card sits — on top (the notice, a saved week), the way back at the end; every move only when out of place');
+  {
+    const placeSrc = (() => {
+      const lines = tabsSrc.split('\n');
+      const from = lines.findIndex((l) => l.startsWith('  function _placeUsualWeekCard(card) {'));
+      const to = lines.findIndex((l, i) => i > from && l === '  }');
+      return lines.slice(from, to + 1).join('\n');
+    })();
+    // A tab with children, as the DOM keeps them: moves are counted.
+    function tab(order, cardClasses) {
+      const kids = [];
+      const tb = { moves: 0 };
+      const node = (id) => {
+        const cls = new Set(id === 'usualWeekCard' ? cardClasses : []);
+        const n = { id, style: { display: '' }, classList: { contains: (c) => cls.has(c) } };
+        Object.defineProperty(n, 'parentNode', { get: () => (kids.indexOf(n) !== -1 ? tb : null) });
+        Object.defineProperty(n, 'nextElementSibling', { get: () => kids[kids.indexOf(n) + 1] || null });
+        n.compareDocumentPosition = (o) => (kids.indexOf(o) > kids.indexOf(n) ? 4 : 2);
+        return n;
+      };
+      const take = (n) => { const i = kids.indexOf(n); if (i !== -1) kids.splice(i, 1); };
+      tb.insertBefore = (n, ref) => { tb.moves++; take(n); kids.splice(ref ? kids.indexOf(ref) : kids.length, 0, n); };
+      tb.appendChild = (n) => { tb.moves++; take(n); kids.push(n); };
+      Object.defineProperty(tb, 'lastElementChild', { get: () => kids[kids.length - 1] || null });
+      const byId = {};
+      order.forEach((id) => { const n = node(id); byId[id] = n; kids.push(n); });
+      const ctx = t.vm.createContext({ document: { getElementById: (id) => byId[id] || null } });
+      t.vm.runInContext(placeSrc, ctx, { filename: 'js/tabs.js[_placeUsualWeekCard]' });
+      return { place: () => ctx._placeUsualWeekCard(byId.usualWeekCard), order: () => kids.map((k) => k.id), tb, byId };
+    }
+    const T = ['usualWeekCard', 'rebookHint', 'upcomingPanel', 'bookingsEmpty', 'historyInBookingsBtn'];
+    let w = tab(['rebookHint', 'usualWeekCard', 'upcomingPanel', 'bookingsEmpty'], ['is-invite']);
+    w.place();
+    eq(w.order(), ['usualWeekCard', 'rebookHint', 'upcomingPanel', 'bookingsEmpty'], 'nothing held (the hint above the list): the notice goes FIRST, over the hint');
+    w = tab(['upcomingPanel', 'usualWeekCard', 'rebookHint', 'bookingsEmpty'], ['is-invite']);
+    w.place();
+    eq(w.order(), ['usualWeekCard', 'upcomingPanel', 'rebookHint', 'bookingsEmpty'], 'a class held (the hint under the list): the notice goes over the list');
+    w = tab(['upcomingPanel', 'rebookHint', 'usualWeekCard', 'bookingsEmpty'], ['has-template', 'is-collapsed']);
+    w.place();
+    eq([w.order()[0], w.byId.rebookHint.style.display], ['usualWeekCard', 'none'], 'a saved week (folded or not) stays on top, and the one-class hint steps aside');
+    w = tab(T, ['is-later']);
+    w.place();
+    eq(w.order(), ['rebookHint', 'upcomingPanel', 'bookingsEmpty', 'historyInBookingsBtn', 'usualWeekCard'], 'put away: the way back is the LAST thing on the tab');
+    eq(w.byId.rebookHint.style.display, '', '…and the hint is left showing');
+    const before = w.tb.moves;
+    w.place(); w.place();
+    eq(w.tb.moves - before, 0, 'idempotent: once in place nothing moves — so the tab observer\'s own move ends the loop it starts');
+    w = tab(T, ['is-invite']);
+    w.place(); w.place();
+    eq(w.tb.moves, 0, '…and a card already first is never moved at all');
+    w = tab(['upcomingPanel', 'bookingsEmpty', 'usualWeekCard'], ['is-invite']);
+    w.place();
+    eq(w.order(), ['usualWeekCard', 'upcomingPanel', 'bookingsEmpty'], 'no hint at all: in front of the list');
+    w = tab(['rebookHint', 'upcomingPanel', 'usualWeekCard'], []);
+    w.byId.usualWeekCard.style.display = 'none';
+    w.place();
+    eq(w.tb.moves, 0, 'an empty card (nothing to offer) is not moved');
+    const bare = t.vm.createContext({ document: { getElementById: () => { throw new Error('asked the page'); } } });
+    t.vm.runInContext(placeSrc, bare, { filename: 'js/tabs.js[_placeUsualWeekCard]' });
+    let threw = false;
+    try { bare._placeUsualWeekCard({ classList: { contains: () => true }, style: { display: '' }, parentNode: null }); } catch (e) { threw = true; }
+    ok(!threw, 'a card not in the page yet: nothing to do — it returns before asking the page anything');
+  }
+
   t.section('13b: the toggle flips IN PLACE — same button node, its state announces it, the choice is stored');
   {
     const w = world({ safeSet: true });

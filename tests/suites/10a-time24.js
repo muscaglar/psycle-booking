@@ -6,8 +6,8 @@
 //   2. It is in reach wherever a time is printed: the block also answers to
 //      pure:class-type / pure:bookings-card / pure:day-pager / pure:offline and
 //      sits at the head of pure:clash, so each of those still evaluates alone.
-//   3. The derived copy keeps working: "Free cancel until Sun 19:30", "Tomorrow
-//      07:00", the clash line, the day strip's spoken dot, the usual week, the
+//   3. The derived copy keeps working: "Free cancel until Sun 19:30", the
+//      clash line, the day strip's spoken dot, the usual week, the
 //      offline queue's fallback label, the Time row's labels.
 //   4. THE GUARD: no 12-hour marker may come back in shipped source — an 'am' /
 //      'pm' literal, `% 12 || 12`, hour12: true, toLocaleTimeString, "7:00pm" in
@@ -111,7 +111,7 @@ module.exports = function (t) {
     ok(/^[A-Z][a-z]{2} \d\d:\d\d$/.test(noResolver._cancelDeadline('2026-09-21T07:30:00', 0).label), 'with no London resolver (device-local fallback) the label has the same shape');
   }
 
-  t.section('10a: countdown chip — "Tomorrow 07:00"; a countdown is not a clock time and is untouched');
+  t.section('10a: countdown chip — "Tomorrow" (the day alone since 2026-12-13); a countdown is not a clock time and is untouched');
   {
     const lines = appSrc.split('\n');
     const from = lines.findIndex((l) => l.startsWith('function getCountdownText('));
@@ -121,7 +121,7 @@ module.exports = function (t) {
     const ctx = t.loadPure('js/app.js', 'bookings-card', { localDateStr: ymd });
     t.vm.runInContext(lines.slice(from, to + 1).join('\n'), ctx, { filename: 'js/app.js[getCountdownText]' });
     const chip = (start, now) => ctx.getCountdownText(new Date(start), new Date(now));
-    eq([chip('2026-09-22T07:00:00', '2026-09-21T20:00:00'), chip('2026-09-22T18:30:00', '2026-09-21T09:00:00')], ['Tomorrow 07:00', 'Tomorrow 18:30'], 'tomorrow: the class\'s own time, 24-hour');
+    eq([chip('2026-09-22T07:00:00', '2026-09-21T20:00:00'), chip('2026-09-22T18:30:00', '2026-09-21T09:00:00')], ['Tomorrow', 'Tomorrow'], 'tomorrow: the day alone — the card prints the class\'s own time beside it (2026-12-13, P18: "Tomorrow 06:30" said it twice)');
     eq([chip('2026-09-21T20:05:00', '2026-09-21T18:00:00'), chip('2026-09-21T18:40:00', '2026-09-21T18:00:00')], ['In 2h 5m', 'In 40 min'], 'today: the countdown reads as before');
   }
 

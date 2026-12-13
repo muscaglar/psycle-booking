@@ -46,7 +46,7 @@ module.exports = function (t) {
     eq(w._countdownChipText(START, at(-1000)), null, 'started: no text (that card is the flip re-render\'s job)');
     eq(w._countdownChipText('2026-09-17 18:00:00', at(61 * 60000)), 'In 1h 1m', 'the space form of start_at reads the same');
     eq(w._countdownChipText('not a date', at(0)), null, 'an unreadable data-start is left alone');
-    eq(w._countdownChipText('2026-09-18T07:00:00', new Date('2026-09-17T20:00:00').getTime()), 'Tomorrow 07:00', 'tomorrow keeps the class\'s own wall-clock time');
+    eq(w._countdownChipText('2026-09-18T07:00:00', new Date('2026-09-17T20:00:00').getTime()), 'Tomorrow', 'tomorrow is the day alone (the card prints the class\'s own time beside it, 2026-12-13)');
 
     const chips = [
       { textContent: 'In 1h 10m', getAttribute: () => START },
@@ -265,7 +265,7 @@ module.exports = function (t) {
     eq(list.writes, 1, '/profile landing, then the 0.4s refetch: byte-identical lists are not written again (3 builds → 1 write; it was 3)');
     list.nodes.chip[0].textContent = 'In 9h 59m';
     w.renderMyBookings();
-    ok(list.writes === 1 && /^(In \d|Tomorrow )/.test(list.nodes.chip[0].textContent), 'a chip the clock has left behind is put right in place, without a rebuild');
+    ok(list.writes === 1 && /^(In \d|Tomorrow$)/.test(list.nodes.chip[0].textContent), 'a chip the clock has left behind is put right in place, without a rebuild');
     delete w._myBookings[102];
     w.renderMyBookings();
     eq([list.writes, 'data-quiet' in list.attrs], [2, true], 'a cancel changes the list: one quiet rebuild');

@@ -213,6 +213,8 @@ declare global {
 
   // Navigation / tabs (tabs.js)
   function switchTab(...args: any[]): any;
+  /** The next-class pill decides again whether it shows (settings.js; not on My Bookings): switchTab calls it once the panels have changed. */
+  function refreshNextClassPill(): void;
   function weekNav(...args: any[]): any;
   function planDay(...args: any[]): any;
 
@@ -236,6 +238,8 @@ declare global {
   function saveWeeklyTemplate(...args: any[]): any;
   function clearWeeklyTemplate(...args: any[]): any;
   function saveWeekAsTemplate(...args: any[]): any;
+  /** The usual-week invitation's ×: stores psycle_usual_week_invite_dismissed and leaves the quiet "Save my usual week" at the end of the tab (tabs.js). */
+  function dismissUsualWeekInvite(): void;
   function bookTemplateWeek(...args: any[]): any;
   function bookWeeklyTemplate(...args: any[]): any;
   function detectRecurringSlots(...args: any[]): any;

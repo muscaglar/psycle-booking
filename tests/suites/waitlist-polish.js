@@ -331,23 +331,27 @@ module.exports = async function (t) {
   {
     let c = cardWorld('2026-09-21T13:00:00', placeOnly()); // 5h before
     ok(/Psycle books you in automatically if a spot frees up \(keep a credit free\)/.test(c.status), '5h out: "Psycle books you in automatically…" — unchanged');
-    eq([c.badge, c.primary, c.secondary], ['Waitlisted', { booked: true, fn: 'leaveWaitlist', label: 'Leave waitlist' }, ['claimWaitlistSpot', 'Check for a spot']], '…Leave leads, Check for a spot is the secondary action — unchanged');
+    eq([c.badge, c.primary, c.secondary], ['', { booked: true, fn: 'leaveWaitlist', label: 'Leave waitlist' }, ['claimWaitlistSpot', 'Check for a spot']], '…Leave leads, Check for a spot is the secondary action — unchanged; no "Waitlisted" badge over the line that says it (2026-12-13, P18)');
 
     c = cardWorld('2026-09-21T16:30:00', placeOnly()); // 90 min before
     ok(/usually emails an offer instead of booking you in\. Tap Check for a spot \(keep a credit free\)/.test(c.status) && !/books you in automatically/.test(c.status),
       '90 min out: no more "books you in automatically" — it says offers, hedged ("usually"), and what to tap');
-    eq([c.badge, c.primary, c.secondary], ['Waitlisted', { booked: false, fn: 'claimWaitlistSpot', label: 'Check for a spot' }, ['leaveWaitlist', 'Leave waitlist']],
+    eq([c.badge, c.primary, c.secondary], ['', { booked: false, fn: 'claimWaitlistSpot', label: 'Check for a spot' }, ['leaveWaitlist', 'Leave waitlist']],
       '…and "Check for a spot" leads (the one non-.booked primary button, relabelled); Leave drops to the actions row');
 
     c = cardWorld('2026-09-21T17:40:00', placeOnly()); // 20 min before
     ok(/^Waitlist closed. It shuts 30 minutes before class/.test(c.status) && !/books you in|emails an offer/.test(c.status), '20 min out: "Waitlist closed…" — no promise left standing');
-    eq([c.badge, c.primary.fn], ['Waitlist closed', 'leaveWaitlist'], '…badge says so too; the buttons go back to Leave / Check');
+    eq([c.badge, c.primary.fn], ['', 'leaveWaitlist'], '…the line alone says so (no badge repeating it); the buttons go back to Leave / Check');
 
     c = cardWorld('2026-09-21T16:30:00', placeOnly({ offer: { available: true, checkedAt: 0 } }));
     ok(/^A spot is free right now/.test(c.status), 'a claimable spot outranks the phase copy');
-    eq([c.badge, c.primary, c.secondary], ['Spot available', { booked: false, fn: 'claimWaitlistSpot', label: 'Claim spot' }, ['leaveWaitlist', 'Leave waitlist']], '…Claim spot leads, as before');
+    eq([c.badge, c.primary, c.secondary], ['', { booked: false, fn: 'claimWaitlistSpot', label: 'Claim spot' }, ['leaveWaitlist', 'Leave waitlist']], '…Claim spot leads, as before');
     c = cardWorld('2026-09-21T17:40:00', placeOnly({ offer: { available: true, checkedAt: 0 } }));
-    eq([c.badge, c.primary.label], ['Spot available', 'Claim spot'], 'even inside the last 30 minutes an offer that IS showing is not overwritten by "closed"');
+    eq([c.status.slice(0, 25), c.primary.label], ['A spot is free right now.', 'Claim spot'], 'even inside the last 30 minutes an offer that IS showing is not overwritten by "closed"');
+
+    // P18 (2026-12-13): the badge stays only where no status line says it — a place with no record of its own.
+    c = cardWorld('2026-09-21T13:00:00', { bookingId: null, slots: [], slotBookings: {}, waitlisted: true });
+    eq([c.badge, c.status], ['Waitlisted', ''], 'a place with no waitlist record (no line under it): the "Waitlisted" badge still says what it is');
 
     c = cardWorld('2026-09-21T16:30:00', { bookingId: 'A', bookingIds: ['A'], slots: [7], slotBookings: { 7: 'A' }, waitlisted: false, waitlist: { id: 900, status: 'waiting', expiresAt: null } });
     ok(/You also hold a waitlist place/.test(c.status) && c.primary.fn === 'upcomingCancel', 'a place held on top of a seat: copy and Cancel button untouched by the phase');
@@ -358,7 +362,7 @@ module.exports = async function (t) {
     // 18:45" under its 18:30 class. 16:00Z: the offer is open, class not begun.
     const abroad = { window: gym.window };
     c = cardWorld('2026-09-21T16:00:00Z', placeOnly({ status: 'offered', expiresAt: '2026-09-21 17:45:00' }), abroad);
-    eq([c.status, c.badge], ['A spot has opened up, accept by 17:45', 'Spot offered'], 'a naive (London) accept-by time prints its own digits, whatever zone the device is in (it read 12:45 here)');
+    eq([c.status, c.badge], ['A spot has opened up, accept by 17:45', ''], 'a naive (London) accept-by time prints its own digits, whatever zone the device is in (it read 12:45 here)');
     c = cardWorld('2026-09-21T16:00:00Z', placeOnly({ status: 'offered', expiresAt: '2026-09-21T16:45:00Z', offer: { available: true, checkedAt: 0 } }), abroad);
     ok(/^A spot is free right now, accept by 17:45\. /.test(c.status), 'an expiry that carries its own offset is an instant: said as London reads it (16:45Z = 17:45 BST)');
     const lc = t.loadPure('js/app.js', 'bookings-card');

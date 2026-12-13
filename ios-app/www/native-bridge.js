@@ -259,6 +259,9 @@
     // storage purge must not unfold it. Unfolding REMOVES the key, and
     // removeItem is mirrored too, so a stale copy here can never re-fold it.
     'psycle_usual_week_collapsed',
+    // …and its invitation put away with its × (js/tabs.js, '1' | absent): a
+    // purge must not bring the notice back to the top of My Bookings.
+    'psycle_usual_week_invite_dismissed',
     // One-time answers (the first-booking reminder ask and the usual-week
     // Monday-reminder ask below; the web layer's history-sync prompt) — without
     // the mirror a storage purge asks again.
