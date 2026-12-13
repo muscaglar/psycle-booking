@@ -112,16 +112,7 @@ module.exports = function (t) {
     'banner × takes less than the ' + bannerGap + ' gap from the text side: it never covers the action beside it');
 
   t.section('Tap targets: no area reaches a neighbouring control');
-  // Refresh sits above Clear filters, `gap` apart; Clear wipes the filters unasked.
-  const gap = Number(((ruleBody(redesign, '.disc-actions') || '').match(/gap:\s*(\d+)px/) || [])[1]);
-  const refresh = insetOf(ruleBody(redesign, '.disc-actions .refresh-link::after', 'inset'));
-  const clear = insetOf(ruleBody(redesign, '.disc-clear-btn::after', 'inset'));
-  t.ok(!!refresh && !!clear && refresh.concat(clear).every((n) => n >= 0), 'Refresh / Clear filters insets parse');
-  t.ok(gap > 0 && refresh && clear && refresh[2] + clear[0] < gap,
-    'Refresh reaches down + Clear reaches up < the ' + gap + 'px between them — the areas never overlap');
-  t.ok(refresh && clear && refresh[0] > refresh[2] && clear[2] > clear[0], 'each grows away from the other');
-  t.ok(app.indexOf('class="refresh-link"') !== -1 && t.readSource('js/tabs.js').indexOf('class="disc-clear-btn"') !== -1,
-    'both controls still carry the classes the hit areas hang on');
+  // ("Clear filters" and the date row under it: tests/suites/3d-leftovers.js, section 6.)
 
   // Seat chips wrap; the × of row 2 sits right under the × of row 1.
   const chip = ruleBody(styles, '.up-seat-chip');

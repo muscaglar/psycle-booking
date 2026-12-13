@@ -34,8 +34,8 @@ module.exports = function (t) {
   ok(/<button type="button" class="controls-toggle" id="controlsToggle" aria-expanded="false" aria-controls="controlsBody"/.test(page),
     '#controlsToggle is a real button that names #controlsBody');
   ok(/<div class="controls-body" id="controlsBody">/.test(page), '#controlsBody exists');
-  ok(page.indexOf('id="controlsToggle"') < page.indexOf('id="controlsBody"') && page.indexOf('class="date-presets"') < page.indexOf('id="controlsToggle"'),
-    'date row, then the Filters bar, then the collapsible body');
+  ok(page.indexOf('id="dateRangeBtn"') < page.indexOf('id="controlsToggle"') && page.indexOf('id="controlsToggle"') < page.indexOf('class="date-presets"') && page.indexOf('class="date-presets"') < page.indexOf('id="controlsBody"'),
+    'the Filters bar ([range][Filters]), then the date row (the range button\'s card below 1024px), then the collapsible body');
   ok(/strip\.id = 'dayStrip';/.test(app) && /pager\.id = 'dayPager';/.test(app), 'app.js builds #dayStrip and #dayPager');
   ok(/const SWIPE_NAV_IGNORE = '[^']*#dayStrip'/.test(inter) && /\.date-presets, \.location-chips, #categoryPills/.test(inter),
     'the swipe helper leaves the day strip and the filter rows (8a kept their classes) to their own scrolling');

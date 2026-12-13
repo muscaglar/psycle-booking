@@ -14,7 +14,11 @@ listeners that would repeat work the launch path already does (a search) skip it
 (currentUser) fires whenever a /profile body was applied (`_applyProfile`): at sign-in, and through
 `refreshProfile` ~1s after `booking:complete` / `booking:cancelled` / `seat:cancelled` / `waitlist:claimed` /
 `waitlist:allocated`, on foreground and on `online` (30s throttle unless forced) — so plan usage and credits stay
-current. Deliberate sign-out (`confirmSignOut` → `clearToken`) clears the token, profile, plan, waitlist memory and
+current. **The header's Sign in** (2026-12-13, P8): signed out (`_checkAuthOnce`'s no-token branch) `#authPill` is
+EMPTY — each tab's own hero offers Sign in, with the words that say why, and Discover's Filters bar steps aside over
+its hero (discover.md "Signed out"). The one state that puts a pill there is an EXPIRED session (`showSessionExpired`):
+the banner can be dismissed, and what stays on screen — Discover's list, a non-empty My Bookings — has no hero; the
+pill is the quiet outline (crisp 9b.1, with a `:hover` twin against styles.css's accent hover). Deliberate sign-out (`confirmSignOut` → `clearToken`) clears the token, profile, plan, waitlist memory and
 any held filter/date state, and empties `_myBookings` through `fetchMyBookings`' no-token branch, which emits
 NOTHING on purpose: an empty `bookings:loaded` means "the server confirmed no bookings" to the calendar sync.
 

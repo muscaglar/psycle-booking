@@ -140,11 +140,7 @@ select:focus, input:focus {
 .loc-chip.dimmed, .cat-pill.dimmed { opacity: 0.4; pointer-events: none; }
 .instr-option.dimmed { opacity: 0.45; pointer-events: none; }
 
-/* "Updated Xh ago · Refresh" — cached-timetable freshness indicator. */
-.last-updated {
-  font-size: var(--text-base, 12px);
-  color: var(--text-faint, #666);
-}
+/* "Try again" in the saved-results banner (js/app.js showSearchError). */
 .refresh-link {
   background: none;
   border: none;
@@ -155,7 +151,6 @@ select:focus, input:focus {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.refresh-link:disabled { color: var(--text-ghost, #555); cursor: default; text-decoration: none; }
 
 .btn {
   background: var(--accent, #e94560);
@@ -1555,8 +1550,11 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
     gap: var(--space-5);
   }
   /* The panel is always open here — the collapsed state only exists below
-     1024px (redesign.css) — so there is nothing for the Filters bar to do. */
-  #tab-discover .controls-bar { display: none; }
+     1024px (redesign.css) — so there is nothing for the Filters bar to do,
+     and its row of chips gives way to the panel's own lit pills ("Clear
+     filters" heads the column). */
+  #tab-discover .controls-bar,
+  #tab-discover .controls-summary { display: none; }
   #tab-discover .control-group {
     flex: 1 1 200px;
   }
@@ -2010,8 +2008,8 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
    carries the fingertip-sized hit area, so nothing in the layout moves.
    Every area is sized to stay inside its own container — most of these sit
    in overflow:auto sheets, where an overhang would add a sideways scroll —
-   and clear of the next interactive control. (Refresh / Clear filters have
-   theirs in redesign.css, next to the .disc-actions layout they depend on.)
+   and clear of the next interactive control. ("Clear filters" has its own in
+   redesign.css, next to the rule that draws it.)
    ═══════════════════════════════════════════════════════════════════ */
 
 /* Not .cds-close / .onboard-skip (already position:absolute — relative would

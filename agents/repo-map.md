@@ -31,7 +31,7 @@ psycle-booking/
 │   ├── app.js              # Core: API, session, search + window cache, Filters bar, day pager, booking, waitlist, My Bookings, class detail sheet, first-run welcome
 │   ├── reliability.js      # Retry logic, optimistic booking UI, offline queue, error/action logging
 │   ├── interactions.js     # Pull-to-refresh, swipe-to-cancel (My Bookings cards → the card's own Cancel/Leave button), filter persistence,
-│   │                       #   the shared sideways-swipe helper (window._psycleSwipe) + Discover's day swipe
+│   │                       #   the shared sideways-swipe helper (window._psycleSwipe) + Discover's day swipe, the header that steps aside (phones)
 │   ├── performance.js      # Debounce, 24h cache for /instructors, /locations, /event-types
 │   ├── calendar.js         # ICS generation / share, Google Calendar links
 │   ├── features.js         # Class history, instructor profiles, "notify me" watchlist
@@ -135,7 +135,9 @@ if tests/smoke.html's list drifts from the page's.
 | Change a shared Crisp primitive       | css/crisp.css (`crisp:9a-foundation`: mapping block, intensity, `.ct-tile` / `.ct-card` / `.pill-btn` / `.chip` / `.seg` / `.ct-badge` / glow / toast) |
 | Change search / timetable caching     | js/app.js (`search`, `pure:window`, `revalidateWindow`) |
 | Change filtering / chip counts        | js/facets.js + js/app.js (`discoverFacets`, `renderTimePills`) |
-| Change the Filters bar / active-filter chips | js/app.js (`pure:filter-summary`, `updateFiltersSummary`, `_removeFilter`, `toggleFilters`) + css/redesign.css (the Filters bar block) + psycle-finder.html (`#controlsPanel`) |
+| Change the Filters bar / active-filter chips | js/app.js (`pure:filter-summary`, `updateFiltersSummary`, `_summaryWantsClear`, `_removeFilter`, `toggleFilters`) + css/redesign.css (the Filters bar block) + psycle-finder.html (`#controlsPanel`) |
+| Change the range button (the date row folded into one button below 1024px) | js/app.js (`_dateRangeLabel` in `pure:filters`, `_syncDatePills`, `_mirrorDatePillAria` — `.dates-open` —, `_datePickerTrigger`, `_closeFoldedDates`) + css/redesign.css (the `.dates-open` rules) + css/crisp.css (9b.4 `.date-range-btn` and the card) + psycle-finder.html (`#dateRangeBtn`, `#dateGroup`) |
+| Change when the header steps aside (phones) | js/interactions.js (section E: `pure:header-scroll` — the scroll; `wireHeaderSlide` — the wiring) + css/tabs.css (`body.header-away`, in the ≤640px phone shell) |
 | Change the day strip / pager          | js/app.js (`pure:day-pager`, `_paintDays`, `showDiscoverDay`) + js/interactions.js (section D) + css/redesign.css (last block) |
 | Change the swipe gesture rules        | js/interactions.js (`pure:swipe-nav`, `_psycleSwipe`) — and the welcome's copy of them in js/app.js (`pure:welcome`) |
 | Change how a time is printed (24-hour) | js/app.js (`pure:clock`: `_clock24`, `_clockOf`) — every module prints through it; tests/suites/10a-time24.js |

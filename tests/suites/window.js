@@ -127,7 +127,7 @@ module.exports = async function (t) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const makeWorld = (opts) => {
     opts = opts || {};
-    const w = { fetches: [], sets: [], persists: [], renders: 0, toasts: [], labels: 0, timers: [], searches: [], checking: false, sel: { startDate: TODAY, endDateStr: TODAY }, busy: false, scroller: { scrollTop: 0 } };
+    const w = { fetches: [], sets: [], persists: [], renders: 0, toasts: [], timers: [], searches: [], checking: false, sel: { startDate: TODAY, endDateStr: TODAY }, busy: false, scroller: { scrollTop: 0 } };
     const globals = {
       _dateModeWindow: F._dateModeWindow,
       setTimeout: (fn, ms) => { if (ms >= 1000) { w.timers.push(fn); return w.timers.length; } return setTimeout(fn, ms); },
@@ -155,7 +155,6 @@ module.exports = async function (t) {
       _persistWindow: (key, events) => { w.persists.push({ key, ids: events.map((x) => x.id).sort() }); },
       _buildFacetClasses: () => {},
       renderFromWindow: () => { w.renders++; globals._searchSeq++; if (opts.renderScrollsTo != null) w.scroller.scrollTop = opts.renderScrollsTo; },
-      renderLastUpdated: () => { w.labels++; },
       toast: (msg, type) => { w.toasts.push({ msg, type }); },
       _dialogOpen: () => w.busy,
       // w.checking: renderEmptyState's "Checking the latest timetable…" is up in #results.
@@ -249,8 +248,11 @@ module.exports = async function (t) {
     t.ok(p1 === p2, 'a second refresh of the same range joins the one in flight');
     await p1;
     t.eq(w.fetches.length, 4, 'one request per studio — not two');
-    const label = appSrc.slice(appSrc.indexOf('function renderLastUpdated() {'), appSrc.indexOf('async function refreshWindow() {'));
-    t.ok(/_revalInFlight\s*\?\s*'<button type="button" class="refresh-link" disabled>Refreshing…<\/button>'/.test(label), 'the label is painted from state: mid-refresh it stays a disabled "Refreshing…" on every repaint');
+    // There is no "Updated … · Refresh" line to keep honest mid-refresh any more (the owner, 2026-12-13):
+    // pull-to-refresh is the one manual refresh, and it awaits the same revalidate.
+    const pull = appSrc.slice(appSrc.indexOf('async function refreshWindow() {'), appSrc.indexOf('// ── Monday noon: the new booking week opens'));
+    t.ok(/^async function refreshWindow\(\) \{\n  try \{ await revalidateWindow\(\); \} catch \(e\) \{\}\n\}/.test(pull), 'refreshWindow (the pull) awaits the revalidate and nothing else: the pull indicator resolves with it');
+    t.ok(!/renderLastUpdated|_tickLastUpdated|_relativeTime|id="lastUpdated"|getElementById\('lastUpdated'\)/.test(appSrc), 'the freshness label and everything that painted or ticked it are gone');
 
     // D — one studio fails: nothing is committed.
     w = makeWorld({ failStudio: 3 });
@@ -517,7 +519,7 @@ module.exports = async function (t) {
     t.ok(trigEnd > appSrc.indexOf('function triggerAutoSearch() {'), 'triggerAutoSearch can be sliced (it ends where the filter summary begins — anchor moved? update tests/suites/window.js)');
     const trig = appSrc.slice(appSrc.indexOf('function triggerAutoSearch() {'), trigEnd);
     t.ok(trig.indexOf('if (_rollDiscoverForward()) return;') !== -1 && trig.indexOf('_rollDiscoverForward()') < trig.indexOf('_windowCovers('), 'triggerAutoSearch rolls the day before it trusts the loaded window');
-    const vis = appSrc.slice(rfEnd, appSrc.indexOf('// ── "Last updated"'));
+    const vis = appSrc.slice(rfEnd, appSrc.indexOf('// ── Pull-to-refresh on Discover'));
     t.ok(/addEventListener\('visibilitychange'/.test(vis) && vis.indexOf('_rollDiscoverForward()') < vis.indexOf('_revalidateIfStale()'), 'Discover has its own resume hook: roll first, then refresh old numbers');
 
     // The resume hook itself, with everything it calls recorded.
@@ -532,7 +534,6 @@ module.exports = async function (t) {
         _rollDiscoverForward: () => { rw.calls.push('roll'); return !!o.rolls; },
         currentWindowDates: () => ({ startDate: TODAY, endDateStr: TODAY }),
         _windowCovers: () => o.covered !== false,
-        renderLastUpdated: () => rw.calls.push('label'),
         _renderWindowInPlace: () => rw.calls.push('render'),
         _revalidateIfStale: () => rw.calls.push('revalidateIfStale'),
         window: { _windowEvents: o.events || [] },
@@ -547,10 +548,10 @@ module.exports = async function (t) {
     t.eq(rw.calls, ['roll'], 'a new day: the roll searches by itself, nothing else runs');
     rw = resumeWorld({ events: [{ start_at: '2026-09-17T07:00:00' }], renderedAt: new Date(2026, 8, 17, 6, 0).getTime() });
     rw.ctx._discoverResumed();
-    t.eq(rw.calls, ['roll', 'label', 'render', 'revalidateIfStale'], 'same day, a class started meanwhile: label ticks, the list drops it, old numbers are refreshed');
+    t.eq(rw.calls, ['roll', 'render', 'revalidateIfStale'], 'same day, a class started meanwhile: the list drops it, old numbers are refreshed');
     rw = resumeWorld({ events: [{ start_at: '2099-01-01T07:00:00' }], renderedAt: Date.now() });
     rw.ctx._discoverResumed();
-    t.eq(rw.calls, ['roll', 'label', 'revalidateIfStale'], 'nothing started: no rebuild (the list does not flicker on every app switch)');
+    t.eq(rw.calls, ['roll', 'revalidateIfStale'], 'nothing started: no rebuild (the list does not flicker on every app switch)');
     rw = resumeWorld({ covered: false });
     rw.ctx._discoverResumed();
     t.eq(rw.calls, ['roll'], 'no window for this view: nothing to refresh');
@@ -677,7 +678,7 @@ module.exports = async function (t) {
     const paint = (o) => {
       const cont = { attrs: {}, innerHTML: o.cards ? '<cards>' : '<status>', toggleAttribute(n, on) { if (on) this.attrs[n] = ''; else delete this.attrs[n]; }, querySelector: (sel) => (sel === '.class-card' && o.cards ? {} : null) };
       if (o.wasQuiet) cont.attrs['data-quiet'] = '';
-      const c = t.vm.createContext({ document: { getElementById: (id) => (id === 'results' ? cont : null) }, window: {}, render() {}, renderLastUpdated() {}, Date });
+      const c = t.vm.createContext({ document: { getElementById: (id) => (id === 'results' ? cont : null) }, window: {}, render() {}, Date });
       t.vm.runInContext('var _searchSeq = 0, _windowRenderedAt = 0;\n' + appSrc.slice(rfwStart, rfwEnd), c, { filename: 'js/app.js[renderFromWindow]' });
       c.renderFromWindow({}, o.quiet);
       return ['data-quiet' in cont.attrs, cont.innerHTML];

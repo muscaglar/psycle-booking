@@ -139,6 +139,8 @@ module.exports = async function (t) {
     t.vm.runInContext(expiredSrc, ctx, { filename: 'js/app.js[showSessionExpired]' });
     ctx.showSessionExpired();
     eq([said.length, said[0] && said[0][1], els.sessionBanner.style.display], [1, true, 'flex'], 'the banner appears: said once, assertively');
+    ok(/<a href="#" onclick="event\.preventDefault\(\);openLoginPopup\(\)" class="signin-pill">Sign in<\/a>/.test(els.authPill.innerHTML),
+      'an EXPIRED session puts a Sign-in pill in the header — the one state that has one (2026-12-13): dismiss the banner, and the list left on screen has no hero to sign in from');
     ctx.showSessionExpired();
     ctx.showSessionExpired();
     eq(said.length, 1, 'every other 401 still in flight lands here too — not said again while the banner is up');

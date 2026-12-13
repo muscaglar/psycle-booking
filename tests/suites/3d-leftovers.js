@@ -8,7 +8,8 @@
 //   4. bookClass learned fresh availability and the list forgot it,
 //   5. bookClass offered the count-body confirm for a seat-map studio whose
 //      cached record had lost its layout,
-//   6. the gap between Refresh and Clear filters belonged to Clear filters,
+//   6. the gap between Refresh and Clear filters belonged to Clear filters
+//      (Refresh went on 2026-12-13: the row under Clear filters is the date row),
 //   7. the travel notice was left outside the tab panels when it beat tabs.js.
 // The runner's zone is New York; east-of-London cases are argued with explicit
 // instants (a resolver that reads the wall clock as Dubai's).
@@ -504,33 +505,28 @@ module.exports = async function (t) {
     ok(/studio && studio\.has_layout === false \? \{ spaces: 1 \} : \{\}/.test(grab(appSrc, 'async function bookClass(')), 'the count body stays exclusive to has_layout === false');
   }
 
-  // ── 6. Refresh / Clear filters ───────────────────────────────────────────
-  t.section('Tap targets: the gap between Refresh and Clear filters is never Clear filters\'');
+  // ── 6. Clear filters ─────────────────────────────────────────────────────
+  // Refresh is gone (the owner, 2026-12-13); "Clear filters" heads the desktop filter column, and the row
+  // under it is the date row — a near miss there must never clear every filter.
+  t.section('Tap targets: the date row under "Clear filters" is never Clear filters\'');
   {
     const css = t.readSource('css/redesign.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const crisp = t.readSource('css/crisp.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const theme = t.readSource('css/theme.css');
     const token = (name) => parseFloat((theme.match(new RegExp(name + ':\\s*([\\d.]+)px')) || [])[1]);
-    const inset = (selector) => {
-      const m = css.match(new RegExp(selector.replace(/[.:]/g, '\\$&') + '\\s*\\{\\s*inset:\\s*([^;]+);'));
-      const parts = m ? (m[1].match(/calc\([^()]*\([^()]*\)[^()]*\)|\S+/g) || []) : [];
-      return { raw: parts, reach: parts.map((v) => { const k = v.match(/^calc\(var\((--[\w-]+)\) \* -1\)$/); return k ? token(k[1]) : (v === '0' ? 0 : NaN); }) };
-    };
-    const gap = Number((css.match(/\.disc-actions \{[^}]*?gap:\s*(\d+)px/) || [])[1]);
-    const refresh = inset('.disc-actions .refresh-link::after'), clear = inset('.disc-clear-btn::after');
-    ok(gap > 0 && refresh.reach.length === 4 && clear.reach.length === 4 && refresh.reach.concat(clear.reach).every((n) => n >= 0),
-      'both insets parse, and every side is a spacing token or 0 (no literal px)');
-    eq(clear.reach[0], 0, 'Clear filters reaches UP by nothing: only its own box (and what is below it) clears the filters');
-    ok(refresh.reach[2] > gap / 2, 'Refresh reaches down past the middle of the ' + gap + 'px gap (' + refresh.reach[2] + 'px) — a near miss below Refresh is still Refresh');
-    ok(refresh.reach[2] + clear.reach[0] <= gap - 1, 'the two areas never meet: ' + refresh.reach[2] + ' + ' + clear.reach[0] + ' leaves ' + (gap - refresh.reach[2] - clear.reach[0]) + 'px that is nobody\'s, against Clear filters');
-    ok(refresh.reach[0] > refresh.reach[2] && clear.reach[2] > clear.reach[0], 'each still grows away from the other');
-    // All of the above is counted in whole pixels, and only holds on screen if
-    // the two links are whole pixels tall. At 11px/1.3 they were 14.3px: every
-    // edge under them sat on .3, the row that is nobody's measured a fifth of a
-    // pixel in a browser, and a probe half a pixel into it hit Clear filters.
-    const lineHeight = (selector) => (css.match(new RegExp(selector.replace(/\./g, '\\.') + ' \\{[^}]*?font:\\s*(?:\\d+|var\\(--weight-[a-z]+\\)) \\d+px\\/(\\S+) ')) || [])[1];
-    const lh = [lineHeight('.disc-actions .last-updated'), lineHeight('.disc-clear-btn')];
-    ok(/^\d+px$/.test(lh[0] || '') && lh[0] === lh[1], 'both links share one whole-px line-height (' + lh.join(' / ') + '), never a unitless ratio of an 11px font');
-    ok(/\.disc-actions \.refresh-link \{[^}]*font:\s*inherit/.test(css), 'Refresh inherits it from the label it sits in (font: inherit), so its box is that tall too');
+    const m = css.match(/\.disc-clear-btn::after\s*\{[^}]*?inset:\s*([^;]+);/);
+    const parts = m ? (m[1].match(/calc\([^()]*\([^()]*\)[^()]*\)|\S+/g) || []) : [];
+    const reach = parts.map((v) => { const k = v.match(/^calc\(var\((--[\w-]+)\) \* -1\)$/); return k ? token(k[1]) : (v === '0' ? 0 : NaN); });
+    ok(reach.length === 4 && reach.every((n) => n >= 0), 'the inset parses, and every side is a spacing token or 0 (no literal px)');
+    eq(reach[2], 0, 'Clear filters reaches DOWN by nothing: the date row under it is never a clear');
+    // The column (crisp 9b.9) is a scroll box: an area past its padding would give it a sideways scroll.
+    const pad = (crisp.match(/#tab-discover > \.controls \{[^}]*?padding: var\((--[\w-]+)\) var\((--[\w-]+)\) var\(--[\w-]+\);/) || []).slice(1).map(token);
+    ok(pad.length === 2 && reach[0] <= pad[0] && reach[1] <= pad[1], 'up and to the right it stays inside the column\'s own padding (' + reach[0] + ' ≤ ' + pad[0] + ', ' + reach[1] + ' ≤ ' + pad[1] + '): no sideways scroll in the column');
+    ok(reach[3] > reach[1], 'it grows away from the column\'s edge, toward the space it heads');
+    ok(/#tab-discover #controlsPanel > \.disc-clear-btn \{ align-self: flex-end; \}/.test(crisp), '…at the column\'s end (crisp 9b.9)');
+    ok(/\.disc-clear-btn \{[^}]*?font:\s*var\(--weight-[a-z]+\) \d+px\/\d+px /.test(css) && /\.disc-clear-btn \{[^}]*?line-height: var\(--space-8\);/.test(crisp),
+      'its box is whole pixels tall (a token line-height, never a unitless ratio of an 11px font): every edge under it sits on a whole pixel');
+    ok(t.readSource('psycle-finder.html').indexOf('class="disc-clear-btn"') !== -1, 'the button still carries the class the area hangs on');
   }
 
   // ── 7. Travel notice ─────────────────────────────────────────────────────

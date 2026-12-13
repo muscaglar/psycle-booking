@@ -6,6 +6,7 @@
  *   B. Swipe-to-cancel on My Bookings cards (left swipe → the card's own Cancel / Leave button)
  *   C. Filter persistence (save/restore to localStorage)
  *   D. Sideways swipe between pages — the shared gesture helper, wired to Discover's day pager
+ *   E. The header steps aside on the way down a list (phones), and is back on the way up
  *
  * Depends on: app.js (search, selectedInstructors, selectedCategories, _dayPagerSwipe, etc.)
  * Exposes on window: saveFilters, restoreFilters, _psycleSwipe
@@ -719,6 +720,120 @@
       onMove: function (offset, dx) { pager.drag(offset, dx); },
       onEnd: function (r) { pager.release(r); },
     });
+  })();
+
+  // ═══════════════════════════════════════════════════════════════════
+  // E. The header steps aside (phones)
+  // At <=640px the header is pinned above the one scroller (.tab-content),
+  // on every tab. On the way DOWN a list it slides up out of the way — the
+  // day strip and the Stats switcher, sticky at the scroller's top, rise with
+  // the list — and it is back on any scroll UP, near the top, on a tab switch
+  // (switchTab scrolls to the top) and when focus enters it. Never while a
+  // sheet or dialog is up: what moves behind one is not the member reading.
+  // Only what is DRAWN changes (css/tabs.css, body.header-away): the header
+  // stays the same element to a keyboard and a screen reader. The thresholds
+  // are the next-class pill's (js/settings.js pure:pill-scroll). Wider, the
+  // document scrolls and the header simply scrolls with it.
+  // ═══════════════════════════════════════════════════════════════════
+
+  // ── pure:header-scroll:start ── (DOM-free; tests/suites/26-discover-declutter.js evaluates this block)
+  var HEADER_HIDE_AFTER = 24; // px travelled DOWN in one run before it goes
+  var HEADER_SHOW_AFTER = 8;  // px travelled UP before it is back (sooner: the member is looking for it)
+  var HEADER_EDGE = 24;       // this close to the top it is always there; a list this short never moves it
+
+  // One scroll position in, the header's next state out.
+  //   prev: { y, anchor, dir, away } — anchor = where the current run in one direction began
+  //   f:    { y, max, dialogOpen }   — max = scrollHeight - clientHeight of the scroller
+  // While it is away the scroller is given its height back at the foot
+  // (css/tabs.css), so `max` does not move when it goes: no clamp at the end
+  // of a list that would read as a scroll up and bring it straight back.
+  function _headerScrollStep(prev, f) {
+    prev = prev || {};
+    f = f || {};
+    var max = Number(f.max);
+    if (!(max > 0)) max = 0;
+    var y = Number(f.y);
+    if (!(y > 0)) y = 0;
+    if (y > max) y = max; // iOS rubber band: never past either end
+    var lastY = Number(prev.y);
+    if (!(lastY >= 0)) lastY = 0;
+    var away = prev.away === true;
+    if (f.dialogOpen) return { y: y, anchor: y, dir: 0, away: away };
+    if (y <= HEADER_EDGE || max <= HEADER_EDGE * 2) return { y: y, anchor: y, dir: 0, away: false };
+    var dir = y > lastY ? 1 : (y < lastY ? -1 : 0);
+    if (!dir) return { y: y, anchor: Number(prev.anchor) >= 0 ? Number(prev.anchor) : y, dir: prev.dir || 0, away: away };
+    // A turn: the run starts over from where the last one ended.
+    var anchor = (dir === prev.dir && Number(prev.anchor) >= 0) ? Number(prev.anchor) : lastY;
+    var travel = y - anchor;
+    if (dir > 0 && travel >= HEADER_HIDE_AFTER) away = true;
+    else if (dir < 0 && -travel >= HEADER_SHOW_AFTER) away = false;
+    return { y: y, anchor: anchor, dir: dir, away: away };
+  }
+  // ── pure:header-scroll:end ──
+
+  (function wireHeaderSlide() {
+    const header = document.querySelector('header');
+    const narrow = window.matchMedia ? window.matchMedia('(max-width: 640px)') : null;
+    if (!header || !narrow) return;
+    let state = { y: 0, anchor: 0, dir: 0, away: false };
+    let queued = false;
+
+    // A sheet, dialog or panel is up: every one says so with aria-modal (the
+    // seat picker, which lives in the page, by an inline display on its
+    // wrapper) — the pill's own test (js/settings.js _pillDialogUp).
+    function modalUp() {
+      const nodes = document.querySelectorAll('[aria-modal="true"]');
+      for (let i = 0; i < nodes.length; i++) {
+        let n = nodes[i], shown = true;
+        while (n && n !== document.body) {
+          if (n.style && n.style.display === 'none') { shown = false; break; }
+          n = n.parentElement;
+        }
+        if (shown) return true;
+      }
+      return false;
+    }
+    // The one class write, only when it changes. Its height is read as it goes
+    // (it differs with the safe area and with a Sign-in pill in it).
+    function draw(away) {
+      const body = document.body;
+      if (body.classList.contains('header-away') === away) return;
+      if (away) body.style.setProperty('--header-shift', header.offsetHeight + 'px');
+      body.classList.toggle('header-away', away);
+    }
+    function reveal() {
+      state = { y: state.y, anchor: state.y, dir: 0, away: false };
+      draw(false);
+    }
+    // Once per frame at most: three reads, then at most one write.
+    function onFrame() {
+      queued = false;
+      const sc = document.querySelector('.tab-content');
+      if (!sc) return;
+      if (!narrow.matches) { state = { y: sc.scrollTop, anchor: sc.scrollTop, dir: 0, away: false }; draw(false); return; }
+      const f = { y: sc.scrollTop, max: sc.scrollHeight - sc.clientHeight, dialogOpen: false };
+      let next = _headerScrollStep(state, f);
+      if (next.away !== state.away && modalUp()) {
+        f.dialogOpen = true;
+        next = _headerScrollStep(state, f);
+      }
+      state = next;
+      draw(next.away);
+    }
+    // Capture: `scroll` does not bubble. Only the list's own scroller counts —
+    // a row scrolling sideways or a sheet is none of the header's business.
+    // Passive: it never blocks a scroll.
+    document.addEventListener('scroll', function (e) {
+      const t = e && e.target;
+      if (!t || !t.classList || !t.classList.contains('tab-content') || queued) return;
+      queued = true;
+      requestAnimationFrame(onFrame);
+    }, { capture: true, passive: true });
+    // Focus entering it (Tab, a screen reader, a Sign-in pill after an expired
+    // session): it has to be on screen.
+    header.addEventListener('focusin', reveal);
+    // A phone turned to a width where the document scrolls: drawn as always.
+    if (typeof narrow.addEventListener === 'function') narrow.addEventListener('change', reveal);
   })();
 
 })();

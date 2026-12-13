@@ -4,7 +4,7 @@ Read this when you change the day strip, the pager, an empty-day state or the si
 ### Day strip and day pager
 **Day pager** (js/app.js "Discover: one day at a time", css/redesign.css last block): `render()` ends in `_pagerModel = _pagerModelFor(…)` + `_paintDays(container, _pagerModel)`.
 
-A range of MORE THAN ONE day builds `#dayStrip` (`role="tablist"`, one `role="tab"` pill per day of the range — "7 days" is seven and "14 days" fourteen: `_dateModeWindow`'s `daysAhead` counts the days AFTER the first (6 / 13, like Next week's 6) — with its matching count; a day with none stays, quieter) and `#dayPager` (`role="tabpanel"`) holding ONE `.day-group`; both live inside `#results`, the strip right after `.summary`, sticky at ≤640px only (where `.tab-content` is the scroller).
+A range of MORE THAN ONE day builds `#dayStrip` (`role="tablist"`, one `role="tab"` pill per day of the range — "7 days" is seven and "14 days" fourteen: `_dateModeWindow`'s `daysAhead` counts the days AFTER the first (6 / 13, like Next week's 6) — with its matching count; a day with none stays, quieter) and `#dayPager` (`role="tabpanel"`) holding ONE `.day-group`; both live inside `#results`, the strip right after `.summary`, sticky at ≤640px only (where `.tab-content` is the scroller) — so on the way down a list, with the header stepped aside (design-system.md "The header steps aside"), it rides at the very top of the screen.
 
 ONLY THE VISIBLE DAY'S CARDS ARE IN THE DOM — nothing may assume a card of another day exists (the class sheet books through a button of its own).
 
@@ -56,7 +56,7 @@ A day on which the member holds a SEAT carries one small class-colour dot on its
 A single day's settled "N classes" summary line is hidden too (its heading carries the count).
 
 ### Shared swipe helper
-**Shared swipe helper** (js/interactions.js section D — it must stay AFTER section C: tests/suites/bookings-card.js evaluates everything between the B and C banners in a bare vm): `window._psycleSwipe(el, {shouldIgnore, edges, width, onStart, onMove, onEnd})` → detach function.
+**Shared swipe helper** (js/interactions.js section D — it must stay AFTER section C: tests/suites/bookings-card.js evaluates everything between the B and C banners in a bare vm; and BEFORE section E, the header that steps aside: tests/suites/8b-day-pager.js evaluates D up to E's banner): `window._psycleSwipe(el, {shouldIgnore, edges, width, onStart, onMove, onEnd})` → detach function.
 
 Rules in `pure:swipe-nav`: sideways only once |dx| > 12px and > 1.5×|dy|; released at ≥ 25% of the width, or a flick of ≥ 40px inside 250ms, turns the page — never past an edge, against which the content moves a third as far.
 

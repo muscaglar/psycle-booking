@@ -1439,6 +1439,27 @@
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
   }
+
+  /* The header steps aside on the way down a list, on every tab (js/
+     interactions.js section E sets body.header-away, and --header-shift to
+     the header's own height). It slides up by that height LESS the status-bar
+     inset: the inset band stays painted in the header's ground, so nothing
+     ever scrolls under the clock or the Dynamic Island; its content fades and
+     takes no taps. The scroller grows into the room it leaves — the sticky day
+     strip and Stats switcher rise with it — and is given the same room back at
+     its foot, so the end of a list never clamps (a clamp reads as a scroll up). */
+  header { transition: margin-top var(--transition-base); }
+  header > * { transition: opacity var(--transition-base); }
+  body.header-away header { margin-top: calc(env(safe-area-inset-top) - var(--header-shift)); }
+  body.header-away header > * { opacity: 0; pointer-events: none; }
+  body.header-away .tab-content::after {
+    content: '';
+    display: block;
+    height: calc(var(--header-shift) - env(safe-area-inset-top));
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  header, header > * { transition: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
