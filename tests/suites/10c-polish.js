@@ -83,7 +83,7 @@ module.exports = function (t) {
     // The look: no ground, no box — the row's own rules are all that is left.
     ok(!/\.cds-detail-row\.cds-clash\s*\{/.test(s9c) && !/\.cds-clash[^{]*\{[^}]*(background|border|margin)\s*:/.test(s9c), 'crisp.css gives the clash row NO ground, border or bleed of its own (it was an amber band, edge to edge)');
     ok(/\.cds-clash \.cds-icon \{ color: var\(--badge-waitlist-text\); \}/.test(s9c), 'only the MARK wears the theme\'s caution colour');
-    ok(/\.cds-detail-row \.cds-avail, \.cds-detail-row \.cds-avail-full, \.cds-detail-row \.cds-avail-waitlist \{[^}]*font-weight: var\(--weight-semibold\);[^}]*color: var\(--text\);/.test(s9c) &&
+    ok(/\.cds-detail-row \.cds-avail, \.cds-detail-row \.cds-avail-full, \.cds-detail-row \.cds-avail-waitlist \{[^}]*font-weight: var\(--weight-label\);[^}]*color: var\(--text\);/.test(s9c) &&
       !/\.cds-clash \.cds-avail-full[^{]*\{[^}]*(color|font-weight)\s*:/.test(s9c), 'the sentence is the availability rows\' own body ink and weight — not bold heading ink');
     ok(/\.cds-detail-row \+ \.cds-detail-row \{ border-top: var\(--hairline\) solid var\(--line\); \}/.test(s9c), 'and the hairline between rows now runs above it too');
   }

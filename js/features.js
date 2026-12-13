@@ -441,7 +441,9 @@
     // from _eventCache, which can be hours old — no number beats a stale one.
     const fresh = typeof window._countsFresh === 'function' && window._countsFresh(evt._countsAt, Date.now());
     const left = fresh && typeof window._spotsLeft === 'function' ? window._spotsLeft(evt) : null;
-    if (left >= 1 && left <= 3) return ['Only ' + left + ' left', 'ct-badge'];
+    // "Only N left" is emphatic text, not the filled badge: a filled class
+    // pill means yours ("Booked"), as on Discover's card (css/crisp.css).
+    if (left >= 1 && left <= 3) return ['Only ' + left + ' left', 'instructor-class-status is-low'];
     if (left > 3) return [left + ' spots left', 'instructor-class-status'];
     return null;
   }
@@ -573,7 +575,7 @@
           <button class="instructor-view-schedule pill-btn pill-primary" data-instr-schedule="1">
             View schedule
           </button>
-          <a class="instructor-view-schedule instructor-psycle-link pill-btn pill-outline" href="${psycleUrl}" target="_blank" rel="noopener">
+          <a class="instructor-view-schedule instructor-psycle-link pill-btn pill-quiet" href="${psycleUrl}" target="_blank" rel="noopener">
             View on Psycle
           </a>
         </div>

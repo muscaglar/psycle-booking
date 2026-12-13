@@ -151,8 +151,8 @@ module.exports = function (t) {
   t.section('Declutter: headings and heroes');
   ok(/<div class="explore-title">You might like<\/div>';\s*html \+= '<div class="explore-grid">';/.test(explore), '"You might like": heading, then the cards');
   ok(/<div class="explore-title">New to you<\/div>';\s*html \+= '<div class="explore-grid">';/.test(explore), '"New to you": heading, then the cards');
-  ok(/<div class="insights-title" role="heading" aria-level="3">Lapsed favourites<\/div>';\s*html \+= '<div class="lapsed-list">';/.test(tabs), '"Lapsed favourites": heading, then the list');
-  ok(/<div class="insights-title" role="heading" aria-level="3">Instructors per month<\/div>';\s*html \+= '<div class="variety-chart">';/.test(tabs), 'the variety chart\'s heading names its unit');
+  ok(/<div class="insights-title" role="heading" aria-level="3">Lapsed favourites<\/div>';\s*html \+= '<div class="section-card"><div class="lapsed-list">';/.test(tabs), '"Lapsed favourites": heading, then the list in one surface (.section-card)');
+  ok(/<div class="insights-title" role="heading" aria-level="3">Instructors per month<\/div>';\s*html \+= '<div class="section-card"><div class="variety-chart">';/.test(tabs), 'the variety chart\'s heading names its unit');
   // VoiceOver's Headings rotor stops on every Stats and Membership section title (they were plain divs).
   const titles = tabs.match(/<div class="(?:insights-title|ms-section-title)[^>]*>/g) || [];
   eq([titles.length >= 7, titles.filter((tag) => !/ role="heading" aria-level="[34]"/.test(tag))], [true, []],

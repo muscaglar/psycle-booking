@@ -527,7 +527,7 @@ module.exports = async function (t) {
     // the two links are whole pixels tall. At 11px/1.3 they were 14.3px: every
     // edge under them sat on .3, the row that is nobody's measured a fifth of a
     // pixel in a browser, and a probe half a pixel into it hit Clear filters.
-    const lineHeight = (selector) => (css.match(new RegExp(selector.replace(/\./g, '\\.') + ' \\{[^}]*?font:\\s*\\d+ \\d+px\\/(\\S+) ')) || [])[1];
+    const lineHeight = (selector) => (css.match(new RegExp(selector.replace(/\./g, '\\.') + ' \\{[^}]*?font:\\s*(?:\\d+|var\\(--weight-[a-z]+\\)) \\d+px\\/(\\S+) ')) || [])[1];
     const lh = [lineHeight('.disc-actions .last-updated'), lineHeight('.disc-clear-btn')];
     ok(/^\d+px$/.test(lh[0] || '') && lh[0] === lh[1], 'both links share one whole-px line-height (' + lh.join(' / ') + '), never a unitless ratio of an 11px font');
     ok(/\.disc-actions \.refresh-link \{[^}]*font:\s*inherit/.test(css), 'Refresh inherits it from the label it sits in (font: inherit), so its box is that tall too');

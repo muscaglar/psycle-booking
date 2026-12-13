@@ -88,6 +88,37 @@ module.exports = function (t) {
     t.ok(rb >= 4.5, id + ': --badge-text on --badge-bg is ' + rb.toFixed(2) + ':1 (≥4.5)');
   });
 
+  // ── The quiet control line and the plain counts (2026-12-13) ─────────────
+  // P11: a plain second action is rung in --line-strong, which must reach 3:1
+  // (WCAG 1.4.11, a control's boundary) wherever such a pill sits — the
+  // ground, the surface, the input and sunken wells, and every class tint of
+  // every swatch at either intensity (a held card's Cancel sits on its tint).
+  // P4: a count is a plain number in --ink-3 (= --text-faint), not a chip, so
+  // it is text and needs 4.5:1 on each ground it is printed on.
+  t.section('Quiet control line and plain counts — cloud');
+  {
+    const tk = themeTokens('cloud');
+    const line = tk['--line-strong'];
+    t.ok(HEX.test(line || ''), 'cloud: --line-strong is a colour of its own (' + line + '), not an alias of an ink');
+    ['--bg', '--bg-panel', '--bg-input', '--bg-deep'].forEach((g) => {
+      const r = contrast(line, tk[g]);
+      t.ok(r >= 3, 'cloud: --line-strong on ' + g + ' is ' + r.toFixed(2) + ':1 (≥3)');
+    });
+    const cc = t.loadPure('js/theme.js', 'class-colours');
+    const P = cc.CLASS_COLOUR_PALETTE;
+    const tints = [];
+    Object.keys(P).forEach((n) => ['tintSoft', 'tintBold'].forEach((role) => tints.push([n + ' ' + role, P[n].light[role]])));
+    const worst = tints.map((p) => [p[0], contrast(line, p[1])]).sort((a, b) => a[1] - b[1])[0];
+    t.ok(tints.length >= 20 && worst[1] >= 3, 'cloud: --line-strong on every class tint of every swatch (' + tints.length + ') is ≥3:1 — the lowest ' + worst[1].toFixed(2) + ':1 on ' + worst[0]);
+    // Disabled stays below it: --text-off is for what cannot be used, so it may not stand in for the line.
+    t.ok(contrast(tk['--text-off'], tk['--bg-panel']) < contrast(line, tk['--bg-panel']), 'cloud: --text-off (disabled only) stays quieter than the live line on the surface');
+    ['--bg', '--bg-panel', '--bg-deep'].forEach((g) => {
+      const r = contrast(tk['--text-faint'], tk[g]);
+      t.ok(r >= 4.5, 'cloud: a plain count (--ink-3 = --text-faint ' + tk['--text-faint'] + ') on ' + g + ' is ' + r.toFixed(2) + ':1 (≥4.5)');
+    });
+    t.ok(root['--ink-3'] === 'var(--text-faint)' && root['--line-strong'] === 'var(--text-faint)', '--ink-3 is --text-faint; --line-strong falls back to it outside Cloud\'s block');
+  }
+
   // ── --accent-ink is the label colour for every accent fill ───────────────
   t.section('Accent ink');
   const themeJs = t.readSource('js/theme.js');

@@ -343,8 +343,10 @@ module.exports = async function (t) {
     ok(/class="empty-action primary" data-pager-day="\$\{jump\.day\}"/.test(group) && !/no-results/.test(group.replace(/\/\/[^\n]*/g, '')),
       'an empty day: one line and one button, outside .no-results (theme.js flattens that to text)');
     ok(/if \(!m\.done\) \{ if \(empty\) empty\.remove\(\); return; \}/.test(group), '…and never while results are still arriving');
-    ok(/countEl\.textContent = dayEvents\.length \? _pagerCountText\(dayEvents\.length\) : '';/.test(group) && (group.replace(/\/\/[^\n]*/g, '').match(/No classes on this day\./g) || []).length === 1,
+    ok(/countEl\.textContent = \(dayEvents\.length && !m\.paged\) \? _pagerCountText\(dayEvents\.length\) : '';/.test(group) && (group.replace(/\/\/[^\n]*/g, '').match(/No classes on this day\./g) || []).length === 1,
       'an empty day says so ONCE: the line — the heading carries no "No classes" over it');
+    ok(/\(dayEvents\.length && !m\.paged\)/.test(group),
+      'a PAGED day\'s heading prints no count (2026-12-13, P4): the lit day pill right above it already shows the number, and _pagerSpoken says it; a single day keeps its count');
     ok(/const state = \(m\.states && m\.states\[day\]\) \|\| null;/.test(group) &&
       /const line = \(state === 'unopened' && _pagerOpensText\(_dayOpensMs\(day\), m\.todayStr\)\) \|\| 'No classes on this day\.';/.test(group),
     'a day Psycle has not listed yet says when booking for it opens instead (and keeps the way on)');

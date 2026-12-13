@@ -8122,9 +8122,11 @@ function _paintDayGroup(host, day, m) {
   }
   // Every pass: a day fills up studio by studio while a search streams in.
   // An empty day has no count here: the line under the heading says why it is
-  // empty, and "No classes" over "No classes on this day." said it twice.
+  // empty, and "No classes" over "No classes on this day." said it twice. Nor
+  // does a PAGED day: the lit pill right above it already prints the number
+  // (and _pagerSpoken says it); a single day keeps its count.
   const countEl = group.querySelector('.day-count');
-  if (countEl) countEl.textContent = dayEvents.length ? _pagerCountText(dayEvents.length) : '';
+  if (countEl) countEl.textContent = (dayEvents.length && !m.paged) ? _pagerCountText(dayEvents.length) : '';
 
   const body = group.querySelector('.day-body');
 

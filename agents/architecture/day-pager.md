@@ -39,7 +39,7 @@ A strip rebuilt while another tab is up has no layout box: `_paintDayStrip` note
 (A theme change used to re-measure the pills — Terminal and Handheld widened them with a mono body face. Cloud is the one theme since 2026-12-13, so nothing changes their width while the app runs and that listener went.)
 
 ### Summary line over a paged range
-Over a paged range the "N classes" summary line is hidden once loading is over (the strip carries the counts).
+Over a paged range the "N classes" summary line is hidden once loading is over (the strip carries the counts) — and so is the paged day heading's own count (2026-12-13, P4: `_paintDayGroup` prints it only when `!m.paged`): the lit pill right above the heading already shows the number, and `_pagerSpoken` says it.
 
 ### Swipe to change day hint
 One-time hint "Swipe to change day": touch screens only, `psycle_hint_dayswipe` written when first SHOWN, dismissed by a tap or the first successful swipe — and never in a page session that also showed the first-run welcome (`_pagerSawWelcome` — its overlay was up during a paint — or `window._psycleWelcomeSeen`), whose "Find your class" page has just said the same.
@@ -47,7 +47,7 @@ One-time hint "Swipe to change day": touch screens only, `psycle_hint_dayswipe` 
 The welcome is judged by its overlay, never by a missing `psycle_onboarded_v1`: a launch the welcome skipped (a `#bookings` link) leaves the flag unset, and that newcomer is who the hint is for.
 
 ### Day pill parts
-A pill is a small word over the date numeral over the count (`_pagerPillParts`: 'Today', else the weekday — "Tomorrow" does not fit a seventh of a phone; the spoken name is still `_pagerSpoken`'s full date).
+A pill is a small word over the date numeral over the count (`_pagerPillParts`: 'Today', else the weekday — "Tomorrow" does not fit a seventh of a phone; the spoken name is still `_pagerSpoken`'s full date). The pill is SQUARE, the chosen day included (2026-12-13, the owner's call: agents/decisions.md section 3), and the count is a plain number in `--ink-3`, not a chip (P4). A day with nothing on is quiet by its SHAPE — no fill, no outline, the faint ink (css/redesign.css `.day-pill.is-empty`; css/crisp.css has no rule of its own for it): dashed is a waitlist place's alone, and the held-day dot is never dimmed on an empty day.
 
 ### Held-day dot rule
 A day on which the member holds a SEAT carries one small class-colour dot on its numeral (`_pagerHeldDays` — earliest class of the day by its time DIGITS, never a waitlist place, never a class that has started — drawn by `_paintDayDot` from `_myBookings` + `_eventCache` only, never fetched for, and only once `_bookingsLoadState === 'loaded'`); the pill's name says it ("…, 14 classes. You have Ride 45 at 19:00") and `_repaintDayDots` keeps it current on `bookings:loaded` / `booking:complete` / `booking:cancelled` / `seat:cancelled` / `waitlist:claimed` / `waitlist:allocated` / `auth:changed`.

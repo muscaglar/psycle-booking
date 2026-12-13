@@ -105,13 +105,17 @@ module.exports = function (t) {
   // ── Tokens ───────────────────────────────────────────────────────────────
   t.section('Tokens: the StyleGuide scale, the glow recipe, the chrome of Cloud');
   {
-    eq([root['--type-time'], root['--type-time-sheet'], root['--type-numeral'], root['--type-heading'], root['--type-title'], root['--type-body'], root['--type-caption']],
-      ['34px', '60px', '88px', '21px', '17px', '15px', '13px'], 'type roles: card time 34, sheet time 60, stat numeral 88, heading 21, title 17, body 15, caption 13');
+    eq([root['--type-time'], root['--type-time-sheet'], root['--type-numeral'], root['--type-display'], root['--type-heading'], root['--type-title'], root['--type-body'], root['--type-meta'], root['--type-label']],
+      ['34px', '60px', '88px', '56px', '22px', '17px', '15px', '13.5px', '12px'], 'type roles (2026-12-13, ONE size per role): card time 34, sheet time 60, stat numeral 88, display 56, heading 22, title 17, body 15, meta 13.5, label 12');
+    eq(['--type-caption', '--type-day', '--type-time-compact'].filter((k) => k in root), [], '…the near-duplicates are gone: caption 13 is meta, the day and the compact time are the heading');
     ok(Object.keys(root).filter((k) => /^--type-/.test(k)).every((k) => /^[\d.]+px$/.test(root[k])), 'every --type-* token is a size (the --text-* prefix is shared with ink colours, so sizes do not use it)');
     eq([root['--radius-5xl'], root['--radius-6xl'], root['--radius-7xl'], root['--radius-8xl'], root['--radius-full']], ['18px', '22px', '24px', '28px', '9999px'], 'radius scale continues 18 / 22 / 24 / 28 / full');
     eq([root['--radius-card'], root['--radius-sheet'], root['--radius-tile'], root['--radius-chip']], ['var(--radius-6xl)', 'var(--radius-8xl)', 'var(--radius-xl)', 'var(--radius-4xl)'],
       'shape roles alias the scale: card 22, sheet 28, tile 10, chip 16');
-    eq(root['--weight-black'], '900', '--weight-black (900) for times and numerals');
+    eq(root['--weight-black'], '900', '--weight-black (900): the wordmark alone');
+    eq([root['--weight-copy'], root['--weight-label'], root['--weight-strong'], root['--weight-heading'], root['--weight-time'], root['--weight-wordmark']],
+      ['var(--weight-normal)', 'var(--weight-medium)', 'var(--weight-semibold)', 'var(--weight-bold)', 'var(--weight-extrabold)', 'var(--weight-black)'],
+      'weights by ROLE, one step lighter than they were (2026-12-13, "The bold is too heavy"): copy 400, label 500, strong 600; display heading 700, time 800, the wordmark 900');
     eq([root['--glow-ring'], root['--glow-drop'], root['--glow-edge'], root['--glow-drop-card']], ['0 0 0 4px', '0 8px 20px -2px', '0 0 0 2px', '0 12px 30px -8px'],
       'the glow recipe is GEOMETRY that takes a colour where it is used (a var() inside a token resolves where it is declared)');
     ok(!/var\(/.test(root['--glow-ring'] + root['--glow-drop'] + root['--glow-edge'] + root['--glow-drop-card']), '…so none of the four embeds a colour token');
@@ -431,8 +435,11 @@ module.exports = function (t) {
       ok(inset.indexOf('.seg-btn') !== -1 && inset.indexOf('.tab-btn') !== -1 && inset.indexOf('.date-track .date-quick-btn') !== -1, 'controls that draw the ring inside themselves were found (' + inset.length + ')');
       // A selected state of one of them: the same selector plus a state suffix, filled with the accent.
       const filled = rules.filter((r) => /background:\s*var\(--accent\)/.test(r.body) && inset.some((base) => r.sel.indexOf(base) === 0 && /^[.[][^\s>+~]*$/.test(r.sel.slice(base.length))));
-      eq(Array.from(new Set(filled.map((r) => r.sel))).sort(), ['.date-quick-btn.date-pick.active', '.date-track .date-quick-btn.active', '.seg-btn[aria-checked="true"]', '.seg-btn[aria-pressed="true"]', '.seg-btn[aria-selected="true"]', '.tab-btn.active'],
-        'the accent-filled states of those controls: the chosen segment, the chosen date range, the current tab');
+      eq(Array.from(new Set(filled.map((r) => r.sel))).sort(), ['.tab-btn.active'],
+        'the accent-filled states of those controls: the current tab on a wide screen alone — a chosen segment and a chosen date range are RAISED in the surface on a sunken track (2026-12-13, P16 option c), so their --accent-ink focus switches went with the fills');
+      ['.seg-btn[aria-checked="true"]', '.seg-btn[aria-pressed="true"]', '.seg-btn[aria-selected="true"]', '.date-track .date-quick-btn.active', '.date-quick-btn.date-pick.active'].forEach((sel) => {
+        ok(!rules.some((x) => x.sel === sel + ':focus-visible'), sel + ':focus-visible has no switch of its own: the body-ink ring holds on the surface it is raised in');
+      });
       filled.forEach((r) => {
         const ring = rules.filter((x) => x.sel === r.sel + ':focus-visible' && /outline-color:\s*var\(--accent-ink\)/.test(x.body));
         ok(ring.length === 1, r.sel + ':focus-visible takes --accent-ink (the body-ink ring was invisible on its own fill; a radiogroup\'s only tab stop IS the filled segment)');
@@ -456,6 +463,72 @@ module.exports = function (t) {
     ok(/\.toast\.error::before \{ background: var\(--toast-err\); \}/.test(foundation) && /\.toast\.success::before \{ background: var\(--toast-ok\); \}/.test(foundation) && /color: var\(--toast-bg\);/.test(foundation),
       'toast glyph: a round tile in --toast-err / --toast-ok with the glyph knocked out in --toast-bg (the same pair, inverted)');
     ok(!/--ct-/.test((/\n\.toast \{[\s\S]*?\n\}\n[\s\S]*?\.toast\.success::before \{[^}]*\}/.exec(foundation) || [''])[0]), 'a toast is never class-coloured');
+  }
+
+  // ── One size per role, weights by role, one surface (2026-12-13) ─────────
+  t.section('One size per role, weights by role, one surface, three button looks (2026-12-13: P21, P11, "The bold is too heavy")');
+  {
+    const crisp = noComments(crispCss);
+    const body = (sel) => { const at = crisp.indexOf('\n' + sel + ' {'); return at === -1 ? '' : crisp.slice(crisp.indexOf('{', at) + 1, crisp.indexOf('}', at)); };
+    // Sizes. The older --text-* steps are the :root --text-* tokens whose value is a px size (the prefix is
+    // shared with the inks, so they are told apart by their values).
+    const sizeSteps = Object.keys(root).filter((k) => /^--text-/.test(k) && /^[\d.]+px$/.test(root[k]));
+    ok(sizeSteps.length >= 5, 'the older --text-* size steps were found (' + sizeSteps.join(', ') + ')');
+    eq(sizeSteps.filter((k) => crisp.indexOf('var(' + k + ')') !== -1), [], 'css/crisp.css sizes no type with a --text-* step: one size per ROLE, the --type-* tokens');
+    eq(Array.from(new Set((crisp.match(/font-size:\s*[^;}]+/g) || []).map((d) => d.replace(/font-size:\s*/, '').trim()).filter((v) => !/^var\(--type-[a-z-]+\)$/.test(v)))),
+      ['inherit', 'min(var(--type-time), 8vw)', 'calc(var(--type-display) * 0.75)'], '…every font-size there is a --type-* token (the two exceptions scale one)');
+    const merged = ['--type-caption', '--type-day', '--type-time-compact'];
+    const sources = ['css/styles.css', 'css/theme.css', 'css/features.css', 'css/tabs.css', 'css/settings.css', 'css/explore.css', 'css/redesign.css', 'css/discover-layout-fix.css', 'css/crisp.css', 'js/app.js', 'js/tabs.js', 'js/features.js', 'js/settings.js', 'js/theme.js', 'psycle-finder.html'];
+    eq(sources.filter((f) => merged.some((k) => t.readSource(f).indexOf(k) !== -1)), [], 'the merged roles (caption 13 → meta, the day 22 and the compact time 21 → heading) are named nowhere');
+    // Weights.
+    const ROLE = /^var\(--weight-(copy|label|strong|heading|time|wordmark)\)$/;
+    const stray = [];
+    ['styles', 'theme', 'features', 'tabs', 'settings', 'explore', 'redesign', 'discover-layout-fix', 'crisp'].forEach((name) => {
+      const css = noComments(t.readSource('css/' + name + '.css')).replace(/@font-face\s*\{[^}]*\}/g, '');
+      (css.match(/font-weight:\s*[^;}]+/g) || []).forEach((d) => {
+        const v = d.replace(/font-weight:\s*/, '').trim();
+        if (!ROLE.test(v) && v !== 'inherit') stray.push(name + '.css: ' + d);
+      });
+      (css.match(/(?:^|[;{\s])font:\s*[^;}]+/g) || []).forEach((d) => {
+        const v = d.replace(/^[;{\s]*font:\s*/, '').trim();
+        if (v !== 'inherit' && !/^var\(--weight-(copy|label|strong|heading|time|wordmark)\) /.test(v)) stray.push(name + '.css: ' + d.trim());
+      });
+    });
+    eq(stray, [], 'every stylesheet names a weight through a ROLE (copy, label, strong, heading, time, wordmark) — never a step or a number — so "lighter" is one line of css/theme.css');
+    ok(/\nb, strong \{ font-weight: var\(--weight-strong\); \}/.test(crisp), 'an unstyled <b> / <strong> is the strong role, not the browser\'s 700');
+    ok(/font-weight:\s*var\(--weight-wordmark\)/.test(body('header h1')) && /font-weight:\s*var\(--weight-wordmark\)/.test(body('.onboard-wordmark')) && (crisp.match(/var\(--weight-wordmark\)/g) || []).length === 2,
+      'only the wordmark ("Psync" in the header and on the welcome) keeps the 900');
+    const loginWeights = (noComments(login.slice(login.indexOf('<style>'), login.indexOf('</style>'))).replace(/@font-face\s*\{[^}]*\}/g, '').match(/font-weight:\s*\d+/g) || []).map((d) => Number(d.replace(/\D+/g, '')));
+    ok(loginWeights.length >= 6 && loginWeights.filter((w) => w === 900).length === 1 && loginWeights.filter((w) => w === 800).length === 1 && loginWeights.every((w) => w <= 600 || w >= 800),
+      'login.html (no theme.css roles there) is one step lighter too: the wordmark 900, its display heading 800, everything else 600 at most (' + loginWeights.join(', ') + ')');
+    // Money and safety keep their emphasis (the information critic's list).
+    const STRONG = ['#tab-bookings .my-booking-card .mb-cancel-deadline strong', '.class-card[data-ct] .cc-spots.low', '.instructor-class-status.is-low', '.ct-badge, .badge-late',
+      '#tab-bookings .my-booking-card .badge,\n#tab-bookings .my-booking-card .mb-countdown', '.pill-btn'];
+    eq(STRONG.filter((sel) => !/font-weight:\s*var\(--weight-strong\)/.test(body(sel))), [],
+      'the short money and safety facts keep the STRONG weight over the copy around them: the free-cancel deadline, "Only N left" (card and instructor row), every badge ("Late-cancel window" included) and the pill label (the red late Cancel)');
+    const LABEL = ['.confirm-warn', '#usualWeekSheet .usual-week-row-note.is-warn', '.modal-policy.is-late', '.cds-detail-row .late-cancel-note', '.bc-detail.late-cancel-note',
+      '.cds-detail-row .cds-avail, .cds-detail-row .cds-avail-full, .cds-detail-row .cds-avail-waitlist'];
+    eq(LABEL.filter((sel) => !/font-weight:\s*var\(--weight-label\)/.test(body(sel))), [], 'a money or safety SENTENCE (a late-cancel or clash warning, a usual-week row\'s warning, the sheet\'s availability) is the label weight: a step over the copy');
+    ok(/#tab-bookings \.my-booking-card\.is-late \.mb-primary-btn\.booked \{ --pill-ink: var\(--danger\); --pill-line: var\(--danger\); \}/.test(crisp) &&
+      /#tab-bookings \.my-booking-card \.badge\.late-cancel-note \{ background: var\(--danger\); color: var\(--danger-ink\); \}/.test(crisp),
+      '…and the late Cancel keeps its red ring, the "Late-cancel window" badge its red fill');
+    // One surface, one gap.
+    eq([root['--space-stack'], root['--shadow-surface']], ['var(--space-5)', 'none'], 'ONE gap between stacked cards (--space-stack) and no shadow under a surface on the ground (--shadow-surface: none — its fill tells it apart)');
+    ok(/gap: var\(--space-stack\)/.test(body('.class-grid')) && /gap: var\(--space-stack\)/.test(body('#tab-bookings .class-grid')), 'Discover\'s cards and My Bookings\' cards are --space-stack apart');
+    ok(['padding: var(--space-7);', 'border-radius: var(--radius-card);', 'background: var(--surface);', 'box-shadow: var(--shadow-surface);'].every((d) => body('.section-card').indexOf(d) !== -1),
+      '.section-card: the card corner, one padding (--space-7), the surface fill, --shadow-surface');
+    const soft = [];
+    crisp.replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, decls) => { if (/var\(--shadow-soft\)/.test(decls)) soft.push(sel.trim().replace(/\s+/g, ' ')); return m; });
+    eq(soft, ['.pill-secondary', '.seg-btn[aria-selected="true"], .seg-btn[aria-checked="true"], .seg-btn[aria-pressed="true"]', '.date-track .date-quick-btn.active',
+      '.class-card[data-ct] .book-btn', '.class-card[data-ct] .notify-btn', '#tab-bookings .my-booking-card.is-waitlisted .mb-primary-btn.booked', '.stats-switcher-tab[aria-selected="true"]', '.habit-card .habit-find-btn', '.onboard-mini-pill'],
+      'the soft shadow is left only on a pill that sits on a tint and on the chosen segment of a sunken track (P16, option b\'s rule)');
+    // Three button looks, one label.
+    eq(['.pill-primary', '.pill-secondary', '.pill-outline', '.pill-ct-outline', '.pill-quiet', '.pill-danger'].filter((sel) => /font-(size|weight)/.test(body(sel))), [], 'a pill LOOK sets colours and lines, never a size or a weight');
+    ok(/font-size: var\(--type-meta\);\s*font-weight: var\(--weight-strong\);/.test(body('.pill-btn')) && /font-size: var\(--type-title\)/.test(crisp.slice(crisp.indexOf('.pill-btn.is-lg {'))),
+      '…every pill wears ONE label, the meta size at the strong weight; the one tall call to action (.is-lg) keeps the title size');
+    ok(/--pill-line: var\(--line-strong\)/.test(body('.pill-outline')) && /--pill-line: var\(--line-strong\)/.test(body('#tab-bookings .my-booking-card .mb-primary-btn')),
+      'the quiet outline (and a held card\'s Cancel) is rung in --line-strong (≥3:1: tests/suites/1f-contrast-tokens.js) — the ink ring is kept for selected or current');
+    ok(!/--text-off/.test(body('.pill-outline') + body('#tab-bookings .my-booking-card .mb-primary-btn')), '…never --text-off, which stays for what is disabled');
   }
 
   t.section('Class colours arrive with the deferred theme.js: nothing class-coloured paints before them');

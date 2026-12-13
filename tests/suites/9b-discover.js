@@ -225,9 +225,28 @@ module.exports = function (t) {
     ok(/\.cat-pill\[data-ct\]\.active,\s*\.sub-pill\.active \{[^}]*background:\s*var\(--ct-tint\);[^}]*color:\s*var\(--ct-deep\);[^}]*var\(--ct-base\)/.test(mine), 'a lit class-type pill: its tint, deep ink and a base ring');
     ok(/\.loc-chip\.active,\s*\.cat-pill\.active \{[^}]*background:\s*var\(--sunken\);[^}]*color:\s*var\(--ink\);/.test(mine), 'a lit neutral pill sinks into the well with an ink ring — no accent fill, no class colour');
     const instrCount = rule(mine, '.instr-option .instr-count');
-    ok(/background:\s*var\(--sunken\)/.test(instrCount) && /color:\s*var\(--ink-2\)/.test(instrCount) && /font-size:\s*var\(--type-caption\)/.test(instrCount) &&
-      /opacity:\s*1;/.test(instrCount) && /border-radius:\s*var\(--radius-full\)/.test(instrCount) && /<span class="instr-count">\$\{n\}<\/span>/.test(fnSrc(app, 'function renderInstrDropdown() {')),
-    'the instructor list\'s counts wear the studio and class-type badge (styles.css alone left them 9px at 0.65 opacity, about 3:1)');
+    ok(/background:\s*transparent/.test(instrCount) && /color:\s*var\(--ink-3\)/.test(instrCount) && /font-size:\s*var\(--type-meta\)/.test(instrCount) &&
+      /opacity:\s*1;/.test(instrCount) && /padding:\s*0;/.test(instrCount) && /<span class="instr-count">\$\{n\}<\/span>/.test(fnSrc(app, 'function renderInstrDropdown() {')),
+    'the instructor list\'s counts are plain numbers in the faint ink, as the studio and class-type counts (2026-12-13, P4: a count is not a badge; styles.css alone left them 9px at 0.65 opacity, about 3:1)');
+    const countRule = rule(mine, '.chip-count,\n.pill-count');
+    ok(/background:\s*transparent/.test(countRule) && /color:\s*var\(--ink-3\)/.test(countRule) && /padding-inline:\s*0/.test(countRule) && /min-width:\s*0/.test(countRule),
+      'a studio or class-type pill\'s count is a plain number after its name — no sunken chip');
+    ok(/\.loc-chip\.active \.chip-count,\s*\.cat-pill\.active \.pill-count \{ background: transparent; color: inherit; \}/.test(mine),
+      '…on a lit pill it takes the pill\'s ink (the transparent ground beats redesign.css\'s (0,3,0) frosted chip)');
+    // P16 option c (2026-12-13): a segmented control is a sunken track with the chosen segment RAISED in the
+    // surface — the accent fill is kept for the chosen day and a primary action.
+    ok(/background:\s*var\(--sunken\);\s*box-shadow:\s*none;/.test(rule(mine, '.date-track')), 'the date ranges\' track is sunken and flat');
+    const chosenRange = rule(mine, '.date-track .date-quick-btn.active');
+    ok(/background:\s*var\(--surface\);/.test(chosenRange) && /color:\s*var\(--ink\);/.test(chosenRange) && /box-shadow:\s*var\(--shadow-soft\);/.test(chosenRange) && !/--accent/.test(chosenRange),
+      '…the chosen range is raised on it: the surface, the ink, the soft shadow — no accent fill');
+    const lit = rule(mine, '.date-quick-btn.date-pick.active');
+    ok(/background:\s*var\(--sunken\);/.test(lit) && /inset 0 0 0 var\(--hairline\) var\(--ink\)/.test(lit) && !/--accent/.test(lit), 'a picked calendar date lights the calendar button as a chosen filter is lit (sunken, ink ring)');
+    ok(/box-shadow:\s*var\(--shadow-surface\);/.test(rule(mine, '.date-quick-btn.date-pick')) && /box-shadow:\s*var\(--shadow-surface\);/.test(rule(mine, '.controls-toggle')),
+      'the calendar button and the Filters button sit on the ground with no shadow of their own (--shadow-surface)');
+    // P4: "Only N left" is emphatic TEXT, not a filled class pill (a filled class pill means yours).
+    const low = rule(mine, '.class-card[data-ct] .cc-spots.low');
+    ok(/color:\s*var\(--ct-deep\);/.test(low) && /font-weight:\s*var\(--weight-strong\);/.test(low) && !/background|border-radius|padding/.test(low),
+      '"Only 2 left" on a card is the class deep ink at the strong weight, with no fill, no pill shape');
   }
 
   // ── Header + tab bar ─────────────────────────────────────────────────────
@@ -237,7 +256,7 @@ module.exports = function (t) {
     ok(/<div class="brand-mark" aria-hidden="true"><svg viewBox="136 136 752 752" aria-hidden="true" focusable="false">[\s\S]*?<\/svg><\/div>\s*<h1>Psync<\/h1>/.test(header), 'the mark (the app icon\'s two engraved halves, decorative) beside the <h1>');
     ok(!/header-subtitle|Psycle Companion/.test(header), 'no subtitle under the wordmark');
     ok(!/<span/.test(header.slice(header.indexOf('brand-mark'), header.indexOf('<h1>'))), 'the mark uses no <span> (older sheets style every `header span`)');
-    ok(/font-family:\s*var\(--font-display\)/.test(rule(mine, 'header h1')) && /font-weight:\s*var\(--weight-black\)/.test(rule(mine, 'header h1')) && /text-transform:\s*none/.test(rule(mine, 'header h1')), 'the wordmark: display face, black weight, as written');
+    ok(/font-family:\s*var\(--font-display\)/.test(rule(mine, 'header h1')) && /font-weight:\s*var\(--weight-wordmark\)/.test(rule(mine, 'header h1')) && /text-transform:\s*none/.test(rule(mine, 'header h1')), 'the wordmark: display face, the wordmark weight (900, the one role the lighter weights left as it was), as written');
     // The wordmark alone (2026-12-13): no theme toggle (Cloud is the one theme) and no initials avatar (the
     // account is the Membership tab, one tap away, and its plan card names the member).
     ok(!/<button/.test(header) && !/settingsGear|header-avatar|theme-toggle|themeToggle/.test(header), 'the header holds no button: no theme toggle, no avatar');
@@ -250,7 +269,10 @@ module.exports = function (t) {
     ok(/stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"/.test(tabsJs.slice(tabsJs.indexOf('var icon = function'), tabsJs.indexOf('var TAB_ICONS'))), 'tab marks: stroke 2, round ends, decorative');
     ok(/discover: icon\('<circle cx="11" cy="11" r="6\.5"\/><path d="M16 16l4 4"\/>'\)/.test(icons) && /M8\.5 13l2\.5 2\.5 4\.5-5/.test(icons) && /M12 19V5/.test(icons) && /rx="3\.5"/.test(icons), 'search · calendar-check · bars · card, as drawn on the boards');
     ok(/data-tab="bookings"[^]*?<span class="tab-badge" id="tabBadge"><\/span>/.test(tabsJs) && /aria-current="page" data-tab="discover"/.test(tabsJs), 'the bar\'s hooks are untouched: data-tab, #tabBadge, aria-current');
-    ok(/\.tab-btn\.active \.tab-icon \{[^}]*background:\s*var\(--accent\);[^}]*color:\s*var\(--accent-ink\);[^}]*animation:\s*none;/.test(mine), 'phone: the current tab is the filled pill behind its mark — and the mark no longer pops (size and stroke never change with state)');
+    ok(/\.tab-btn\.active \.tab-icon \{[^}]*background:\s*transparent;[^}]*color:\s*var\(--ink\);[^}]*animation:\s*none;/.test(mine), 'phone: the current tab\'s mark is the plain ink (2026-12-13, P16 option c: no filled pill behind it) — and the mark no longer pops (size and stroke never change with state)');
+    ok(/\.tab-btn\.active \{ color: var\(--ink\); font-weight: var\(--weight-strong\); \}/.test(mine), '…the current tab is told by its ink and its label\'s weight, not colour alone');
+    ok(/\n\.tab-btn\.active \.tab-badge \{ display: none; \}/.test(mine) && !/\.tab-btn\.active \.tab-badge \{[^}]*background/.test(mine),
+      'the tab you are on shows no count badge: its own heading says the count (2026-12-13, P4); every other tab keeps it');
     ok(!/discTitle|disc-title/.test(tabsJs) && /Find your<br>next class/.test(page), 'no headline over a loaded timetable; the EMPTY state keeps its title');
     ok(/<div class="discover-empty-state">\s*<div class="tab-empty-icon"><svg [^>]*>[^]*?<\/svg><\/div>\s*<div class="discover-empty-title">/.test(page) &&
       /\.discover-empty-title \{[^}]*font-size:\s*var\(--type-time\);/.test(mine),
@@ -312,18 +334,27 @@ module.exports = function (t) {
     ok(/\.class-card\[data-ct\] \.notify-btn::before \{[^}]*content:\s*'';[^}]*mask:/.test(mine) && !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(mine + cardSelectors.join('')), 'the notify bell on a card is a stroke mark drawn as a mask — never an emoji');
     // Tap targets.
     [['.class-card[data-ct] .book-btn', /min-height:\s*var\(--tap-min\)/], ['.controls-toggle', /height:\s*var\(--tap-min\)/], ['.date-track .date-quick-btn', /height:\s*var\(--tap-min\)/],
-      ['.day-pill', /min-height:\s*calc\(var\(--tap-min\) \+ var\(--type-day\)\)/], ['.class-card[data-ct] .notify-btn', /height:\s*var\(--tap-min\)/]].forEach((pair) => {
+      ['.day-pill', /min-height:\s*calc\(var\(--tap-min\) \+ var\(--type-heading\)\)/], ['.class-card[data-ct] .notify-btn', /height:\s*var\(--tap-min\)/]].forEach((pair) => {
       ok(pair[1].test(rule(mine, pair[0])), pair[0] + ' is a fingertip tall');
     });
     ok(/min-height:\s*var\(--tap-min\)/.test(rule(mine, '.loc-chip,\n.cat-pill,\n.sub-pill')) && /\.filter-chip::after/.test(t.readSource('css/redesign.css')), 'panel pills are --tap-min; a summary chip is drawn shorter and keeps redesign.css\'s full-height hit area');
     // The strip.
     const pill = rule(mine, '.day-pill');
     ok(/width:\s*calc\(\(100% - 6 \* var\(--space-2\)\) \/ 7\)/.test(pill) && /gap:\s*var\(--space-2\)/.test(rule(mine, '.day-strip')), 'seven days fit a phone\'s width exactly (six gaps of --space-2); a longer range scrolls');
-    ok(/\.day-pill\.is-empty \{[^}]*dashed/.test(mine), 'a day with nothing on is a quiet dashed outline');
-    ok(mine.indexOf('.day-pill.is-empty {') < mine.indexOf('.day-pill.active {'), '…and the chosen-day rule comes after it: a chosen EMPTY day is still the graphite pill');
+    // A day with nothing on (2026-12-13, P4): dashed now means a waitlist place and nothing else, so the
+    // empty day is redesign.css's quiet one — no fill, no outline, the faint ink. crisp.css's own trio
+    // (a dashed outline, a dimmed numeral and DOT) is deleted rather than overridden.
+    ok(!/\.day-pill\.is-empty/.test(mine), 'crisp.css has no .day-pill.is-empty rule: nothing dashes, dims or hides an empty day');
+    const redesignCss = noComments(t.readSource('css/redesign.css'));
+    ok(/\.day-pill\.is-empty \{ background: transparent; border-color: transparent; color: var\(--ink-3\); \}/.test(redesignCss),
+      '…so the empty day is redesign.css\'s: no fill and no outline (its SHAPE says so), the label still in a readable ink');
+    ok(!/\.is-empty[^{]*\.day-pill-dot|\.day-pill-dot[^{]*\{[^}]*opacity/.test(mine + redesignCss), 'the held-class dot keeps its class colour on an empty day (a held class that the filters hide is still yours)');
+    ok(/\n\.day-pill \{[^}]*border-radius:\s*0;/.test(mine) && !/\.day-pill\.active \{[^}]*border-radius/.test(mine),
+      'square day pills, the chosen day included (2026-12-13, the owner: "Remove rounding from date pills")');
     // (Terminal / Handheld below Bold filled the held dot --accent-ink; they are retired.)
-    ok(!/data-theme/.test(mine.slice(mine.indexOf('.day-pill.active .day-pill-dot'), mine.indexOf('.day-pill.active .day-pill-dot') + 400)) && /\.day-pill\.active \.day-pill-count \{[^}]*background: var\(--accent-ink\);/.test(mine),
-      'the chosen day\'s held dot and count chip need no theme exception any more');
+    ok(!/data-theme/.test(mine.slice(mine.indexOf('.day-pill.active .day-pill-dot'), mine.indexOf('.day-pill.active .day-pill-dot') + 400)) && /\.day-pill\.active \.day-pill-count \{ border: 0; background: transparent; color: inherit; \}/.test(mine),
+      'the chosen day\'s held dot and count need no theme exception: the count is a plain number in the pill\'s own ink');
+    ok(/\n\.day-pill-count \{[^}]*background:\s*transparent;[^}]*color:\s*var\(--ink-3\);/.test(mine), 'a day\'s count is a plain number, no chip (P4)');
     // Focus + motion + engine support.
     const focusRules = mine.match(/:focus-visible[^{]*\{[^}]*\}/g) || [];
     const rings = focusRules.filter((r) => /outline:/.test(r));
@@ -364,7 +395,8 @@ module.exports = function (t) {
     const line = (vw) => vw - 2 * rootTok['--space-7'] - rootTok['--space-5'] - rootTok['--space-6'];
     const inline = (vw, action) => 2.4 * rootTok['--type-time'] + basis + action + 2 * rootTok['--space-4'] <= line(vw);
     eq([inline(390, 114), inline(390, 126)], [false, false], 'at 390px "Full" + the bell (114px), or a 126px action, take a row of their own — the text gets the card\'s width');
-    eq([inline(390, 64), inline(390, 78), inline(390, 91), inline(375, 64)], [true, true, true, true], '"Book" (64px), "Bike 7 ✓" (78px) and "Join waitlist" (91px) stay beside the text at 390px; "Book" at 375px too');
+    // Widths measured in Chrome with the pill's one label (--type-meta at --weight-strong, 2026-12-13): 64 / 88.8 / 91.7px.
+    eq([inline(390, 64), inline(390, 89), inline(390, 92), inline(375, 64)], [true, true, true, true], '"Book" (64px), "Bike 7 ✓" (89px) and "Join waitlist" (92px) stay beside the text at 390px; "Book" at 375px too');
     ok(100 + 114 + 2.4 * rootTok['--type-time'] + 2 * rootTok['--space-4'] <= line(390), '…where the old 100px basis kept "Full" + the bell inline, in a 116px column');
   }
 

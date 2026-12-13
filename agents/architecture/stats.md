@@ -15,6 +15,9 @@ explore.js's `renderExplore` keeps `_exploreDirty` and returns while all three o
 ### Empty page message
 A page whose sections are all hidden shows ONE line ("Nothing here yet.", plus "Sync my history" only when the global banner is not already offering it) — re-evaluated by a MutationObserver on the sections' `style` attribute, because explore.js shows / hides its three after `renderInsights` has run.
 
+### A section's title and its card
+Each section's title (`.insights-title`, `.heatmap-title`, `.cost-title` — the heading role, `role="heading"`) stands on the page ABOVE its content, and the content sits in ONE `.section-card` (css/crisp.css 9e: the surface fill, `--radius-card`, `--space-7`, `--shadow-surface`): the section boxes `#heatmapSection`, `#classTypeSection`, `#varietySection`, `#lapsedSection` are transparent wrappers, `--space-stack` apart (2026-12-13, P21). The Membership tab's cost tracker and favourite instructors are drawn the same way. The switcher is the segmented control of P16 option c: a sunken track, the chosen page raised in the surface.
+
 ### Switcher pinning and scroll
 Switching keeps the pinned switcher under the thumb (`_statsScrollTarget`): scrolled past the pin point the scroller returns to exactly that point, above it nothing moves.
 

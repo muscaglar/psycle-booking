@@ -87,12 +87,12 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | search, filters, the Filters bar, the timetable window cache | discover.md | 2,500 |
 | the day strip / pager, the held-day dot, or the swipe rules | day-pager.md | 2,650 |
 | the Monday 12:00 release, the iOS Monday reminder, how far ahead Psycle books | monday-release.md | 2,500 |
-| Stats sub-pages | stats.md | 750 |
+| Stats sub-pages, a section's title and its card | stats.md | 1,000 |
 | the first-run welcome, or a dialog that may open at launch | welcome.md | 1,000 |
 | sign-in, session states, account switch, stored data, settings import | session-and-accounts.md | 1,400 |
 | parsing, comparing or printing a class time | time.md | 1,500 |
 | class history, its sync, the notify bell | history-and-notify.md | 350 |
-| any CSS: tokens, the Crisp Colour layer's rules, the z-index ladder and overlay frames | design-system.md | 2,850 |
+| any CSS: tokens, type sizes and weights by role, one surface, the three button looks, the Crisp Colour layer's rules, the z-index ladder and overlay frames | design-system.md | 3,900 |
 | the theme (Cloud, the only one), `themeBoot`, retired theme ids, a rule that "does not take" on Cloud | theming.md | 1,150 |
 | class-type colours, `data-ct`, pictograms, the Class colours control | class-type-colours.md | 900 |
 | the class card (Discover and My Bookings wear the same one) | class-card.md | 1,100 |

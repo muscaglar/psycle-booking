@@ -27,7 +27,7 @@ tests/suites/9f-one-card.js holds all of it.
 
 ### Card anatomy
 
-The anatomy: `.is-booked` / `.is-waitlisted` on the root; `.cc-time` = `.cc-time-h` (the 24-hour digits, display face, `--type-time`) over ONE small no-wrap line `.cc-dur` = the duration (every time is five digits wide, so every card's text starts on the same line); `.cc-info` = `.cc-head` (`.ct-tile` pictogram + `.cc-name`, the title flowing inline after the tile) · `.cc-sub` (`.cc-who` instructor, `.cc-loc` studio as plain text) · `.cc-spots` · `.cc-meta`; `.cc-action` = ONE pill.
+The anatomy: `.is-booked` / `.is-waitlisted` on the root; `.cc-time` = `.cc-time-h` (the 24-hour digits, display face, `--type-time`) over ONE small no-wrap line `.cc-dur` = the duration (every time is five digits wide, so every card's text starts on the same line); `.cc-info` = `.cc-head` (`.ct-tile` pictogram + `.cc-name`, the title flowing inline after the tile) · `.cc-sub` (`.cc-who` instructor, `.cc-loc` studio as plain text) · `.cc-spots` (its `.low` form, "Only 2 left", is the same line in the class deep ink at the strong weight — never a filled class pill, which means yours: 2026-12-13, P4) · `.cc-meta`; `.cc-action` = ONE pill, its label the one every pill wears (`--type-meta` at `--weight-strong`).
 
 The "·" between instructor and studio is NOT in the markup: css draws it in the gap to the left of `.cc-loc`'s no-wrap unit and `.cc-sub`'s `clip-path` removes it when that unit wraps to a new line, so a line never ends or starts on a bare dot.
 

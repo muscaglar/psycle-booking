@@ -410,7 +410,7 @@ module.exports = function (t) {
     const prof = between(featSrc, '  function openInstructorModal(instrName, instrId) {', '    document.body.appendChild(overlay);');
     ok(/class="instructor-class-item" role="button" tabindex="0" data-ct="\$\{ct\}" data-event-id=/.test(prof) && /<span class="ct-tile is-lg" aria-hidden="true">\$\{classPictogram\(ct, 20\)\}<\/span>/.test(prof),
       'an instructor\'s class row is the compact class component: data-ct + the pictogram tile; still a keyboard-reachable button');
-    ok(/class="instructor-view-schedule pill-btn pill-primary" data-instr-schedule="1"/.test(prof) && /class="instructor-view-schedule instructor-psycle-link pill-btn pill-outline"/.test(prof), 'its two actions are pills');
+    ok(/class="instructor-view-schedule pill-btn pill-primary" data-instr-schedule="1"/.test(prof) && /class="instructor-view-schedule instructor-psycle-link pill-btn pill-quiet"/.test(prof), 'its two actions are pills: View schedule filled, "View on Psycle" the text look (2026-12-13, P11: a link out is never an outline beside the primary)');
     // The row's status: Crisp primitives in Discover's own words — not the older sheets' 4px UPPERCASE .badge
     // tag in the old status palette ("2 LEFT", "FULL" in red: red is reserved for a late-cancel charge).
     const chipSrc = between(featSrc, '  function classStatusChip(evt) {', '  // ★ under the name');
@@ -420,11 +420,12 @@ module.exports = function (t) {
       return ctx.out ? Array.from(ctx.out) : ctx.out;
     };
     eq([chip({ id: 5 }, { 5: { waitlisted: false } }), chip({ id: 5 }, { 5: { waitlisted: true } })], [['Booked', 'ct-badge'], ['Waitlisted', 'ct-badge is-dashed']], 'yours: the class-colour badge; a place you hold: the dashed one');
-    eq([chip({ id: 5, capacity: 21, occupancy: 19 }), chip({ id: 5, capacity: 21, occupancy: 7 })], [['Only 2 left', 'ct-badge'], ['14 spots left', 'instructor-class-status']], 'nearly full is the "Only 2 left" badge; otherwise a quiet "14 spots left" — Discover\'s wording');
+    eq([chip({ id: 5, capacity: 21, occupancy: 19 }), chip({ id: 5, capacity: 21, occupancy: 7 })], [['Only 2 left', 'instructor-class-status is-low'], ['14 spots left', 'instructor-class-status']], 'nearly full is "Only 2 left" as bold class-deep TEXT (2026-12-13, P4: a filled badge means yours); otherwise a quiet "14 spots left" — Discover\'s wording');
     eq([chip({ id: 5, is_fully_booked: true, is_waitlistable: true }), chip({ id: 5, is_fully_booked: true })], [['Waitlist open', 'instructor-class-status'], ['Fully booked', 'instructor-class-status']], 'full is said quietly, never in red');
     eq([chip({ id: 5, capacity: 21, occupancy: 19 }, {}, false), chip({ id: 5 })], [null, null], 'a stale or unknown count says nothing');
     ok(/\$\{chip \? `<span class="\$\{chip\[1\]\}">\$\{escapeHtml\(chip\[0\]\)\}<\/span>` : ''\}/.test(prof) && !/class="badge/.test(prof), 'the row prints that class as is — no .badge tag is left in the profile');
     ok(/\.instructor-class-status \{[^}]*color: var\(--ct-ink-2, var\(--text-muted\)\);/.test(section) && !/\.instructor-class-item \.badge/.test(section), 'the quiet line is a guaranteed card ink (css/crisp.css); nothing restyles a .badge there');
+    ok(/\.instructor-class-status\.is-low \{ color: var\(--ct-deep, var\(--text\)\); font-weight: var\(--weight-strong\); \}/.test(section), '…and "Only N left" is the same line in the class deep ink at the strong weight — the urgency is in the words and the weight, with no fill');
     ok(/const LIST_MAX = 20;/.test(prof) && /upcoming\.slice\(0, LIST_MAX\)/.test(prof) && /upcoming\.length > LIST_MAX\s*\? `Next \$\{LIST_MAX\} of \$\{upcoming\.length\} upcoming classes`/.test(prof),
       'a busy instructor: the header says "Next 20 of 28 upcoming classes" over the 20 rows the list shows, from the one cap');
     ok(prof.indexOf('class="instructor-class-day"') < prof.indexOf('class="instructor-class-time"') && prof.indexOf('class="instructor-class-day"') !== -1, 'day OVER time: the order the usual-week rows and My Bookings use (it was time over day)');

@@ -694,6 +694,17 @@ module.exports = function (t) {
       'the card root adds only its grid: surface, radius, ink, border and shadow come from the shared .class-card[data-ct]');
     ok(!/\.my-booking-card\.is-waitlisted \{/.test(css) && !/\.my-booking-card\.glow-mine-card \{/.test(css) && !/\.tier-badge/.test(css),
       'no second copy of the dashed place or the glow (shared: crisp 9b.7), and no grade badge');
+    // The heading's count (2026-12-13, P4): a plain number, the "· " drawn by CSS — the saved copy and the
+    // offline paths read the element's text ("1 + 1 waitlist", tests/suites/offline.js), so it is not written.
+    const count = rule('#tab-bookings .upcoming-count');
+    ok(/background: transparent;/.test(count) && /color: var\(--ink-3\);/.test(count) && /padding: 0;/.test(count) && /font-weight: var\(--weight-copy\);/.test(count),
+      'My Bookings\' count is a plain number in the quiet ink beside the heading — not a filled chip (filled means yours)');
+    ok(/#tab-bookings \.upcoming-count:not\(:empty\)::before \{ content: '\\00B7\\00A0'; content: '\\00B7\\00A0' \/ ''; \}/.test(css),
+      '…its "· " separator is drawn before it (with empty alternative text, so a screen reader says the count alone) and only when there is a count');
+    ok(/--pill-fill: var\(--surface\);[^}]*--pill-ink: var\(--text\);[^}]*--pill-line: var\(--line-strong\);/.test(rule('#tab-bookings .my-booking-card .mb-primary-btn')),
+      'a held card\'s Cancel is the quiet outline (P11) — the ink ring is for selected or current; inside the late-cancel window it is still red');
+    ok(/gap: var\(--space-stack\);/.test(rule('#tab-bookings .class-grid')) && /margin-bottom: var\(--space-stack\);/.test(rule('#tab-bookings .mb-day-group')),
+      'held cards and day groups are --space-stack apart, as Discover\'s cards are (P21)');
   }
 
   t.section("9d: the loading skeleton wears the theme's skeleton tokens and holds still under reduced motion");

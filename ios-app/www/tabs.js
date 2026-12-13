@@ -226,12 +226,14 @@
       '<button id="signOutRow" class="ms-signout" onclick="if(typeof confirmSignOut===\'function\')confirmSignOut();else if(typeof clearToken===\'function\')clearToken()" style="display:none">Sign out</button>' +
       '<div class="insights-section">' +
         '<div class="insights-title" role="heading" aria-level="3">Favourite instructors</div>' +
-        '<div class="favs-list favs-list-short" id="favListMine"></div>' +
-        '<div class="favs-group-label" id="favBookedLabel" style="margin-top:16px">Taken a class with</div>' +
-        '<div class="favs-list favs-list-short" id="favListBooked"></div>' +
-        '<div class="favs-group-label" style="margin-top:16px">Search all instructors</div>' +
-        '<input class="favs-search" id="favSearch" placeholder="Type a name…" oninput="filterFavList()">' +
-        '<div class="favs-list" id="favListSearch" style="display:none"></div>' +
+        '<div class="section-card">' +
+          '<div class="favs-list favs-list-short" id="favListMine"></div>' +
+          '<div class="favs-group-label" id="favBookedLabel" style="margin-top:16px">Taken a class with</div>' +
+          '<div class="favs-list favs-list-short" id="favListBooked"></div>' +
+          '<div class="favs-group-label" style="margin-top:16px">Search all instructors</div>' +
+          '<input class="favs-search" id="favSearch" placeholder="Type a name…" oninput="filterFavList()">' +
+          '<div class="favs-list" id="favListSearch" style="display:none"></div>' +
+        '</div>' +
       '</div>' +
       // Support Psync: optional tips through the store's own in-app purchase. Hidden until renderSupportPsync()
       // finds the native plugin AND the store returns at least one of the three products: never in the web app.
@@ -2849,13 +2851,15 @@
     var model = _heatmapModel(allEvents.map(function (evt) { return evt.start_at; }));
     var dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+    // The title (and its legend) on the page, the grid in ONE surface under it:
+    // every Stats and Membership section is drawn so (css/crisp.css .section-card).
     var html = '<div class="heatmap-head">' +
-      '<div class="heatmap-title">When you train</div>' +
+      '<div class="heatmap-title" role="heading" aria-level="3">When you train</div>' +
       '<div class="hm-legend" aria-hidden="true"><span>Less</span>';
     for (var l = 0; l <= 4; l++) html += '<i class="hm-cell hm-level-' + l + '"></i>';
     html += '<span>More</span></div></div>';
 
-    html += '<div class="heatmap-grid" role="img" aria-label="' + escapeHTML(_heatmapLabel(model)) + '">';
+    html += '<div class="section-card"><div class="heatmap-grid" role="img" aria-label="' + escapeHTML(_heatmapLabel(model)) + '">';
     html += '<span class="hm-corner"></span>';
     for (var d = 0; d < 7; d++) html += '<span class="hm-day-label">' + dayLetters[d] + '</span>';
     for (var b = 0; b < HEAT_BANDS.length; b++) {
@@ -2866,7 +2870,7 @@
         html += '<span class="hm-cell hm-level-' + model.levels[b][dd] + '"' + (title ? ' title="' + title + '"' : '') + '></span>';
       }
     }
-    html += '</div>';
+    html += '</div></div>';
 
     container.innerHTML = html;
   }
@@ -3200,8 +3204,8 @@
       savingsMsg = 'You\'ve maxed out your ' + max + ' classes';
     }
 
-    var html = '<div class="cost-title">Cost tracker</div>';
-    html += '<div class="cost-cards">';
+    var html = '<div class="cost-title" role="heading" aria-level="3">Cost tracker</div>';
+    html += '<div class="section-card"><div class="cost-cards">';
 
     // Cost per class card
     html += '<div class="cost-card cost-main">';
@@ -3261,6 +3265,7 @@
     // you're trending toward. Uses real period dates when present; falls
     // back to the calendar-month estimate otherwise.
     html += _forecastHtml(sub, made, max, priceGbp, costAtMax);
+    html += '</div>';
 
     container.innerHTML = html;
   }
@@ -3782,7 +3787,7 @@
       '<div class="insights-title" role="heading" aria-level="3">Class types</div>' +
       '<div class="ctd-total">' + _plural(data.total, 'class', 'classes') + '</div>' +
     '</div>';
-    html += '<div class="ctd-bar" aria-hidden="true">' +
+    html += '<div class="section-card"><div class="ctd-bar" aria-hidden="true">' +
       data.rows.map(function (c) { return '<span class="ctd-seg" data-ct="' + c.ct + '" style="flex-grow:' + c.count + '"></span>'; }).join('') +
     '</div>';
     html += '<ul class="ctd-legend">' +
@@ -3796,6 +3801,7 @@
     if (data.gaps.length > 0) {
       html += '<div class="ct-gaps">Never tried: ' + escapeHTML(data.gaps.join(', ')) + '</div>';
     }
+    html += '</div>';
 
     container.innerHTML = html;
   }
@@ -3839,7 +3845,7 @@
     container.style.display = '';
 
     var html = '<div class="insights-title" role="heading" aria-level="3">Lapsed favourites</div>';
-    html += '<div class="lapsed-list">';
+    html += '<div class="section-card"><div class="lapsed-list">';
     for (var i = 0; i < lapsed.length; i++) {
       var name = lapsed[i][0];
       var stat = lapsed[i][1];
@@ -3852,7 +3858,7 @@
         '<div class="lapsed-detail">' + stat.count + ' classes · Last booked ' + lastStr + ' (' + daysAgo + 'd ago)</div>' +
       '</div>';
     }
-    html += '</div>';
+    html += '</div></div>';
     container.innerHTML = html;
   }
 
@@ -3892,7 +3898,7 @@
     container.style.display = '';
     // The heading carries the chart's unit; it used to need a subtitle for it.
     var html = '<div class="insights-title" role="heading" aria-level="3">Instructors per month</div>';
-    html += '<div class="variety-chart">';
+    html += '<div class="section-card"><div class="variety-chart">';
     for (var i = 0; i < sorted.length; i++) {
       var key = sorted[i][0];
       var data = sorted[i][1];
@@ -3909,7 +3915,7 @@
         '<div class="variety-label">' + monthLabel + '</div>' +
       '</div>';
     }
-    html += '</div>';
+    html += '</div></div>';
     container.innerHTML = html;
   }
 
@@ -4161,7 +4167,9 @@
   // in practice it is loaded and this settles at once.
   // Crisp Colour's two faces (css/theme.css --font-display / --font-body): the
   // condensed display face for the wordmark and every numeral, the body face
-  // for everything else. A canvas cannot read var(), so the stacks are here.
+  // for everything else. A canvas cannot read var(), so the stacks are here —
+  // and the weights are the app's roles written out (css/theme.css): the
+  // wordmark 900, a numeral 800, a figure 700, a label 600, copy 400.
   var SHARE_WORDMARK_FONT = "900 22px 'Sofia Sans Condensed'";
   var SHARE_DISPLAY = "'Sofia Sans Condensed', 'Avenir Next Condensed', 'Helvetica Neue', sans-serif";
   var SHARE_BODY = "'Sofia Sans', 'Helvetica Neue', Helvetica, sans-serif";
@@ -4185,7 +4193,7 @@
     ctx.fillText('Psync', 32, y);
     var wordW = ctx.measureText('Psync').width;
     ctx.fillStyle = pal.muted;
-    ctx.font = '700 12px ' + SHARE_BODY;
+    ctx.font = '600 12px ' + SHARE_BODY;
     ctx.fillText(label, 32 + wordW + 12, y);
   }
 
@@ -4231,11 +4239,11 @@
 
     // Big year
     ctx.fillStyle = pal.heading;
-    ctx.font = '900 64px ' + SHARE_DISPLAY;
+    ctx.font = '800 64px ' + SHARE_DISPLAY;
     ctx.fillText(String(year), 32, y);
     y += 28;
     ctx.fillStyle = pal.muted;
-    ctx.font = '500 15px ' + SHARE_BODY;
+    ctx.font = '400 15px ' + SHARE_BODY;
     ctx.fillText('Your year at Psycle', 32, y);
     // Room for the 88px hero below: its digits stand ~64px above their baseline
     // (y + 10), and at 48 their tops struck through this line. The canvas has
@@ -4244,10 +4252,10 @@
 
     // Hero number
     ctx.fillStyle = pal.accent;
-    ctx.font = '900 88px ' + SHARE_DISPLAY;
+    ctx.font = '800 88px ' + SHARE_DISPLAY;
     ctx.fillText(String(s.total), 32, y + 10);
     ctx.fillStyle = pal.muted;
-    ctx.font = '700 13px ' + SHARE_BODY;
+    ctx.font = '600 13px ' + SHARE_BODY;
     // "Taken", not "ridden": the count covers Reformer, Strength, Yoga… too.
     ctx.fillText(s.total === 1 ? 'CLASS TAKEN' : 'CLASSES TAKEN', 36, y + 36);
     y += 90;
@@ -4264,10 +4272,10 @@
 
     rows.forEach(function (r) {
       ctx.fillStyle = pal.muted;
-      ctx.font = '700 12px ' + SHARE_BODY;
+      ctx.font = '600 12px ' + SHARE_BODY;
       ctx.fillText(String(r[0]).toUpperCase(), 32, y);
       ctx.fillStyle = pal.heading;
-      ctx.font = '800 22px ' + SHARE_DISPLAY;
+      ctx.font = '700 22px ' + SHARE_DISPLAY;
       // maxWidth: a long instructor/studio name squeezes instead of running off the image.
       ctx.fillText(r[1], 32, y + 26, W - 64);
       y += 56;
@@ -4278,7 +4286,7 @@
     ctx.strokeStyle = pal.border;
     ctx.beginPath(); ctx.moveTo(32, y - 16); ctx.lineTo(W - 32, y - 16); ctx.stroke();
     ctx.fillStyle = pal.muted;
-    ctx.font = '500 11px ' + SHARE_BODY;
+    ctx.font = '400 11px ' + SHARE_BODY;
     ctx.fillText(SHARE_FOOTER, 32, y, W - 64);
 
     try {
@@ -4403,14 +4411,14 @@
 
     // Title (maxWidth: userName falls back to an email address)
     ctx.fillStyle = pal.heading;
-    ctx.font = '800 32px ' + SHARE_DISPLAY;
+    ctx.font = '700 32px ' + SHARE_DISPLAY;
     ctx.fillText(userName ? userName + "'s Stats" : 'My Psycle Stats', 32, y, W - 64);
     y += 20;
 
     // Date range
     if (firstDate) {
       ctx.fillStyle = pal.muted;
-      ctx.font = '500 13px ' + SHARE_BODY;
+      ctx.font = '400 13px ' + SHARE_BODY;
       var fd = new Date(firstDate);
       ctx.fillText(
         fd.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) + ' – ' +
@@ -4437,10 +4445,10 @@
       ctx.roundRect(cx, y, cardW, cardH, 18);
       ctx.fill();
       ctx.fillStyle = pal.heading;
-      ctx.font = '900 34px ' + SHARE_DISPLAY;
+      ctx.font = '800 34px ' + SHARE_DISPLAY;
       ctx.fillText(card.value, cx + 16, y + 38);
       ctx.fillStyle = pal.muted;
-      ctx.font = '700 10px ' + SHARE_BODY;
+      ctx.font = '600 10px ' + SHARE_BODY;
       ctx.fillText(card.label, cx + 16, y + 56);
     });
     y += cardH + 28;
@@ -4451,31 +4459,31 @@
     var nameMaxW = W / 2 - 48;
     if (topInstr) {
       ctx.fillStyle = pal.muted;
-      ctx.font = '700 10px ' + SHARE_BODY;
+      ctx.font = '600 10px ' + SHARE_BODY;
       ctx.fillText('TOP INSTRUCTOR', 32, y);
       ctx.fillStyle = pal.heading;
-      ctx.font = '800 21px ' + SHARE_DISPLAY;
+      ctx.font = '700 21px ' + SHARE_DISPLAY;
       ctx.fillText(topInstr[0], 32, y + 22, nameMaxW);
       ctx.fillStyle = pal.muted;
-      ctx.font = '500 13px ' + SHARE_BODY;
+      ctx.font = '400 13px ' + SHARE_BODY;
       ctx.fillText(_plural(topInstr[1], 'class', 'classes'), 32, y + 40);
     }
     if (topStudio) {
       ctx.fillStyle = pal.muted;
-      ctx.font = '700 10px ' + SHARE_BODY;
+      ctx.font = '600 10px ' + SHARE_BODY;
       ctx.fillText('TOP STUDIO', W / 2, y);
       ctx.fillStyle = pal.heading;
-      ctx.font = '800 21px ' + SHARE_DISPLAY;
+      ctx.font = '700 21px ' + SHARE_DISPLAY;
       ctx.fillText(topStudio[0], W / 2, y + 22, nameMaxW);
       ctx.fillStyle = pal.muted;
-      ctx.font = '500 13px ' + SHARE_BODY;
+      ctx.font = '400 13px ' + SHARE_BODY;
       ctx.fillText(_plural(topStudio[1], 'class', 'classes'), W / 2, y + 40);
     }
     y += 64;
 
     // Class type bars
     ctx.fillStyle = pal.muted;
-    ctx.font = '700 10px ' + SHARE_BODY;
+    ctx.font = '600 10px ' + SHARE_BODY;
     ctx.fillText('CLASS TYPES', 32, y);
     y += 14;
 
@@ -4484,7 +4492,7 @@
       var barW = Math.max(6, Math.round(cat.count / catMax * barMaxW));
 
       ctx.fillStyle = pal.muted;
-      ctx.font = '700 12px ' + SHARE_BODY;
+      ctx.font = '600 12px ' + SHARE_BODY;
       ctx.textAlign = 'right';
       ctx.fillText(cat.label, 100, y + 14);
       ctx.textAlign = 'left';
@@ -4495,7 +4503,7 @@
       ctx.beginPath(); ctx.roundRect(112, y + 4, Math.max(12, barW), 12, 6); ctx.fill();
 
       ctx.fillStyle = pal.heading;
-      ctx.font = '800 14px ' + SHARE_DISPLAY;
+      ctx.font = '700 14px ' + SHARE_DISPLAY;
       ctx.fillText(String(cat.count), 112 + barMaxW + 8, y + 14);
 
       y += 24;
@@ -4507,7 +4515,7 @@
     ctx.beginPath(); ctx.moveTo(32, y); ctx.lineTo(W - 32, y); ctx.stroke();
     y += 20;
     ctx.fillStyle = pal.muted;
-    ctx.font = '500 11px ' + SHARE_BODY;
+    ctx.font = '400 11px ' + SHARE_BODY;
     ctx.fillText(SHARE_FOOTER, 32, y, W - 64);
 
     // Crop: the card used to sit on top of 340–460px of empty background

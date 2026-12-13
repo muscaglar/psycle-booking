@@ -445,8 +445,9 @@ module.exports = function (t) {
     ok(/height:\s*var\(--tap-min\)/.test(hit) && /left:\s*0/.test(hit) && /right:\s*0/.test(hit), 'bar, chips and "Clear" each get a --tap-min tall hit area, grown up and down only (never over a neighbour)');
     ok(/outline:\s*2px solid var\(--accent/.test(rule(redesign, '.controls-toggle:focus-visible, .filter-chip:focus-visible, .controls-clear:focus-visible')), 'a keyboard focus ring on all three');
     const crisp = noComments(t.readSource('css/crisp.css'));
-    ok(/\.controls:not\(\.filters-collapsed\) \.controls-toggle \{[^}]*background:\s*var\(--accent\);[^}]*color:\s*var\(--accent-ink\);/.test(crisp),
-      'the BAR shows the state: open, it is lit — an accent fill labelled with --accent-ink (collapsed it is a quiet surface pill)');
+    ok(/\.controls:not\(\.filters-collapsed\) \.controls-toggle \{[^}]*background:\s*var\(--sunken\);[^}]*color:\s*var\(--ink\);[^}]*box-shadow:\s*inset 0 0 0 var\(--hairline\) var\(--ink\);/.test(crisp) &&
+      !/\.controls:not\(\.filters-collapsed\) \.controls-toggle \{[^}]*var\(--accent/.test(crisp),
+      'the BAR shows the state: open, it is LIT — the sunken well with an ink ring, as a chosen filter pill (2026-12-13, P16: the accent fill is for the chosen day and a primary action only); collapsed it is a quiet surface pill');
     const mine = ['.controls-bar', '.controls-toggle', '.controls-count', '.controls-chevron', '.filter-chip', '.filter-chip-label', '.filter-chip-x', '.controls-clear'].map((s) => rule(redesign, s)).join('\n');
     const literals = mine.replace(/var\(--[a-z0-9-]+,\s*#[0-9a-fA-F]{3,8}\)/g, 'var()').match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) || [];
     eq(literals, [], 'every colour is a token (a hex only ever as a var() fallback, like the rest of redesign.css)');

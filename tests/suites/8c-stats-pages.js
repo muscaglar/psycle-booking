@@ -399,7 +399,7 @@ module.exports = function (t) {
   ok(/outline:\s*2px solid var\(--accent\);/.test(rule('.stats-switcher-tab:focus-visible')), 'the house focus ring, keyboard only');
   {
     const sel = rule('.stats-switcher-tab[aria-selected="true"]');
-    ok(/background:\s*var\(--bg-panel\);/.test(sel) && /font-weight:\s*var\(--weight-bold\);/.test(sel) && /border-color:\s*var\(--border-light\);/.test(sel),
+    ok(/background:\s*var\(--bg-panel\);/.test(sel) && /font-weight:\s*var\(--weight-strong\);/.test(sel) && /border-color:\s*var\(--border-light\);/.test(sel),
       'selected is styled off aria-selected itself — fill, weight and an outline, not colour alone (Handheld has no shadow)');
   }
   eq(block.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) || [], [], 'no colour literal in the block');

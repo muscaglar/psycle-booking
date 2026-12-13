@@ -158,17 +158,35 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
 .glow-mine-card { position: relative; z-index: 1; box-shadow: var(--glow-edge) var(--ct-base), var(--glow-drop-card) var(--ct-drop); }
 .glow-selected { box-shadow: var(--glow-ring) var(--glow-sel-ring), var(--glow-drop) var(--glow-sel-drop); }
 
-/* .pill-btn — every button is a full pill, --tap-min tall. Pick ONE look:
-   .pill-primary    the action. Graphite (the theme accent) on its own; the
-                    class base inside a [data-ct] context
+/* One surface (2026-12-13). A surface that sits on the GROUND — a Stats or
+   Membership card (.section-card, 9e), the "Book again?" card, the usual-week
+   card, the inline calendar — is the surface fill with the card corner
+   (--radius-card), ONE padding (--space-7; a compact card keeps its own) and
+   --shadow-surface: none — it is told apart by its fill, not lifted. Stacked,
+   they are --space-stack apart. No sunken box inside one: what it holds sits
+   on it, a hairline between. The class card keeps its own anatomy (9b.7).
+   Depth is kept only where it means something: --shadow-soft for a pill on a
+   class tint and the raised segment of a track, --shadow-float for what
+   floats (sheets, the toast, the tab bar, the next-class pill). */
+
+/* .pill-btn — every button is a full pill, --tap-min tall. THREE looks
+   (2026-12-13): filled, then a quiet outline, then text. Pick ONE:
+   .pill-primary    FILLED — the action. Graphite (the theme accent) on its
+                    own; the class base inside a [data-ct] context
    .pill-secondary  the quiet fill on a tinted card ("Book"): surface + the
                     soft shadow, labelled in the class deep ink
-   .pill-outline    a calm ink outline ("Cancel booking")
+   .pill-outline    the QUIET OUTLINE of a plain second action ("Cancel
+                    booking", "Save my usual week"): the --line-strong ring,
+                    held to 3:1 on its grounds and every tint, with an ink
+                    label. The INK ring means selected or current only.
    .pill-ct-outline the class outline on a tint ("Join waitlist")
-   .pill-quiet      text only ("Change spot") — still a --tap-min target
+   .pill-quiet      TEXT only ("Change spot", "View on Psycle") — still a
+                    --tap-min target
    .pill-danger     destructive, calm: a danger outline. Add .is-solid ONLY
                     where a late-cancel charge or a deletion is being confirmed
-   .is-block        full width; .is-lg the one tall call to action of a screen */
+   .is-block        full width; .is-lg the one tall call to action of a screen
+   Every look shares ONE label: --type-meta at --weight-strong (.is-lg: the
+   title size). A look sets colours and lines, never a size or a weight. */
 .pill-btn {
   --pill-fill: transparent;
   --pill-ink: var(--text);
@@ -186,8 +204,8 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   color: var(--pill-ink);
   box-shadow: inset 0 0 0 var(--hairline) var(--pill-line);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   letter-spacing: 0;
   text-transform: none;
@@ -200,15 +218,15 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
 .pill-btn:active { transform: scale(0.98); }
 .pill-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .pill-btn.is-block { display: flex; width: 100%; }
-.pill-btn.is-lg { min-height: var(--tap-lg); padding: 0 var(--space-9); font-size: var(--text-2xl); font-weight: var(--weight-extrabold); }
+.pill-btn.is-lg { min-height: var(--tap-lg); padding: 0 var(--space-9); font-size: var(--type-title); font-weight: var(--weight-strong); }
 
-.pill-primary { --pill-fill: var(--accent); --pill-ink: var(--accent-ink); font-weight: var(--weight-extrabold); }
+.pill-primary { --pill-fill: var(--accent); --pill-ink: var(--accent-ink); }
 [data-ct] .pill-primary, .pill-primary[data-ct] { --pill-fill: var(--ct-base); --pill-ink: var(--ct-on-base); }
 .pill-secondary { --pill-fill: var(--surface); --pill-ink: var(--text); box-shadow: var(--shadow-soft); }
 [data-ct] .pill-secondary, .pill-secondary[data-ct] { --pill-ink: var(--ct-deep); }
-.pill-outline { --pill-fill: var(--surface); --pill-ink: var(--text); --pill-line: var(--text); font-size: var(--type-meta); }
-.pill-ct-outline { --pill-ink: var(--ct-deep); --pill-line: var(--ct-base); font-size: var(--type-caption); }
-.pill-quiet { --pill-ink: var(--text-muted); padding: 0 var(--space-2); font-size: var(--type-caption); font-weight: var(--weight-semibold); }
+.pill-outline { --pill-fill: var(--surface); --pill-ink: var(--text); --pill-line: var(--line-strong); }
+.pill-ct-outline { --pill-ink: var(--ct-deep); --pill-line: var(--ct-base); }
+.pill-quiet { --pill-ink: var(--text-muted); padding: 0 var(--space-2); }
 .pill-danger { --pill-fill: var(--surface); --pill-ink: var(--danger); --pill-line: var(--danger); }
 .pill-danger.is-solid { --pill-fill: var(--danger); --pill-ink: var(--danger-ink); --pill-line: transparent; }
 /* A pill that glows — "the one primary action of a sheet". .pill-btn sets a
@@ -245,7 +263,7 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   box-shadow: inset 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-body);
   font-size: var(--type-meta);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
@@ -260,7 +278,7 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   background: var(--sunken);
   color: var(--text);
   box-shadow: inset 0 0 0 var(--hairline) var(--text);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
 }
 .chip[data-ct][aria-pressed="true"], .chip[data-ct].is-on {
   background: var(--ct-tint);
@@ -275,22 +293,26 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   background: var(--sunken);
   color: var(--text);
   box-shadow: none;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
 }
 .chip.is-compact[data-ct] { background: var(--ct-wash); color: var(--ct-deep); }
 .chip.is-compact::after { content: ''; position: absolute; inset: calc(var(--space-1) * -1) 0; }
 
-/* .seg — the segmented track (Stats pages, the intensity control): a surface
-   pill holding equal segments; the chosen one is graphite. Works with
-   role=tab (aria-selected), role=radio (aria-checked) or aria-pressed. */
+/* .seg — the segmented track (the intensity control, the usual-week
+   switches), drawn as iOS draws one (2026-12-13, the owner's P16 option c): a
+   SUNKEN track holding equal segments, the chosen one RAISED on it — the
+   surface, the soft shadow, the ink, the strong weight. Not the accent: the
+   accent fill and the glow are the chosen day's and the primary actions'.
+   Works with role=tab (aria-selected), role=radio (aria-checked) or
+   aria-pressed. The date track and the Stats switcher wear the same look. */
 .seg {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   padding: calc(var(--space-1) / 2);
   border-radius: var(--radius-7xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  background: var(--sunken);
+  box-shadow: none;
 }
 .seg-btn {
   min-height: var(--tap-min);
@@ -300,27 +322,26 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background var(--transition-base), color var(--transition-base);
 }
 .seg-btn[aria-selected="true"], .seg-btn[aria-checked="true"], .seg-btn[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: var(--weight-bold);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+  font-weight: var(--weight-strong);
 }
+/* The ring is the body ink, drawn INSIDE the segment: it holds on the raised
+   surface of the chosen one as on the track (the accent fill that needed an
+   --accent-ink ring went with option c). */
 .seg-btn:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -1); }
-/* The ring is the body ink, drawn INSIDE the segment — and the chosen segment is
-   the accent fill, which in Cloud IS the body ink. On a fill the ring takes
-   the one ink the theme holds on --accent. (A radiogroup's only
-   tab stop is its checked segment, so without this the ring was never seen.) */
-.seg-btn[aria-selected="true"]:focus-visible,
-.seg-btn[aria-checked="true"]:focus-visible,
-.seg-btn[aria-pressed="true"]:focus-visible { outline-color: var(--accent-ink); }
 
-/* .ct-badge — the small filled badge in the class colour ("Only 2 left").
+/* .ct-badge — the small filled badge in the class colour: a FILLED class
+   pill means yours ("Booked"); "Only N left" is bold class-deep text, never
+   this badge (2026-12-13, P4).
    .is-seat    your seat ("Bench 7"): taller, the display face
    .is-dashed  a waitlist place ("Waitlisted"): dashed class edge on surface
    .badge-late the ONE red badge: a late-cancel penalty. Never for "full". */
@@ -334,15 +355,15 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   color: var(--ct-on-base);
   font-family: var(--font-body);
   font-size: var(--type-label);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: var(--space-8);
   white-space: nowrap;
 }
 .ct-badge.is-seat {
   padding: 0 var(--space-4);
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: var(--space-9);
 }
@@ -356,25 +377,29 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
 .badge-late { background: var(--danger); color: var(--danger-ink); }
 
 /* Type roles — so the time of a class is the same block on Discover, in My
-   Bookings, on the usual-week card and in the sheet.
-   .t-time 34/900 (class card) · .t-time.is-compact 21 · .t-time.is-sheet 60 ·
-   .t-numeral 88 (the Stats hero) · .t-heading 21/800 · .t-title 17/700 ·
-   .t-meta 13.5/500 · .t-caption 13/600 · .tnum tabular figures anywhere. */
+   Bookings, on the usual-week card and in the sheet. Sizes and weights are
+   the roles of css/theme.css (one size per role, every weight one step
+   lighter since 2026-12-13):
+   .t-time 34/800 (class card) · .t-time.is-compact 22 · .t-time.is-sheet 60 ·
+   .t-numeral 88 (the Stats hero) · .t-heading 22/700 · .t-title 17/600 ·
+   .t-meta 13.5/400 · .tnum tabular figures anywhere. */
+/* A <strong> or <b> the markup leaves unstyled is the strong role, not the
+   browser's 700. */
+b, strong { font-weight: var(--weight-strong); }
 .tnum, .t-time, .t-numeral { font-variant-numeric: tabular-nums; }
 .t-time, .t-numeral {
   font-family: var(--font-display);
-  font-weight: var(--weight-black);
+  font-weight: var(--weight-time);
   font-size: var(--type-time);
   line-height: 1;
   letter-spacing: 0;
 }
-.t-time.is-compact { font-size: var(--type-time-compact); }
+.t-time.is-compact { font-size: var(--type-heading); }
 .t-time.is-sheet { font-size: var(--type-time-sheet); }
 .t-numeral { font-size: var(--type-numeral); }
-.t-heading { font-family: var(--font-display); font-weight: var(--weight-extrabold); font-size: var(--type-heading); line-height: 1.15; }
-.t-title { font-family: var(--font-body); font-weight: var(--weight-bold); font-size: var(--type-title); line-height: 1.3; }
-.t-meta { font-family: var(--font-body); font-weight: var(--weight-medium); font-size: var(--type-meta); line-height: 1.5; }
-.t-caption { font-family: var(--font-body); font-weight: var(--weight-semibold); font-size: var(--type-caption); line-height: 1.4; }
+.t-heading { font-family: var(--font-display); font-weight: var(--weight-heading); font-size: var(--type-heading); line-height: 1.15; }
+.t-title { font-family: var(--font-body); font-weight: var(--weight-strong); font-size: var(--type-title); line-height: 1.3; }
+.t-meta { font-family: var(--font-body); font-weight: var(--weight-copy); font-size: var(--type-meta); line-height: 1.5; }
 
 /* Toast — the new look: an ink pill that floats, with its type glyph in a
    round tile (the '!' / tick of styles.css, so error and success are still
@@ -392,8 +417,8 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   border: 0;
   border-radius: var(--radius-7xl);
   box-shadow: inset 0 0 0 var(--hairline) var(--toast-border), var(--shadow-float);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   line-height: 1.4;
 }
 .toast.error, .toast.success { border-left-width: 0; padding-left: var(--space-5); }
@@ -407,8 +432,8 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
   margin-right: 0;
   border-radius: var(--radius-full);
   color: var(--toast-bg);
-  font-size: var(--text-md);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   line-height: 1;
 }
 .toast.error::before { background: var(--toast-err); }
@@ -463,8 +488,8 @@ header {
 .bm-bot { fill: var(--text-ghost); }
 header h1 {
   font-family: var(--font-display);
-  font-size: var(--text-6xl);
-  font-weight: var(--weight-black);
+  font-size: var(--type-wordmark);
+  font-weight: var(--weight-wordmark);
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: none;
@@ -481,8 +506,8 @@ header h1 {
   background: var(--accent);
   color: var(--accent-ink);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
   text-decoration: none;
@@ -493,8 +518,9 @@ header h1 {
    ONE bar for all four tabs, so its metrics cannot differ between them. Wider
    than a phone it is a row of text pills on the ground; on a phone it docks to
    the bottom as the boards draw it — a surface sheet with round shoulders, each
-   tab a mark in a 48 x 28 pill over its label. The current tab is told by the
-   pill's fill (and aria-current): icon size and stroke never change. */
+   tab a mark over its label. On a phone the current tab is told by its mark
+   and label in the full ink and the strong weight (and aria-current), not by
+   a fill (2026-12-13, P16 option c): icon size and stroke never change. */
 .tab-bar {
   gap: var(--space-2);
   padding-block: var(--space-2) var(--space-3);
@@ -507,14 +533,14 @@ header h1 {
   border-radius: var(--radius-full);
   color: var(--ink-2);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   letter-spacing: 0;
   text-transform: none;
   transition: background var(--transition-base), color var(--transition-base);
 }
 .tab-btn:hover { color: var(--ink); }
-.tab-btn.active { background: var(--accent); color: var(--accent-ink); font-weight: var(--weight-bold); }
+.tab-btn.active { background: var(--accent); color: var(--accent-ink); font-weight: var(--weight-strong); }
 .tab-btn.active::after { display: none; }
 .tab-btn:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -1); }
 /* Wider than a phone the current tab is an accent pill and the ring is inside
@@ -530,12 +556,15 @@ header h1 {
   background: var(--accent);
   color: var(--accent-ink);
   font-family: var(--font-display);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
-.tab-btn.active .tab-badge { background: var(--accent-ink); color: var(--accent); }
+/* The tab you are on does not badge itself: its own heading says the count
+   ("My Bookings · 4 + 1 waitlist"). The badge stays on every other tab — the
+   one filled count in the app. (2026-12-13, P4) */
+.tab-btn.active .tab-badge { display: none; }
 
 @media (max-width: 640px) {
   .tab-bar {
@@ -555,13 +584,13 @@ header h1 {
     background: none;
     color: var(--ink-3);
     font-size: var(--type-label);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-label);
     line-height: 1.2;
     letter-spacing: 0;
   }
-  .tab-btn.active { color: var(--ink); font-weight: var(--weight-bold); }
-  /* The pill is the mark's own box: an inline <svg> takes padding, a fill and
-     a radius like any other box, so no wrapper is needed. */
+  .tab-btn.active { color: var(--ink); font-weight: var(--weight-strong); }
+  /* The mark's own box keeps the 48 x 28 well's geometry (the badge sits at
+     its shoulder), with no fill: the current tab's mark is plain ink. */
   .tab-bar .tab-icon {
     box-sizing: content-box;
     width: var(--space-8);
@@ -570,10 +599,9 @@ header h1 {
     border-radius: var(--radius-full);
     transition: background var(--transition-base), color var(--transition-base);
   }
-  .tab-btn.active .tab-icon { background: var(--accent); color: var(--accent-ink); animation: none; }
+  .tab-btn.active .tab-icon { background: transparent; color: var(--ink); animation: none; }
   .tab-btn:focus-visible { outline-offset: calc(var(--focus-offset) * -2); border-radius: var(--radius-4xl); }
-  .tab-badge,
-  .tab-btn.active .tab-badge {
+  .tab-badge {
     top: var(--space-1);
     left: calc(50% + var(--space-2));
     min-width: 1.4em;
@@ -581,7 +609,7 @@ header h1 {
     border: 0;
     background: var(--accent);
     color: var(--accent-ink);
-    font-size: var(--type-caption);
+    font-size: var(--type-meta);
     box-shadow: 0 0 0 var(--hairline) var(--surface);
   }
 }
@@ -605,13 +633,13 @@ header h1 {
 .disc-actions .last-updated,
 .disc-clear-btn {
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   line-height: var(--space-8);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
-.disc-actions .refresh-link { color: var(--ink); font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 0.2em; }
+.disc-actions .refresh-link { color: var(--ink); font-weight: var(--weight-strong); text-decoration: underline; text-underline-offset: 0.2em; }
 .disc-actions .refresh-link:disabled { color: var(--ink-3); text-decoration: none; }
 .disc-actions .refresh-link:focus-visible,
 .disc-clear-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -622,7 +650,7 @@ header h1 {
 .controls-body label {
   font-family: var(--font-body);
   font-size: var(--type-label);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: 1.3;
   letter-spacing: 0.02em;
   text-transform: none;
@@ -631,9 +659,10 @@ header h1 {
 
 /* ── 9b.4 Date row ────────────────────────────────────────────────
    A round calendar button beside ONE segmented track (.date-track) holding the
-   five ranges; the chosen range is the graphite segment. The row itself still
-   scrolls sideways when the track cannot fit (320px): the block padding is
-   room for the soft shadow inside that scroll box. */
+   five ranges. The track is a .seg in all but name: sunken, flat, the chosen
+   range RAISED on it in the surface with the soft shadow (2026-12-13, P16
+   option c). The row itself still scrolls sideways when the track cannot fit
+   (320px): the block padding is room for that shadow inside the scroll box. */
 #tab-discover .date-presets {
   align-items: center;
   gap: var(--space-3);
@@ -643,8 +672,8 @@ header h1 {
 .date-track .date-quick-btn {
   border: 0;
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   line-height: 1;
   white-space: nowrap;
   transition: background var(--transition-base), color var(--transition-base);
@@ -665,7 +694,7 @@ header h1 {
   border-radius: var(--radius-full);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
 .date-pick svg { width: var(--space-8); height: var(--space-8); }
 .date-track {
@@ -674,8 +703,8 @@ header h1 {
   align-items: stretch;
   padding: calc(var(--space-1) / 2);
   border-radius: var(--radius-full);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  background: var(--sunken);
+  box-shadow: none;
 }
 .date-track .date-quick-btn {
   flex: 1 0 auto;
@@ -686,21 +715,28 @@ header h1 {
   color: var(--ink-2);
 }
 .date-track .date-quick-btn:hover { background: transparent; color: var(--ink); }
-.date-quick-btn.date-pick.active,
 .date-track .date-quick-btn.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: var(--weight-bold);
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  font-weight: var(--weight-strong);
 }
-.date-track .date-quick-btn.active { padding: 0 var(--space-3); }
+/* A picked date is not a segment: the calendar button, once it carries one,
+   is LIT as a chosen filter is — the sunken well, an ink ring, the strong
+   weight (.loc-chip.active). */
+.date-quick-btn.date-pick.active {
+  background: var(--sunken);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 var(--hairline) var(--ink);
+  font-weight: var(--weight-strong);
+}
 /* (Wide screens: the row sits in the filter column — 9b.9 — and the track
    spans it, as on a phone. It used to hug its ranges across a 1032px page.) */
 .date-quick-btn.date-pick:focus-visible,
 .date-track .date-quick-btn:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -2); }
 /* …inside the control because the row is a scroll box (an outer ring would be
-   clipped) — so on the chosen range's accent fill the ring is --accent-ink. */
-.date-quick-btn.date-pick.active:focus-visible,
-.date-track .date-quick-btn.active:focus-visible { outline-color: var(--accent-ink); }
+   clipped). The body ink holds on the raised segment and the lit well alike. */
 
 /* The inline calendar: a surface card; the chosen day is the graphite disc. */
 .date-picker {
@@ -709,9 +745,9 @@ header h1 {
   border: 0;
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
-.cal-title { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-extrabold); line-height: 1.15; }
+.cal-title { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-heading); line-height: 1.15; }
 .cal-nav {
   width: var(--tap-min);
   height: var(--tap-min);
@@ -720,8 +756,8 @@ header h1 {
   background: var(--sunken);
   color: var(--ink);
 }
-.cal-wd span { font-size: var(--type-label); font-weight: var(--weight-bold); color: var(--ink-3); }
-.cal-cell { border-radius: var(--radius-full); font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-extrabold); font-variant-numeric: tabular-nums; }
+.cal-wd span { font-size: var(--type-label); font-weight: var(--weight-strong); color: var(--ink-3); }
+.cal-cell { border-radius: var(--radius-full); font-family: var(--font-display); font-size: var(--type-body); font-weight: var(--weight-heading); font-variant-numeric: tabular-nums; }
 .cal-cell.today { box-shadow: inset 0 0 0 var(--hairline) var(--ink); }
 .cal-cell.sel { box-shadow: var(--glow-ring) var(--glow-sel-ring); }
 .cal-cell:focus-visible, .cal-nav:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -739,10 +775,10 @@ header h1 {
   border: 0;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   line-height: 1;
   transition: background var(--transition-base), color var(--transition-base);
 }
@@ -752,12 +788,14 @@ header h1 {
   height: 1.45em;
   padding: 0 0.35em;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-heading);
   line-height: 1;
 }
-.controls:not(.filters-collapsed) .controls-toggle { background: var(--accent); color: var(--accent-ink); }
-.controls:not(.filters-collapsed) .controls-count { background: var(--accent-ink); color: var(--accent); }
+/* Open, the bar is LIT as a chosen filter is (the sunken well, an ink ring),
+   not filled: the accent fill is the chosen day's and the primary actions'.
+   Its count keeps the accent disc. */
+.controls:not(.filters-collapsed) .controls-toggle { background: var(--sunken); color: var(--ink); box-shadow: inset 0 0 0 var(--hairline) var(--ink); }
 
 .filter-chip {
   height: calc(var(--tap-min) - var(--space-3));
@@ -768,12 +806,12 @@ header h1 {
   color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--type-meta);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: 1;
 }
 .filter-chip[data-ct] { background: var(--ct-wash); color: var(--ct-deep); }
-.filter-chip-x { color: inherit; font-size: var(--text-2xl); font-weight: var(--weight-medium); }
-.controls-clear { height: calc(var(--tap-min) - var(--space-3)); color: var(--ink-2); font-family: var(--font-body); font-size: var(--type-caption); font-weight: var(--weight-semibold); }
+.filter-chip-x { color: inherit; font-size: var(--type-mark-md); font-weight: var(--weight-copy); }
+.controls-clear { height: calc(var(--tap-min) - var(--space-3)); color: var(--ink-2); font-family: var(--font-body); font-size: var(--type-meta); font-weight: var(--weight-label); }
 .controls-toggle:focus-visible,
 .filter-chip:focus-visible,
 .controls-clear:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -794,7 +832,7 @@ header h1 {
   box-shadow: inset 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-body);
   font-size: var(--type-meta);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   line-height: 1.2;
   transition: background var(--transition-base), color var(--transition-base), box-shadow var(--transition-base);
 }
@@ -804,7 +842,7 @@ header h1 {
   background: var(--sunken);
   color: var(--ink);
   box-shadow: inset 0 0 0 var(--hairline) var(--ink);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
 }
 /* A class type: led by its pictogram tile, and lit in its own colour. */
 .cat-pill[data-ct] { padding-left: var(--space-3); }
@@ -813,42 +851,47 @@ header h1 {
   background: var(--ct-tint);
   color: var(--ct-deep);
   box-shadow: inset 0 0 0 var(--hairline) var(--ct-base);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
 }
-.sub-pill { min-height: calc(var(--tap-min) - var(--space-3)); padding: 0 var(--space-5); font-size: var(--type-caption); }
+.sub-pill { min-height: calc(var(--tap-min) - var(--space-3)); padding: 0 var(--space-5); font-size: var(--type-meta); }
+/* A count is a plain number (2026-12-13, P4): no capsule, no disc — the one
+   filled count left is the tab bar's badge. It is set in the pill's own body
+   face, so it sits on the label's baseline (the display face's digits rode a
+   pixel high beside it); on a lit chip it takes the chip's own ink. */
 .chip-count,
 .pill-count {
-  min-width: 1.5em;
-  height: 1.5em;
+  min-width: 0;
+  height: auto;
   margin-left: 0;
-  padding: 0 0.35em;
-  background: var(--sunken);
-  color: var(--ink-2);
-  font-family: var(--font-display);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-extrabold);
+  padding-inline: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-body);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: inherit;
 }
 .loc-chip.active .chip-count,
-.cat-pill.active .pill-count { background: var(--surface); color: inherit; }
-/* The instructor list's match count wears the same badge as the studio and class-type counts
-   above it (styles.css still gives .instr-count 9px, opacity 0.65 and the faint ink). */
+.cat-pill.active .pill-count { background: transparent; color: inherit; }
+/* The instructor list's match count reads as the studio and class-type counts
+   above it (styles.css still gives .instr-count 9px, opacity 0.65). */
 .instr-option .instr-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  min-width: 1.5em;
+  min-width: 0;
   height: 1.5em;
   margin: 0 var(--space-2) 0 0;
-  padding: 0 0.35em;
-  border-radius: var(--radius-full);
-  background: var(--sunken);
-  color: var(--ink-2);
-  font-family: var(--font-display);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-extrabold);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-body);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   opacity: 1;
@@ -870,7 +913,7 @@ header h1 {
   box-shadow: inset 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-body);
   font-size: var(--type-label);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -897,17 +940,22 @@ header h1 {
   color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--type-meta);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
 }
 .instr-chip button { color: inherit; }
 
 /* ── 9b.6 Day strip + day heading ─────────────────────────────────
    Neutral: seven days fit a phone's width exactly (a longer range scrolls, and
-   wraps at >=1024px). A day is a small word over its date over its count. The
-   CHOSEN day is graphite with the glow; a day with nothing on is a quiet dashed
-   outline; a day on which you hold a class carries one small dot in that
-   class's colour — the only class colour in the strip. The padding is room for
-   the glow inside the strip's own scroll box; the inline margin gives it back. */
+   wraps at >=1024px). A day is a small word over its date over its count — a
+   plain number. The pills are SQUARE-cornered, the chosen one too (the
+   owner's call, 2026-12-13: "Remove rounding from date pills"; the one
+   control decisions.md section 3's "soft round shapes" does not cover). The
+   CHOSEN day is graphite with the glow; a day with nothing on has no surface
+   and a dimmed number and "0" (redesign.css's rule: dashed means a waitlist
+   place only); a day on which you hold a class carries one small dot in that
+   class's colour — the only class colour in the strip, never dimmed with an
+   empty day. The padding is room for the glow inside the strip's own scroll
+   box; the inline margin gives it back. */
 #tab-discover .results { padding-top: var(--space-1); }
 #results[data-day-mode="list"] > .day-group:first-of-type { margin-top: var(--space-5); }
 /* A single day: once the load is over its heading carries the count, so the
@@ -929,10 +977,10 @@ header h1 {
   width: calc((100% - 6 * var(--space-2)) / 7);
   min-width: var(--tap-min);
   height: auto;
-  min-height: calc(var(--tap-min) + var(--type-day));
+  min-height: calc(var(--tap-min) + var(--type-heading));
   padding: var(--space-1) 0;
   border: var(--hairline) solid transparent;
-  border-radius: var(--radius-6xl);
+  border-radius: 0;
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-body);
@@ -942,31 +990,29 @@ header h1 {
    and a longer range wraps onto a second row of seven. They were 72px tiles
    huddled at the left of a 1032px page.) */
 .day-pill::after { inset: 0; }
-.day-pill-label { font-size: var(--type-label); font-weight: var(--weight-semibold); line-height: 1.2; color: var(--ink-3); }
+.day-pill-label { font-size: var(--type-label); font-weight: var(--weight-label); line-height: 1.2; color: var(--ink-3); }
 .day-pill-num {
   position: relative;
   font-family: var(--font-display);
-  font-size: var(--type-day);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 .day-pill-count {
-  min-width: var(--space-9);
+  min-width: 0;
   height: auto;
-  padding: 0 var(--space-1);
+  padding: 0;
   border: 0;
-  background: var(--sunken);
-  color: var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-3);
   font-family: var(--font-display);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: var(--space-7);
 }
-.day-pill.is-empty { background: transparent; border: var(--hairline) dashed var(--text-off); color: var(--ink-3); }
-.day-pill.is-empty .day-pill-num { font-weight: var(--weight-bold); }
-.day-pill.is-empty .day-pill-count { background: transparent; color: inherit; font-weight: var(--weight-bold); }
 .day-pill.is-target { border: var(--hairline) solid var(--accent); color: var(--ink); }
 .day-pill.active {
   z-index: 1;
@@ -975,8 +1021,8 @@ header h1 {
   color: var(--accent-ink);
   box-shadow: var(--glow-ring) var(--glow-sel-ring), 0 var(--space-3) var(--space-7) calc(var(--space-2) * -1) var(--glow-sel-drop);
 }
-.day-pill.active .day-pill-label { color: inherit; font-weight: var(--weight-bold); }
-.day-pill.active .day-pill-count { border: 0; background: var(--accent-ink); color: var(--accent); }
+.day-pill.active .day-pill-label { color: inherit; font-weight: var(--weight-strong); }
+.day-pill.active .day-pill-count { border: 0; background: transparent; color: inherit; }
 /* The held-class dot sits at the numeral's shoulder — clear of the word above
    ("Today" fills the pill) and inside the pill's round corner. */
 .day-pill-dot {
@@ -1007,8 +1053,8 @@ header h1 {
   border-bottom: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: var(--type-day);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-heading);
   line-height: 1.2;
   letter-spacing: 0.005em;
   text-align: left;
@@ -1019,12 +1065,12 @@ header h1 {
   margin-left: 0;
   color: var(--ink-3);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
 }
 .day-count:not(:empty)::before { content: '\00B7\00A0'; }
-.day-hint { color: var(--ink-3); font-size: var(--type-caption); font-weight: var(--weight-semibold); }
-.summary { font-family: var(--font-body); font-size: var(--type-caption); font-weight: var(--weight-semibold); color: var(--ink-3); }
+.day-hint { color: var(--ink-3); font-size: var(--type-meta); font-weight: var(--weight-label); }
+.summary { font-family: var(--font-body); font-size: var(--type-meta); font-weight: var(--weight-label); color: var(--ink-3); }
 
 /* ── 9b.7 THE CLASS CARD ──────────────────────────────────────────
    One anatomy (js/app.js eventCard builds it; My Bookings and the usual-week
@@ -1061,7 +1107,7 @@ header h1 {
    .cc-loc). crisp:9d-bookings adds only
    what a held class needs on top (its grid, the day, seat chips, the actions
    and More) and may not name .class-card at all (tests/suites/9d-bookings.js). */
-.class-grid { gap: var(--space-4); }
+.class-grid { gap: var(--space-stack); }
 .class-card[data-ct] {
   display: flex;
   flex-wrap: wrap;
@@ -1113,7 +1159,7 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   color: var(--ct-ink);
   font-family: var(--font-display);
   font-size: var(--type-time);
-  font-weight: var(--weight-black);
+  font-weight: var(--weight-time);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: 0;
@@ -1122,8 +1168,8 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
 .class-card[data-ct] .cc-dur {
   color: var(--ct-ink-2);
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -1152,7 +1198,7 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   color: var(--ct-ink);
   font-family: var(--font-body);
   font-size: var(--type-title);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: 1.25;
   letter-spacing: 0;
   overflow-wrap: anywhere;
@@ -1177,7 +1223,7 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   color: var(--ct-ink-2);
   font-family: var(--font-body);
   font-size: var(--type-meta);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-copy);
   line-height: 1.45;
   clip-path: inset(calc(var(--space-2) * -1) calc(var(--space-2) * -1) calc(var(--space-2) * -1) calc(var(--space-1) * -1));
 }
@@ -1194,19 +1240,16 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
 .class-card[data-ct] .cc-spots {
   color: var(--ct-ink-2);
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
   line-height: 1.5;
 }
+/* "Only 2 left": the same line as "5 spots left", made emphatic by the class
+   deep ink and the strong weight — not a filled class pill, which means yours
+   (2026-12-13, P4). It stays at the point of decision (decisions.md section 2). */
 .class-card[data-ct] .cc-spots.low {
-  align-self: flex-start;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--ct-base);
-  color: var(--ct-on-base);
-  font-size: var(--type-label);
-  font-weight: var(--weight-bold);
-  line-height: var(--space-8);
+  color: var(--ct-deep);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 /* A label such as "Online": the same sentence-case full pill it is on a held
@@ -1221,7 +1264,7 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   color: var(--ct-ink-2);
   font-family: var(--font-body);
   font-size: var(--type-label);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: var(--space-9);
   letter-spacing: 0;
   text-transform: none;
@@ -1245,8 +1288,8 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   color: var(--ct-deep);
   box-shadow: var(--shadow-soft);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   letter-spacing: 0;
   text-transform: none;
@@ -1261,7 +1304,6 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   background: transparent;
   color: var(--ct-deep);
   box-shadow: inset 0 0 0 var(--hairline) var(--ct-base);
-  font-size: var(--type-caption);
 }
 .class-card[data-ct] .book-btn.booked {
   background: var(--ct-base);
@@ -1273,7 +1315,6 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   border: var(--hairline) dashed var(--ct-base);
   background: var(--surface);
   color: var(--ct-deep);
-  font-size: var(--type-caption);
 }
 .class-card[data-ct] .book-btn:disabled {
   background: transparent;
@@ -1342,19 +1383,19 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   color: var(--ink-2);
   font-family: var(--font-body);
   font-size: var(--type-body);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-copy);
 }
 .empty-state { padding: var(--space-11) var(--space-7); gap: var(--space-5); }
 .empty-state .empty-title {
   color: var(--ink);
   font-family: var(--font-display);
   font-size: var(--type-heading);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
   line-height: 1.15;
 }
 .empty-state .empty-subtitle,
 .day-empty-line,
-.discover-empty-sub { color: var(--ink-2); font-family: var(--font-body); font-size: var(--type-body); font-weight: var(--weight-medium); line-height: 1.45; }
+.discover-empty-sub { color: var(--ink-2); font-family: var(--font-body); font-size: var(--type-body); font-weight: var(--weight-copy); line-height: 1.45; }
 .day-empty { padding: var(--space-10) 0; gap: var(--space-7); }
 .empty-action,
 .discover-quick-btn {
@@ -1364,10 +1405,10 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   border-radius: var(--radius-full);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1381,8 +1422,8 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   background: var(--accent);
   color: var(--accent-ink);
   font-family: var(--font-body);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-title);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1396,7 +1437,7 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   color: var(--ink);
   font-family: var(--font-display);
   font-size: var(--type-time);
-  font-weight: var(--weight-black);
+  font-weight: var(--weight-time);
   line-height: 1.05;
   letter-spacing: 0;
   text-transform: none;
@@ -1494,11 +1535,11 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
 .modal-title {
   font-family: var(--font-display);
   font-size: var(--type-heading);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
   line-height: 1.15;
   letter-spacing: 0;
 }
-.modal-subtitle { font-size: var(--type-caption); color: var(--text-muted); }
+.modal-subtitle { font-size: var(--type-meta); color: var(--text-muted); }
 /* × — the one quiet icon button of the sheets, the Settings panel and My
    Bookings' ••• (2026-12-13): a line glyph (js/app.js _uiIcon 'close', drawn at
    --tile-sm) in a 36px disc, --sunken on a surface and bare on a class tint,
@@ -1514,7 +1555,7 @@ html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2)
   border-radius: var(--radius-full);
   background: var(--sunken);
   color: var(--text);
-  font-size: var(--text-3xl);
+  font-size: var(--type-mark-lg);
   line-height: 1;
 }
 .modal-close svg { display: block; flex: none; width: var(--tile-sm); height: var(--tile-sm); }
@@ -1546,8 +1587,8 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1578,14 +1619,14 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
 .cds-when { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-5); }
 .cds-when-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .cds-time { color: var(--ct-ink); white-space: nowrap; }
-.cds-date { font-size: var(--text-lg); font-weight: var(--weight-semibold); line-height: 1.4; color: var(--ct-ink-2); }
+.cds-date { font-size: var(--type-meta); font-weight: var(--weight-label); line-height: 1.4; color: var(--ct-ink-2); }
 .ct-tile.cds-tile { --tile: calc(var(--tile-lg) * 2); border-radius: var(--radius-6xl); }
 .cds-type {
   display: block;
   margin: var(--space-4) 0 0;
   font-family: var(--font-display);
-  font-size: var(--text-6xl);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-heading);
   line-height: 1.1;
   letter-spacing: 0;
   color: var(--ct-deep);
@@ -1598,12 +1639,12 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
   gap: 0 var(--space-2);
   margin-top: var(--space-1);
   font-size: var(--type-body);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-copy);
   line-height: 1.5;
   color: var(--ct-ink-2);
 }
 .cds-who .cds-photo { width: var(--tile-md); height: var(--tile-md); margin-right: var(--space-1); }
-.cds-who .cds-instr-name { font-size: inherit; font-weight: var(--weight-bold); color: var(--ct-ink); }
+.cds-who .cds-instr-name { font-size: inherit; font-weight: var(--weight-strong); color: var(--ct-ink); }
 .cds-where { min-width: 0; }
 
 .cds-body {
@@ -1631,16 +1672,16 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
   color: var(--text-muted);
 }
 .cds-detail-row + .cds-detail-row { border-top: var(--hairline) solid var(--line); }
-.cds-detail-row strong { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; color: var(--text); }
+.cds-detail-row strong { font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; color: var(--text); }
 .cds-icon { display: inline-flex; width: auto; color: var(--text-muted); }
 /* Availability is said in words and in the body ink: on this sheet colour
    means the class type (the old green / amber / red status inks were tuned
    for a different ground). */
 .cds-detail-row .cds-avail, .cds-detail-row .cds-avail-full, .cds-detail-row .cds-avail-waitlist {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   color: var(--text);
 }
-.cds-detail-row .late-cancel-note { border: 0; border-radius: var(--radius-full); font-size: var(--type-caption); font-weight: var(--weight-semibold); }
+.cds-detail-row .late-cancel-note { border: 0; border-radius: var(--radius-full); font-size: var(--type-meta); font-weight: var(--weight-label); }
 /* A clash is a caution, not an error — and a QUIET one: a row like its
    neighbours (the body ink on the list's own ground; no fill, no box) led by
    the caution mark in the theme's caution colour, the other class's own tile
@@ -1649,7 +1690,7 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
    every ground and every class tint, in every theme. */
 .cds-clash .cds-avail-full, .cds-clash .cds-avail-waitlist { flex: 1; min-width: 0; }
 .cds-clash .cds-icon { color: var(--badge-waitlist-text); }
-.cds-bio { margin: 0; font-size: var(--text-lg); line-height: 1.55; color: var(--text-muted); }
+.cds-bio { margin: 0; font-size: var(--type-meta); line-height: 1.55; color: var(--text-muted); }
 .cds-keywords { gap: var(--space-2); margin: 0; }
 .cds-keyword, .instructor-keyword {
   padding: var(--space-1) var(--space-4);
@@ -1658,7 +1699,7 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
   background: var(--sunken);
   color: var(--text-muted);
   font-size: var(--type-label);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1679,8 +1720,8 @@ html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off
 .cds-cta > .cds-book-btn { flex: 1 1 60%; width: auto; }
 .cds-cta > .cds-view-instr { flex: 1 0 100%; }
 .cds-note { display: flex; flex: none; flex-direction: column; line-height: 1.35; }
-.cds-note-main { font-size: var(--type-body); font-weight: var(--weight-bold); color: var(--text); }
-.cds-note-sub { font-size: var(--type-caption); font-weight: var(--weight-medium); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cds-note-main { font-size: var(--type-body); font-weight: var(--weight-strong); color: var(--text); }
+.cds-note-sub { font-size: var(--type-meta); font-weight: var(--weight-copy); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* Whose account the booking goes on: a person mark and the name, quiet — the
    header no longer shows the member's initials (js/app.js _accountName). The
    seat picker carries the same line above Book (.modal-account). */
@@ -1744,8 +1785,8 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   color: var(--ct-ink, var(--text));
 }
 #bikeModal .modal-title { color: inherit; }
-#bikeModal .modal-subtitle { margin-top: var(--space-1); font-size: var(--text-lg); line-height: 1.45; color: var(--ct-ink-2, var(--text-muted)); }
-#bikeModal .modal-subtitle-line:first-child { font-weight: var(--weight-semibold); color: var(--ct-ink, var(--text)); }
+#bikeModal .modal-subtitle { margin-top: var(--space-1); font-size: var(--type-meta); line-height: 1.45; color: var(--ct-ink-2, var(--text-muted)); }
+#bikeModal .modal-subtitle-line:first-child { font-weight: var(--weight-label); color: var(--ct-ink, var(--text)); }
 #modalTile:empty { display: none; }
 /* The clash line: the sheet's quiet caution line (§2) in the header's own ink —
    the header wears the class tint, so no chip and no second ground on it. */
@@ -1759,8 +1800,8 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   border-radius: 0;
   background: none;
   color: var(--ct-ink, var(--text));
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   line-height: 1.4;
 }
 .modal-clash .ui-icon { flex: none; margin-top: calc(var(--space-1) / 4); color: var(--badge-waitlist-text); }
@@ -1772,8 +1813,8 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   justify-content: center;
   gap: var(--space-2) var(--space-7);
   margin-bottom: var(--space-5);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
   color: var(--text-muted);
 }
 .bike-legend span { gap: var(--space-2); }
@@ -1813,8 +1854,8 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   justify-content: center;
   border-width: var(--hairline);
   color: var(--seat-mark);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-mark-xs);
+  font-weight: var(--weight-strong);
   line-height: 1;
 }
 /* fav / avoid (settings.js): a dot and a bar — two shapes, not two colours. */
@@ -1864,10 +1905,10 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   fill: var(--seat-ink) !important;
   font-family: var(--font-display);
   font-size: var(--type-body);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
 }
-#bikeSvg .bike-slot.selected text, #bikeSvg .bike-slot.mine text { font-weight: var(--weight-black); }
+#bikeSvg .bike-slot.selected text, #bikeSvg .bike-slot.mine text { font-weight: var(--weight-time); }
 @media (hover: hover) {
   #bikeSvg .bike-slot.available:hover { --seat-line: var(--text); }
   /* A seat you hold: the hover previews what a tap does — it cancels. */
@@ -1889,20 +1930,20 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
 #bikeSvg .bike-object { stroke: none; fill: var(--sunken); rx: var(--radius-xl); ry: var(--radius-xl); }
 #bikeSvg .bike-object-mark { fill: var(--text-dim); }
 
-.modal-hint { margin-bottom: var(--space-5); font-size: var(--type-meta); font-weight: var(--weight-medium); line-height: 1.4; color: var(--text-muted); }
-.modal-policy { margin: calc(var(--space-2) - var(--space-5)) 0 var(--space-5); font-size: var(--type-caption); color: var(--text-muted); }
+.modal-hint { margin-bottom: var(--space-5); font-size: var(--type-meta); font-weight: var(--weight-copy); line-height: 1.4; color: var(--text-muted); }
+.modal-policy { margin: calc(var(--space-2) - var(--space-5)) 0 var(--space-5); font-size: var(--type-meta); color: var(--text-muted); }
 .modal-account {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
   margin: calc(var(--space-2) - var(--space-5)) 0 var(--space-5);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   color: var(--text-muted);
 }
 .modal-account[hidden] { display: none; }
-.modal-policy.is-late { border: 0; border-radius: var(--radius-chip); padding: var(--space-3) var(--space-5); font-weight: var(--weight-semibold); }
+.modal-policy.is-late { border: 0; border-radius: var(--radius-chip); padding: var(--space-3) var(--space-5); font-weight: var(--weight-label); }
 /* The actions ride the sheet's bottom edge, as the class sheet's do (.cds-actions):
    on a short phone (375 x 667) the header, the legend and the map pushed Book —
    the only way forward — under the fold of a panel that gives no hint it scrolls.
@@ -1928,8 +1969,8 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   color: var(--text);
   box-shadow: none;
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
 }
 .change-chip.is-active { background: var(--seat-mine-fill, var(--accent)); color: var(--seat-mine-ink, var(--accent-ink)); }
 @media (max-width: 640px) {
@@ -1953,7 +1994,7 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
 .confirm-title {
   font-family: var(--font-display);
   font-size: var(--type-heading);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
   line-height: 1.15;
   letter-spacing: 0;
 }
@@ -1970,8 +2011,8 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   border-radius: 0;
   background: none;
   color: var(--text);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   line-height: 1.45;
 }
 /* The mark is in the markup now (js/app.js _uiIcon 'caution': a drawn, ringed
@@ -2004,15 +2045,15 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   color: var(--pill-ink);
   box-shadow: inset 0 0 0 var(--hairline) var(--pill-line);
   font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   transition: background var(--transition-base), color var(--transition-base), transform var(--transition-fast);
 }
 .confirm-btn:active { transform: scale(0.98); }
 .confirm-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .confirm-btn-cancel:hover { background: var(--pill-fill); }
-.confirm-btn-primary { --pill-fill: var(--accent); --pill-ink: var(--accent-ink); font-weight: var(--weight-extrabold); }
+.confirm-btn-primary { --pill-fill: var(--accent); --pill-ink: var(--accent-ink); font-weight: var(--weight-strong); }
 .confirm-btn-danger { --pill-fill: var(--surface); --pill-ink: var(--danger); --pill-line: var(--danger); }
 .confirm-btn-danger.is-solid { --pill-fill: var(--danger); --pill-ink: var(--danger-ink); --pill-line: transparent; }
 .confirm-btn:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
@@ -2039,13 +2080,13 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   margin-bottom: var(--space-1);
   font-family: var(--font-display);
   font-size: var(--type-heading);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
   line-height: 1.15;
   letter-spacing: 0;
   text-transform: none;
 }
-.bc-detail { font-size: var(--text-lg); line-height: 1.45; }
-.bc-detail.late-cancel-note { border: 0; border-radius: var(--radius-full); font-size: var(--type-caption); font-weight: var(--weight-semibold); }
+.bc-detail { font-size: var(--type-meta); line-height: 1.45; }
+.bc-detail.late-cancel-note { border: 0; border-radius: var(--radius-full); font-size: var(--type-meta); font-weight: var(--weight-label); }
 .bc-content .bc-slot { margin-top: var(--space-4); border-radius: var(--radius-full); color: var(--ct-on-base); letter-spacing: 0; }
 .bc-actions { gap: var(--space-3); }
 .bc-actions .pill-btn { flex: 1 1 0; min-width: 0; padding: 0 var(--space-5); }
@@ -2060,7 +2101,7 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
 .find-similar-title {
   padding: var(--space-2) var(--space-4) var(--space-1);
   font-size: var(--type-label);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-muted);
@@ -2084,11 +2125,11 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   background: var(--sunken);
   color: var(--text);
 }
-.find-similar-label { font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: 1.3; }
+.find-similar-label { font-size: var(--type-meta); font-weight: var(--weight-strong); line-height: 1.3; }
 .find-similar-desc {
   margin-top: 0;
   padding-left: calc(var(--tile-md) + var(--space-3));
-  font-size: var(--type-caption);
+  font-size: var(--type-meta);
   line-height: 1.35;
   color: var(--text-muted);
 }
@@ -2103,8 +2144,8 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
 }
 .instructor-profile { gap: var(--space-6); padding: 0 0 var(--space-5); }
 .instructor-photo { width: calc(var(--tile-lg) * 2); height: calc(var(--tile-lg) * 2); border: 0; }
-.instructor-name-title { font-size: var(--text-4xl); font-weight: var(--weight-extrabold); line-height: 1.1; }
-.instructor-bio { padding: 0 0 var(--space-5); font-size: var(--text-lg); line-height: 1.55; }
+.instructor-name-title { font-size: var(--type-heading); font-weight: var(--weight-heading); line-height: 1.1; }
+.instructor-bio { padding: 0 0 var(--space-5); font-size: var(--type-meta); line-height: 1.55; }
 .instructor-class-list { gap: var(--space-3); }
 /* A row is the compact class component: its type's tint, tile and inks. */
 .instructor-class-item {
@@ -2129,7 +2170,7 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   min-width: 0;
   text-align: left;
   font-size: var(--type-label);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
@@ -2138,25 +2179,28 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 .instructor-class-time {
   min-width: 0;
   font-family: var(--font-display);
-  font-size: var(--type-time-compact);
-  font-weight: var(--weight-black);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-time);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
   color: inherit;
 }
-.instructor-class-type { font-size: var(--text-lg); font-weight: var(--weight-bold); color: inherit; }
-.instructor-class-loc { font-size: var(--type-caption); color: var(--ct-ink-2, var(--text-muted)); }
-/* The row's status. Yours / nearly full are the .ct-badge primitives (features.js
+.instructor-class-type { font-size: var(--type-meta); font-weight: var(--weight-strong); color: inherit; }
+.instructor-class-loc { font-size: var(--type-meta); color: var(--ct-ink-2, var(--text-muted)); }
+/* The row's status. Yours is the .ct-badge primitive (features.js
    classStatusChip); anything else is this quiet line, in Discover's own words
-   ("14 spots left", "Waitlist open", "Fully booked") — never the old .badge tag. */
+   ("14 spots left", "Waitlist open", "Fully booked") — never the old .badge tag.
+   "Only 2 left" (.is-low) is that line made emphatic: the class deep ink, the
+   strong weight — as on Discover's card. */
 .instructor-class-status {
   flex: none;
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
   white-space: nowrap;
   color: var(--ct-ink-2, var(--text-muted));
 }
+.instructor-class-status.is-low { color: var(--ct-deep, var(--text)); font-weight: var(--weight-strong); }
 /* A 320pt phone (a zoomed SE or mini, a small Android): the ≤640px insets
    still left a class name 40-50px wide, one word a line. Trim the insets and
    the row's gaps; keep the tile and the status. After the row rules: an equal
@@ -2173,8 +2217,8 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   padding: var(--space-7) 0 var(--space-3);
   margin-bottom: 0;
   border-bottom: 0;
-  font-size: var(--type-caption);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-muted);
@@ -2199,15 +2243,15 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 .history-item.cancelled { opacity: 1; }
 .history-item.cancelled[data-ct]::before { background: transparent; box-shadow: inset 0 0 0 var(--hairline) var(--text-dim); }
 .history-modal .history-item.cancelled .history-class-name { color: var(--text-muted); }
-.history-date { min-width: var(--space-12); font-size: var(--type-label); font-weight: var(--weight-semibold); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
-.history-class-name { font-size: var(--text-lg); font-weight: var(--weight-bold); }
-.history-sub { font-size: var(--type-caption); color: var(--text-muted); }
+.history-date { min-width: var(--space-12); font-size: var(--type-label); font-weight: var(--weight-label); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.history-class-name { font-size: var(--type-meta); font-weight: var(--weight-strong); }
+.history-sub { font-size: var(--type-meta); color: var(--text-muted); }
 .history-time {
   min-width: var(--space-12);
   text-align: right;
   font-family: var(--font-display);
   font-size: var(--type-body);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -2218,7 +2262,7 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   background: var(--sunken);
   color: var(--text-muted);
   font-size: var(--type-label);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -2228,9 +2272,9 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
    discover-layout-fix.css aligns their text with the page column. No box
    metrics of theirs are set here: tests/suites/2e-css-layout.js keeps this
    file off the banners' own spacing. */
-.app-banner { border-bottom: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); line-height: 1.4; }
-.app-banner-info { box-shadow: var(--shadow-soft); }
-.app-banner-action { font-weight: var(--weight-bold); }
+.app-banner { border-bottom: 0; font-size: var(--type-meta); font-weight: var(--weight-copy); line-height: 1.4; }
+.app-banner-info { box-shadow: var(--shadow-surface); }
+.app-banner-action { font-weight: var(--weight-strong); }
 @media (max-width: 1023px) {
   .app-banner { margin: var(--space-3) var(--space-5) 0; border-radius: var(--radius-5xl); }
 }
@@ -2238,7 +2282,7 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
    no hairline box and no blue stripe (colour means class type). Its position,
    padding and margin stay in styles.css: the × tap area is measured from the
    notice's own box. */
-.travel-notice { border: 0; border-radius: var(--radius-5xl); background: var(--surface); box-shadow: var(--shadow-soft); font-size: var(--type-caption); color: var(--text-muted); }
+.travel-notice { border: 0; border-radius: var(--radius-5xl); background: var(--surface); box-shadow: var(--shadow-surface); font-size: var(--type-meta); color: var(--text-muted); }
 
 /* ── 9. Motion ──────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
@@ -2278,36 +2322,41 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 }
 #tab-bookings .upcoming-header { padding: 0 var(--space-1) var(--space-4); }
 #tab-bookings .upcoming-header h2 {
-  gap: var(--space-3);
+  align-items: baseline;
+  gap: var(--space-2);
   font-family: var(--font-display);
-  font-size: var(--type-day);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-heading);
   line-height: 1.2;
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-heading);
 }
+/* The count reads as a day heading's does: "My Bookings · 4 + 1 waitlist", a
+   plain number in the quiet ink (2026-12-13, P4). The "· " is drawn here, not
+   written: the saved copy and the offline paths read the element's text. */
 #tab-bookings .upcoming-count {
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--sunken);
-  color: var(--text-muted);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-3);
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
   font-variant-numeric: tabular-nums;
   line-height: var(--space-9);
 }
+#tab-bookings .upcoming-count:not(:empty)::before { content: '\00B7\00A0'; content: '\00B7\00A0' / ''; }
 #tab-bookings .upcoming-body { padding: 0; }
 #tab-bookings .upcoming-list { gap: 0; }
-#tab-bookings .mb-day-group { margin-bottom: var(--space-3); }
-#tab-bookings .class-grid { gap: var(--space-3); }
+#tab-bookings .mb-day-group { margin-bottom: var(--space-stack); }
+#tab-bookings .class-grid { gap: var(--space-stack); }
 /* A day that has been: dimmed on its cards, not on the wrapper — at desktop
    widths the wrapper is display:contents and has no box to dim. */
 #tab-bookings .mb-past { opacity: 1; }
 #tab-bookings .mb-past .my-booking-card { opacity: 0.6; }
 #tab-bookings .upcoming-list > .mb-waitlist-status {
-  font-size: var(--type-caption);
+  font-size: var(--type-meta);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -2329,22 +2378,24 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   gap: 0 var(--space-5);
 }
 #tab-bookings .mb-usage-count {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
   line-height: 1.5;
   color: var(--text-muted);
 }
+/* "12 of 30" at the title size: it no longer competes with the heading
+   above it or the class times below. */
 #tab-bookings .mb-usage-num {
   font-family: var(--font-display);
-  font-size: var(--type-heading);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-title);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--text-heading);
 }
 #tab-bookings .mb-usage-when {
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
@@ -2419,8 +2470,8 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 #tab-bookings .my-booking-card .mb-when { grid-column: 1; }
 #tab-bookings .my-booking-card .mb-day {
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   line-height: 1.25;
   color: var(--ct-deep);
 }
@@ -2478,8 +2529,8 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   padding: 0;
   color: var(--ct-on-base);
   font-family: var(--font-body);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-body);
+  font-weight: var(--weight-strong);
 }
 /* Its fingertip area (about --tap-min square) grows evenly, not upwards, and
    a row of several seats stands a little further from its neighbours: the row
@@ -2501,17 +2552,19 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   color: var(--ct-ink-2);
   font-family: var(--font-body);
   font-size: var(--type-label);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: var(--space-9);
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
 }
-/* "In 2h 15m": words in the class ink, not another chip. */
+/* "In 2h 15m": words in the class ink, not another chip — and at the label
+   weight, under the strong seat chip beside it. */
 #tab-bookings .my-booking-card .mb-countdown {
   padding: 0;
   background: transparent;
   color: var(--ct-deep);
+  font-weight: var(--weight-label);
   font-variant-numeric: tabular-nums;
 }
 /* Waitlisted / Spot offered / From waitlist: the dashed class badge. */
@@ -2526,14 +2579,14 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 #tab-bookings .my-booking-card .mb-status { grid-column: 1 / -1; min-width: 0; }
 #tab-bookings .my-booking-card .mb-waitlist-status {
   margin: 0;
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
   line-height: 1.45;
   color: var(--ct-ink-2);
 }
 #tab-bookings .my-booking-card .mb-waitlist-status.is-offer {
-  font-size: var(--type-caption);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   color: var(--ct-deep);
 }
 #tab-bookings .my-booking-card .mb-status .booking-actions { margin: 0; }
@@ -2569,8 +2622,8 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   color: var(--pill-ink);
   box-shadow: inset 0 0 0 var(--hairline) var(--pill-line);
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   letter-spacing: 0;
   text-transform: none;
@@ -2587,16 +2640,16 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 #tab-bookings .my-booking-card .booking-action-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 #tab-bookings .mb-past-btn { --pill-ink: var(--text-muted); }
 
-/* Cancel booking / Cancel all N: a calm ink outline (.pill-outline)… */
+/* Cancel booking / Cancel all N: the quiet outline (.pill-outline) — an ink
+   label in the --line-strong ring, no longer the loudest thing on the card… */
 #tab-bookings .my-booking-card .mb-primary-btn {
   --pill-fill: var(--surface);
   --pill-ink: var(--text);
-  --pill-line: var(--text);
+  --pill-line: var(--line-strong);
   padding: 0 var(--space-5);
-  font-size: var(--type-meta);
-  font-weight: var(--weight-bold);
 }
-/* …red only once cancelling costs a credit (.pill-danger). */
+/* …red, ink and line, only once cancelling costs a credit (.pill-danger): the
+   one strong outline on a card. */
 #tab-bookings .my-booking-card.is-late .mb-primary-btn.booked { --pill-ink: var(--danger); --pill-line: var(--danger); }
 /* Leave waitlist: the quiet fill on a tinted card (.pill-secondary). It has no
    line of its own, so its fill is the shared card's --cc-pill (9b.7): the
@@ -2614,24 +2667,23 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   --pill-ink: var(--ct-on-base);
   --pill-line: transparent;
   padding: 0 var(--space-7);
-  font-weight: var(--weight-extrabold);
 }
 /* A place's companion action speaks in the class ink. */
-#tab-bookings .my-booking-card.is-waitlisted .mb-actions .booking-action-btn { --pill-ink: var(--ct-deep); font-weight: var(--weight-bold); }
+#tab-bookings .my-booking-card.is-waitlisted .mb-actions .booking-action-btn { --pill-ink: var(--ct-deep); }
 
 /* "Free cancel until / Thu 06:30" beside the button; what follows it
    (Change spot) is pushed to the far end. */
 #tab-bookings .my-booking-card .mb-cancel-deadline {
   margin: 0 auto 0 0;
   font-size: var(--type-label);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-copy);
   line-height: 1.3;
   color: var(--ct-ink-2);
 }
 #tab-bookings .my-booking-card .mb-cancel-deadline strong {
   display: block;
-  font-size: var(--type-caption);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   color: var(--ct-ink);
 }
@@ -2653,6 +2705,7 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   height: var(--tap-min);
   padding: 0;
   border: 0;
+  font: inherit;
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--ct-ink-2);
@@ -2739,18 +2792,17 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
     --pill-ink: var(--ct-ink-2);
     padding: 0 var(--space-2);
     border-radius: var(--radius-full);
-    font-size: var(--type-caption);
+    font-size: var(--type-meta);
   }
 }
 
 /* ── 5. Saved copy, skeleton, calendar row, history, queue line ── */
-#tab-bookings .mb-saved-note { margin: 0 0 var(--space-5); border-color: var(--line); border-radius: var(--radius-chip); font-size: var(--type-caption); }
+#tab-bookings .mb-saved-note { margin: 0 0 var(--space-5); border-color: var(--line); border-radius: var(--radius-chip); font-size: var(--type-meta); }
 #tab-bookings .mb-saved-note .booking-action-btn {
   --pill-fill: var(--surface);
   --pill-ink: var(--text);
-  --pill-line: var(--text);
+  --pill-line: var(--line-strong);
   padding: 0 var(--space-6);
-  font-weight: var(--weight-bold);
 }
 #tab-bookings .mb-skeleton {
   border: 0;
@@ -2791,7 +2843,7 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   box-shadow: inset 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-body);
   font-size: var(--type-meta);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   letter-spacing: 0;
   text-transform: none;
   cursor: pointer;
@@ -2801,40 +2853,40 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 #tab-bookings .history-in-bookings-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @media (hover: hover) {
   #tab-bookings .cal-btn:hover,
-  #tab-bookings .history-in-bookings-btn:hover { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 var(--hairline) var(--text); }
+  #tab-bookings .history-in-bookings-btn:hover { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 var(--hairline) var(--line-strong); }
 }
 #tab-bookings .history-in-bookings-btn { display: flex; width: fit-content; margin: var(--space-8) auto 0; }
 #tab-bookings .mb-queue-status {
   width: fit-content;
   max-width: calc(100% - var(--space-7) * 2);
   padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-7xl);
+  border-radius: var(--radius-card);
   background: var(--sunken);
   color: var(--text);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
 }
 
-/* ── 6. "Book again?" ── */
+/* ── 6. "Book again?" — a surface on the ground (crisp:9a "One surface") ── */
 #tab-bookings .rebook-hint {
   gap: var(--space-5);
   max-width: none;
   margin: var(--space-5) var(--space-7) 0;
-  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  padding: var(--space-7);
   border: 0;
-  border-radius: var(--radius-7xl);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
 #tab-bookings .rebook-hint-eyebrow {
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-muted);
 }
-#tab-bookings .rebook-hint-main { font-size: var(--type-title); font-weight: var(--weight-bold); color: var(--text-heading); }
-#tab-bookings .rebook-hint-sub { font-size: var(--type-caption); color: var(--text-muted); }
+#tab-bookings .rebook-hint-main { font-size: var(--type-title); font-weight: var(--weight-strong); color: var(--text-heading); }
+#tab-bookings .rebook-hint-sub { font-size: var(--type-meta); color: var(--text-muted); }
 #tab-bookings .rebook-hint-btn {
   min-height: var(--tap-min);
   padding: 0 var(--space-7);
@@ -2844,7 +2896,7 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   /* (a <button> does not inherit the page's face) */
   font-family: var(--font-body);
   font-size: var(--type-meta);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-strong);
 }
 #tab-bookings .rebook-hint-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
@@ -2852,9 +2904,9 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
 #usualWeekCard.has-template {
   padding: var(--space-3) var(--space-5) var(--space-3) var(--space-7);
   border: 0;
-  border-radius: var(--radius-7xl);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
 /* The head is a DISCLOSURE (js/tabs.js pure:usual-week-card), and the same in
    both states: the heading — a real <button aria-expanded> — takes the slack
@@ -2892,15 +2944,15 @@ html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken)
   max-width: 100%;
   overflow: hidden;
   font-family: var(--font-body);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-copy);
   line-height: 1.4;
   color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 #usualWeekCard .usual-week-count { font-size: inherit; color: inherit; }
-#usualWeekCard .usual-week-toggle-word { font-weight: var(--weight-bold); color: var(--text); }
+#usualWeekCard .usual-week-toggle-word { font-weight: var(--weight-strong); color: var(--text); }
 /* "Review and book": the graphite primary, a size down — it shares a phone's
    row with the heading. Still a --tap-min target. */
 #usualWeekCard .usual-week-head .week-template-book { font-size: var(--type-meta); }
@@ -2936,12 +2988,12 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 #usualWeekCard .usual-week-day,
 #usualWeekSheet .usual-week-day {
   font-size: var(--type-label);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   color: var(--ct-deep);
 }
-#usualWeekCard .usual-week-what { font-weight: var(--weight-semibold); line-height: 1.35; color: var(--ct-ink); }
-#usualWeekCard .usual-week-where { font-weight: var(--weight-medium); color: var(--ct-ink-2); }
+#usualWeekCard .usual-week-what { font-weight: var(--weight-label); line-height: 1.35; color: var(--ct-ink); }
+#usualWeekCard .usual-week-where { font-weight: var(--weight-copy); color: var(--ct-ink-2); }
 /* A 320pt phone: the time is always 24-hour, zero-padded and tabular, so every
    row's column is the same width without the floor, and the class line takes
    the slack back ("RIDE 45 · Al…" read whole). The card only; the sheet keeps
@@ -2984,14 +3036,14 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 #usualWeekSheet .usual-week-pick { align-items: center; gap: var(--space-4); }
 #usualWeekSheet .usual-week-pick input { margin: 0; }
 #usualWeekSheet .usual-week-row-when .usual-week-day { color: var(--text-muted); }
-#usualWeekSheet .usual-week-row-main { font-size: var(--type-body); font-weight: var(--weight-bold); }
+#usualWeekSheet .usual-week-row-main { font-size: var(--type-body); font-weight: var(--weight-strong); }
 #usualWeekSheet .usual-week-row-sub,
-#usualWeekSheet .usual-week-row-note { font-size: var(--type-caption); }
+#usualWeekSheet .usual-week-row-note { font-size: var(--type-meta); }
 /* A row's warning (a clash, a full class, a run that stopped): the quiet caution
    line of the class sheet and the dialogs — the body ink, led by the caution
    mark (js/tabs.js _uwNoteInner) in the theme's caution colour. It was the
    whole sentence in that colour. */
-#usualWeekSheet .usual-week-row-note.is-warn { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text); }
+#usualWeekSheet .usual-week-row-note.is-warn { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text); font-weight: var(--weight-label); }
 #usualWeekSheet .usual-week-row-note.is-warn .ui-icon { flex: none; margin-top: calc(var(--space-1) / 2); color: var(--badge-waitlist-text); }
 /* A row that can be ticked is a <label>, and css/styles.css dresses every bare
    `label` as a filter-group caption: UPPERCASE, tracked out. Here that made a
@@ -3020,7 +3072,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   display: block;
   margin-bottom: var(--space-1);
   font-size: var(--type-title);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   color: var(--text-heading);
 }
 /* Under a ticked class: the opinion on its spot(s) first — the seat, then why,
@@ -3038,11 +3090,11 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 #usualWeekSheet .usual-week-spot-text {
   flex: 1 0 100%;
   min-width: 0;
-  font-size: var(--type-caption);
+  font-size: var(--type-meta);
   line-height: 1.4;
   color: var(--text);
 }
-#usualWeekSheet .usual-week-spot-text strong { font-weight: var(--weight-bold); color: var(--text-heading); }
+#usualWeekSheet .usual-week-spot-text strong { font-weight: var(--weight-strong); color: var(--text-heading); }
 #usualWeekSheet .usual-week-spot-why { color: var(--text-muted); }
 /* The seat count: the segmented primitive, small — sunk into the dialog's own
    surface (a raised track on a raised dialog reads as a second card). */
@@ -3056,7 +3108,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   align-items: flex-start;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
-  font-size: var(--type-caption);
+  font-size: var(--type-meta);
   line-height: 1.4;
   color: var(--text);
 }
@@ -3132,13 +3184,13 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .next-class-pill .ncp-countdown {
   min-width: 0;
   font-family: var(--font-display);
-  font-size: var(--type-time-compact);
-  font-weight: var(--weight-black);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-time);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--text-heading);
 }
-.next-class-pill .ncp-class { font-size: var(--type-meta); font-weight: var(--weight-bold); line-height: 1.3; color: var(--text); }
+.next-class-pill .ncp-class { font-size: var(--type-meta); font-weight: var(--weight-strong); line-height: 1.3; color: var(--text); }
 .next-class-pill .ncp-detail { font-size: var(--type-label); line-height: 1.3; color: var(--text-muted); }
 .next-class-pill .ncp-seat { margin: 0; border: 0; background: var(--ct-base); color: var(--ct-on-base); }
 /* Mid-list it sat on top of a card. On the way DOWN a list it steps aside
@@ -3197,52 +3249,57 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   #tab-stats > .explore-section, #tab-stats .stats-page, #tab-membership > * { max-width: 45rem; }
 }
 
-/* Section headings: the board's Heading 21 / 800 — sentence case, the ink. */
+/* Section headings: the heading role (22, the heading weight) — sentence
+   case, the ink. ONE rule for a section's title on Stats and Membership
+   (2026-12-13, P21): it sits on the PAGE, above its content, and the content
+   is ONE surface under it (.section-card, below); the 13.5 caption is only
+   for a group INSIDE a section ("Class colours", "Taken a class with"). */
 #tab-stats .insights-title, #tab-stats .explore-title, #tab-stats .reco-title,
 #tab-stats .heatmap-title, #tab-stats .habit-title,
 #tab-membership .insights-title, #tab-membership .cost-title {
   margin: 0 0 var(--space-4);
   font-family: var(--font-display);
   font-size: var(--type-heading);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
   line-height: 1.15;
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-heading);
 }
 
-/* The segmented track: a surface pill, the chosen page in graphite. Geometry
-   (tap height, the ::before hit area, equal segments) stays css/tabs.css's. */
+/* The segmented track, as the .seg primitive draws one (P16 option c): a
+   sunken track, the chosen page raised on it in the surface. Geometry (tap
+   height, the ::before hit area, equal segments) stays css/tabs.css's. */
 .stats-switcher {
   border-color: transparent;
   border-radius: var(--radius-7xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  background: var(--sunken);
+  box-shadow: none;
 }
-.stats-switcher-tab { border-radius: var(--radius-full); font-size: var(--text-lg); }
+.stats-switcher-tab { border-radius: var(--radius-full); font-size: var(--type-meta); }
 .stats-switcher-tab[aria-selected="true"] {
   border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: none;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
 }
 .stats-switcher-tab:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 /* The history-sync banner: a surface card with pill actions. */
 .explore-sync-banner {
-  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-8);
+  padding: var(--space-7);
   border: 0;
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
-.explore-sync-text { font-size: var(--type-caption); color: var(--text-muted); }
+.explore-sync-text { font-size: var(--type-meta); color: var(--text-muted); }
 .explore-sync-text strong { font-size: var(--type-body); color: var(--text-heading); }
 .explore-sync-btn {
   min-height: var(--tap-min);
   padding: 0 var(--space-8);
   border-radius: var(--radius-full);
-  font-size: var(--text-lg);
+  font-size: var(--type-meta);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -3250,8 +3307,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   border: 0;
   background: var(--surface);
   color: var(--text);
-  box-shadow: inset 0 0 0 var(--hairline) var(--text);
-  font-size: var(--type-meta);
+  box-shadow: inset 0 0 0 var(--hairline) var(--line-strong);
   padding: 0 var(--space-7);
 }
 .explore-sync-btn-secondary:hover { background: var(--surface-2); color: var(--text); }
@@ -3261,17 +3317,17 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .stats-page > .stats-bar {
   display: block;
   overflow: visible;
-  padding: 0 var(--stats-inset) var(--space-3);
+  padding: 0 var(--stats-inset) var(--space-stack);
 }
 .stats-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-7);
   align-items: end;
-  padding: var(--space-6) var(--space-8);
-  border-radius: var(--radius-7xl);
+  padding: var(--space-7);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
 .stats-bar .stat-card {
   min-width: 0;
@@ -3283,14 +3339,14 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 }
 .stats-bar .stat-label {
   margin: 0;
-  font-size: var(--type-caption);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-ghost);
   white-space: nowrap;
 }
-.stats-bar .stat-value { font-weight: var(--weight-black); letter-spacing: 0; color: var(--text-heading); }
+.stats-bar .stat-value { font-weight: var(--weight-time); letter-spacing: 0; color: var(--text-heading); }
 /* Value first in the markup; the hero wears its label on top, as drawn. */
 .stats-bar .stat-card.is-hero { display: flex; flex-direction: column-reverse; gap: var(--space-3); }
 .stats-bar .is-hero .stat-value { font-size: var(--type-numeral); line-height: 0.8; letter-spacing: -0.01em; }
@@ -3303,46 +3359,46 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .stats-more {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin-top: var(--space-3);
+  gap: var(--space-stack);
+  margin-top: var(--space-stack);
 }
 .stats-bar .stat-card.is-tile {
-  padding: var(--space-5) var(--space-7);
+  padding: var(--space-7);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
-.stats-bar .is-tile .stat-value { font-size: var(--text-6xl); line-height: 1; }
+.stats-bar .is-tile .stat-value { font-size: var(--type-heading); line-height: 1; }
 .stats-bar .is-tile .stat-label { margin-top: var(--space-1); white-space: normal; }
 .stats-bar .is-name .stat-value {
   font-family: var(--font-body);
   font-size: var(--type-title);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.stats-bar .stat-detail { margin-top: var(--space-1); font-size: var(--type-caption); color: var(--text-muted); }
+.stats-bar .stat-detail { margin-top: var(--space-1); font-size: var(--type-meta); color: var(--text-muted); }
 
 /* Week streak: numeral, name, the last twelve weeks. No glow — a streak is
    not something you hold. */
-.stats-page > .streak-section { padding: 0 var(--stats-inset) var(--space-3); }
+.stats-page > .streak-section { padding: 0 var(--stats-inset) var(--space-stack); }
 .streak-card.streak-main,
 .streak-card.streak-main.streak-live {
   display: flex;
   align-items: center;
   gap: var(--space-5);
   min-width: 0;
-  padding: var(--space-5) var(--space-8);
+  padding: var(--space-7);
   border: 0;
-  border-radius: var(--radius-7xl);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
 .streak-main .streak-value,
 .streak-card.streak-live .streak-value {
   flex: none;
   font-size: var(--type-display);
-  font-weight: var(--weight-black);
+  font-weight: var(--weight-time);
   line-height: 0.9;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -3354,14 +3410,14 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-heading);
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
   line-height: 1.15;
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-heading);
   white-space: nowrap;
 }
-.streak-sub { font-size: var(--type-caption); font-weight: var(--weight-medium); line-height: 1.4; color: var(--text-ghost); white-space: nowrap; }
+.streak-sub { font-size: var(--type-meta); font-weight: var(--weight-copy); line-height: 1.4; color: var(--text-ghost); white-space: nowrap; }
 .streak-weeks {
   flex: 0 1 auto;
   min-width: 0;
@@ -3383,8 +3439,10 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .streak-week.is-on { height: 100%; background: var(--border-light); }
 .streak-week.is-live { background: var(--accent); }
 
-/* Milestones (only while one is still ahead): reached = the ink, next = an
-   outline to aim for, later ones sunken; the unit once, the distance at the end. */
+/* Milestones (only while one is still ahead): reached = LIT (the sunken well,
+   an ink ring, the ink numeral — the look of a chosen filter, not the accent
+   fill: P16), next = an outline to aim for on the surface, later ones plain
+   sunken; the unit once, the distance at the end. */
 .milestone-row { align-items: center; gap: var(--space-2); margin-top: var(--space-3); padding: 0 var(--space-3); }
 .milestone-badge,
 .milestone-badge.earned,
@@ -3397,29 +3455,38 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   background: var(--sunken);
   opacity: 1;
 }
-/* (The ink itself, labelled in the surface: ≥ 4.5:1.) */
-.milestone-badge.earned { background: var(--text); }
+.milestone-badge.earned { background: var(--sunken); box-shadow: inset 0 0 0 var(--hairline) var(--text); }
 .milestone-badge.next { background: var(--surface); box-shadow: inset 0 0 0 var(--hairline) var(--text); }
 .milestone-num,
 .milestone-badge:not(.earned) .milestone-num {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-body);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 .milestone-badge.next .milestone-num { color: var(--text); }
-.milestone-badge.earned .milestone-num { color: var(--bg-panel); }
-.milestone-cap { margin: 0 0 0 var(--space-1); font-size: var(--type-caption); font-weight: var(--weight-semibold); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
-.milestone-row .streak-hint { margin: 0 0 0 auto; font-size: var(--type-caption); font-weight: var(--weight-semibold); color: var(--text-muted); }
+.milestone-badge.earned .milestone-num { color: var(--text); }
+.milestone-cap { margin: 0 0 0 var(--space-1); font-size: var(--type-meta); font-weight: var(--weight-label); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.milestone-row .streak-hint { margin: 0 0 0 auto; font-size: var(--type-meta); font-weight: var(--weight-label); color: var(--text-muted); }
 
-/* A Stats section that IS a card. */
+/* A Stats section: its title on the page, its content in ONE surface. */
 #heatmapSection, #classTypeSection, #varietySection, #lapsedSection {
-  margin: 0 var(--stats-inset) var(--space-3);
-  padding: var(--space-6) var(--space-8);
-  border-radius: var(--radius-7xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  margin: 0 var(--stats-inset) var(--space-stack);
+  padding: var(--space-3) 0 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
+/* ONE surface style for a surface on the ground (crisp:9a "One surface"):
+   the card corner, the one padding, no shadow — told apart by its fill. */
+.section-card {
+  padding: var(--space-7);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+/* On the ground the legend's palest swatch needs an edge to be seen. */
+.heatmap-head .hm-legend .hm-cell { box-shadow: inset 0 0 0 var(--hairline) var(--line); }
 
 /* "When you train": seven days across, five bands down. The cell ramp is the
    theme's own neutral ramp (css/theme.css .hm-level-N) — never a class colour. */
@@ -3438,7 +3505,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   display: block;
   padding: 0;
   font-size: var(--type-label);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   line-height: 1.2;
   text-align: center;
   color: var(--text-ghost);
@@ -3446,24 +3513,24 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .hm-hour-label {
   padding: 0;
   font-family: var(--font-display);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-bold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-align: left;
   color: var(--text-ghost);
 }
 .hm-legend { margin: 0; max-width: none; gap: var(--space-1); }
-.hm-legend span { font-size: var(--type-label); font-weight: var(--weight-medium); color: var(--text-ghost); }
+.hm-legend span { font-size: var(--type-label); font-weight: var(--weight-copy); color: var(--text-ghost); }
 .hm-legend span:first-child { padding-right: calc(var(--space-1) / 2); }
 .hm-legend span:last-child { padding-left: calc(var(--space-1) / 2); }
 .hm-legend .hm-cell { display: block; width: var(--space-5); height: var(--space-5); border-radius: var(--radius-sm); }
 
 /* Class types: one bar, split by type, and a legend that carries the numbers.
    The segment and the dot read the class colour through data-ct. */
-.ctd-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-5); margin-bottom: var(--space-3); }
+.ctd-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-5); margin-bottom: var(--space-4); }
 #tab-stats .ctd-head .insights-title { margin: 0; }
-.ctd-total { font-size: var(--type-caption); font-weight: var(--weight-medium); color: var(--text-ghost); white-space: nowrap; }
+.ctd-total { font-size: var(--type-meta); font-weight: var(--weight-copy); color: var(--text-ghost); white-space: nowrap; }
 .ctd-bar { display: flex; gap: calc(var(--space-1) * 0.75); height: var(--space-5); margin-bottom: var(--space-4); }
 .ctd-seg { flex: 0 1 0; min-width: var(--space-3); border-radius: var(--radius-md); background: var(--ct-base); }
 .ctd-legend {
@@ -3480,8 +3547,8 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
   line-height: 1.4;
   color: var(--text-muted);
   white-space: nowrap;
@@ -3494,16 +3561,16 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .ctd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ctd-count {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-body);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--text-heading);
 }
-.ct-gaps { margin-top: var(--space-4); font-size: var(--type-caption); font-style: normal; color: var(--text-ghost); }
+.ct-gaps { margin-top: var(--space-4); font-size: var(--type-meta); font-style: normal; color: var(--text-ghost); }
 
 /* Year in review: one pill, an arrow in a graphite disc. */
-.stats-page > #yearReviewSection { padding: 0 var(--stats-inset) var(--space-3); }
+.stats-page > #yearReviewSection { padding: 0 var(--stats-inset) var(--space-stack); }
 .year-review-btn {
   flex-direction: row;
   align-items: center;
@@ -3514,14 +3581,14 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   border: 0;
   border-radius: var(--radius-full);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
 .year-review-btn-text { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--space-3); min-width: 0; }
-.year-review-btn-main { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-extrabold); line-height: 1.15; }
+.year-review-btn-main { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-heading); line-height: 1.15; }
 .year-review-btn-year {
   font-family: var(--font-display);
   font-size: var(--type-title);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   color: var(--text-ghost);
 }
@@ -3541,8 +3608,8 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .year-review-modal { background: var(--modal-overlay); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .year-review-modal .modal { border: 0; border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
 .yr-row { border-bottom: var(--hairline) solid var(--line); }
-.yr-row-label { font-size: var(--type-caption); font-weight: var(--weight-semibold); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
-.yr-row-value { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-extrabold); font-variant-numeric: tabular-nums; }
+.yr-row-label { font-size: var(--type-meta); font-weight: var(--weight-label); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.yr-row-value { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-heading); font-variant-numeric: tabular-nums; }
 
 /* Share: the quiet pill that closes Overview; the one action of the wrap. */
 .stats-page > #shareSection { padding: var(--space-3) var(--stats-inset) var(--space-8); }
@@ -3553,14 +3620,14 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   border-radius: var(--radius-full);
   background: var(--surface);
   color: var(--text);
-  box-shadow: var(--shadow-soft);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-surface);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
 }
 .share-insights-btn:hover { color: var(--text); }
-.modal-actions .share-insights-btn { min-height: var(--tap-lg); background: var(--accent); color: var(--accent-ink); box-shadow: none; font-size: var(--text-2xl); font-weight: var(--weight-extrabold); }
+.modal-actions .share-insights-btn { min-height: var(--tap-lg); background: var(--accent); color: var(--accent-ink); box-shadow: none; font-size: var(--type-title); font-weight: var(--weight-strong); }
 .share-insights-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 /* ── 9e.3 Habits: the compact class component ───────────────────── */
@@ -3578,8 +3645,8 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .habit-card .habit-line, .reco-card .reco-badge {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--type-time-compact);
-  font-weight: var(--weight-black);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-time);
   line-height: 1.1;
   letter-spacing: 0;
   text-transform: none;
@@ -3594,11 +3661,11 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   margin: var(--space-4) 0 0;
   font-family: var(--font-body);
   font-size: var(--type-body);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   line-height: 1.3;
   color: var(--ct-ink);
 }
-.habit-card .habit-meta, .reco-card .reco-detail { margin-top: var(--space-1); font-size: var(--type-caption); color: var(--ct-ink-2); }
+.habit-card .habit-meta, .reco-card .reco-detail { margin-top: var(--space-1); font-size: var(--type-meta); color: var(--ct-ink-2); }
 /* The instructor's name on a routine card: a link like any other on a class
    component — no dashed underline (features.css's; the class card dropped it). */
 .reco-card .instructor-link { border-bottom: 0; color: inherit; }
@@ -3609,7 +3676,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
   background: var(--surface);
   color: var(--ct-deep);
   box-shadow: var(--shadow-soft);
-  font-size: var(--text-lg);
+  font-size: var(--type-meta);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -3637,21 +3704,21 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   border: 0;
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
-.explore-map-stat-value { font-size: var(--text-6xl); font-weight: var(--weight-black); }
-.explore-map-stat-label { font-size: var(--type-caption); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
-.explore-map-label { font-size: var(--type-caption); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
+.explore-map-stat-value { font-size: var(--type-heading); font-weight: var(--weight-time); }
+.explore-map-stat-label { font-size: var(--type-meta); font-weight: var(--weight-strong); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
+.explore-map-label { font-size: var(--type-meta); font-weight: var(--weight-strong); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
 .explore-top-item {
   padding: var(--space-4) var(--space-7);
   border: 0;
   border-radius: var(--radius-chip);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
-.explore-top-rank { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-black); color: var(--text-ghost); }
-.explore-top-name { font-size: var(--type-body); font-weight: var(--weight-bold); }
-.explore-top-count { font-size: var(--type-caption); color: var(--text-muted); }
+.explore-top-rank { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-time); color: var(--text-ghost); }
+.explore-top-name { font-size: var(--type-body); font-weight: var(--weight-strong); }
+.explore-top-count { font-size: var(--type-meta); color: var(--text-muted); }
 
 /* Instructor suggestion cards. */
 .explore-grid { gap: var(--space-3); padding-bottom: var(--space-3); }
@@ -3661,11 +3728,11 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   border: 0;
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
-.explore-card-name { font-size: var(--type-title); font-weight: var(--weight-bold); }
+.explore-card-name { font-size: var(--type-title); font-weight: var(--weight-strong); }
 .explore-card-name:hover { color: var(--text-heading); text-decoration: underline; }
-.explore-why { font-size: var(--type-label); font-weight: var(--weight-semibold); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.explore-why { font-size: var(--type-label); font-weight: var(--weight-label); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 /* A class-type tag: the deep ink on the class wash (≥ 7:1 on either base). */
 .explore-type-tag {
   padding: calc(var(--space-1) / 2) var(--space-3);
@@ -3677,7 +3744,7 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   letter-spacing: 0;
   text-transform: none;
 }
-.explore-loc-tag { font-size: var(--type-caption); color: var(--text-muted); }
+.explore-loc-tag { font-size: var(--type-meta); color: var(--text-muted); }
 .explore-card-action {
   align-self: flex-start;
   min-height: var(--tap-min);
@@ -3696,11 +3763,11 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 /* Lapsed favourites, instructors per month: rows and bars inside their card. */
 .lapsed-item { padding: var(--space-4) 0; border: 0; border-bottom: var(--hairline) solid var(--line); border-radius: 0; background: none; }
 .lapsed-item:last-child { border-bottom: 0; padding-bottom: 0; }
-.lapsed-name { font-size: var(--type-body); font-weight: var(--weight-bold); }
-.lapsed-detail { font-size: var(--type-caption); color: var(--text-muted); }
+.lapsed-name { font-size: var(--type-body); font-weight: var(--weight-strong); }
+.lapsed-detail { font-size: var(--type-meta); color: var(--text-muted); }
 .variety-bar { border-radius: var(--radius-sm); background: var(--accent); }
-.variety-value { font-family: var(--font-display); font-size: var(--type-caption); font-weight: var(--weight-extrabold); color: var(--text-heading); }
-.variety-label { font-size: var(--text-xs); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
+.variety-value { font-family: var(--font-display); font-size: var(--type-meta); font-weight: var(--weight-heading); color: var(--text-heading); }
+.variety-label { font-size: var(--type-label); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
 
 
 /* ── 9e.6 Membership ─────────────────────────────────────────────── */
@@ -3713,43 +3780,72 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 }
 .ms-account,
 #tab-membership .membership-card,
-#tab-membership .cost-section,
-.ms-list,
-#tab-membership > .insights-section:not(#membershipInfo) {
+.ms-list {
   border: 0;
-  border-radius: var(--radius-7xl);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-surface);
 }
-.ms-account-avatar { background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-extrabold); letter-spacing: 0; }
-.ms-account-name { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-extrabold); line-height: 1.15; }
-.ms-account-email { font-size: var(--type-caption); color: var(--text-muted); }
-.membership-plan { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-extrabold); line-height: 1.15; }
-#tab-membership .membership-status { font-size: var(--type-caption); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
-.membership-period, .membership-period-item { font-size: var(--type-caption); }
+.ms-account,
+#tab-membership .membership-card { padding: var(--space-7); }
+/* The cost tracker and the favourite instructors: a title on the page, the
+   content in a .section-card under it (P21). */
+#tab-membership .cost-section,
+#tab-membership > .insights-section:not(#membershipInfo) {
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ms-account,
+#tab-membership .membership-card,
+#tab-membership .cost-section,
+#tab-membership .ms-section,
+.ms-list,
+#tab-membership > .insights-section:not(#membershipInfo) { margin-bottom: var(--space-stack); }
+.ms-account-avatar { background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-heading); letter-spacing: 0; }
+.ms-account-name { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-heading); line-height: 1.15; }
+.ms-account-email { font-size: var(--type-meta); color: var(--text-muted); }
+.membership-plan { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-heading); line-height: 1.15; }
+#tab-membership .membership-status { font-size: var(--type-meta); font-weight: var(--weight-strong); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.membership-period, .membership-period-item { font-size: var(--type-meta); }
 .membership-period-item { border-bottom: var(--hairline) solid var(--line); }
-.membership-usage { font-size: var(--type-body); font-weight: var(--weight-bold); }
-.membership-upcoming-title { font-size: var(--type-caption); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
-.membership-pausable { border: 0; border-radius: var(--radius-full); padding: calc(var(--space-1) / 2) var(--space-3); background: var(--sunken); color: var(--text-muted); font-size: var(--text-sm); letter-spacing: 0; text-transform: none; }
-.membership-price { font-family: var(--font-display); font-size: var(--text-6xl); font-weight: var(--weight-black); font-variant-numeric: tabular-nums; color: var(--text-heading); }
+.membership-usage { font-size: var(--type-body); font-weight: var(--weight-strong); }
+.membership-upcoming-title { font-size: var(--type-meta); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
+.membership-pausable { border: 0; border-radius: var(--radius-full); padding: calc(var(--space-1) / 2) var(--space-3); background: var(--sunken); color: var(--text-muted); font-size: var(--type-label); letter-spacing: 0; text-transform: none; }
+.membership-price { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-time); font-variant-numeric: tabular-nums; color: var(--text-heading); }
 #tab-membership .sub-progress { height: var(--space-3); border-radius: var(--radius-full); background: var(--sunken); overflow: hidden; }
 #tab-membership .sub-progress-fill { height: 100%; border-radius: var(--radius-full); background: var(--accent); }
 
-/* Cost tracker: sunken wells inside the card (captions hold ≥ 4.5:1 on the
-   sunken ground in every theme); the figure that matters wears an ink edge. */
-#tab-membership .cost-cards { gap: var(--space-3); }
-#tab-membership .cost-card { min-width: calc(var(--space-12) * 2.75); padding: var(--space-5) var(--space-7); border: 0; border-radius: var(--radius-chip); background: var(--sunken); }
-#tab-membership .cost-card.cost-main { background: var(--surface); box-shadow: inset 0 0 0 calc(var(--space-1) / 2) var(--text); }
-#tab-membership .cost-value { font-size: var(--text-6xl); font-weight: var(--weight-black); letter-spacing: 0; color: var(--text-heading); }
-#tab-membership .cost-label { font-size: var(--type-caption); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+/* Cost tracker: the figures sit on the card, a hairline between them — no
+   sunken boxes inside a surface (P21); the figure that matters wears an ink
+   edge (a current state). */
+#tab-membership .cost-cards { gap: 0; }
+#tab-membership .cost-card { min-width: calc(var(--space-12) * 2.75); padding: var(--space-2) var(--space-7); border: 0; border-radius: 0; background: transparent; }
+#tab-membership .cost-card + .cost-card { box-shadow: inset var(--hairline) 0 0 0 var(--line); }
+#tab-membership .cost-card.cost-main { padding-block: var(--space-5); border-radius: var(--radius-chip); background: var(--surface); box-shadow: inset 0 0 0 calc(var(--space-1) / 2) var(--text); }
+#tab-membership .cost-card.cost-main + .cost-card { box-shadow: none; }
+#tab-membership .cost-value { font-size: var(--type-heading); font-weight: var(--weight-time); letter-spacing: 0; color: var(--text-heading); }
+#tab-membership .cost-label { font-size: var(--type-meta); font-weight: var(--weight-strong); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 #tab-membership .cost-hint { font-size: var(--type-label); color: var(--text-muted); }
-#tab-membership .cost-savings, #tab-membership .forecast-block { border: 0; border-radius: var(--radius-chip); background: var(--sunken); color: var(--text); }
-#tab-membership .forecast-num { font-size: var(--text-6xl); font-weight: var(--weight-black); letter-spacing: 0; font-variant-numeric: tabular-nums; }
-#tab-membership .forecast-cap { font-size: var(--type-caption); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+#tab-membership .cost-savings, #tab-membership .forecast-block { padding-inline: 0; padding-bottom: 0; border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 var(--hairline) 0 0 var(--line); color: var(--text); }
+#tab-membership .forecast-num { font-size: var(--type-heading); font-weight: var(--weight-time); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#tab-membership .forecast-cap { font-size: var(--type-meta); font-weight: var(--weight-strong); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 #tab-membership .forecast-meta { font-size: var(--type-label); color: var(--text-muted); }
 #tab-membership .forecast-verdict { font-size: var(--type-meta); color: var(--text); }
 
-.ms-section-title { font-size: var(--type-caption); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
+.ms-section-title { font-size: var(--type-meta); font-weight: var(--weight-strong); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
+/* A section's own title ("Appearance", "Support Psync") is a page title in the
+   shared display style; the caption stays for the groups inside it. */
+#tab-membership .ms-section > .ms-section-title:not(.ms-section-title-sub) {
+  margin: var(--space-3) 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-heading);
+  line-height: 1.15;
+  color: var(--text-heading);
+}
 .ms-section-title-sub { margin-top: var(--space-8); }
 
 /* Class colours: strength, one row per class type, a live preview. */
@@ -3763,8 +3859,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 }
 /* (Its Book is a <span>, not a <button>: a span does not centre its own label.) */
 .cc-preview .book-btn { display: inline-flex; align-items: center; justify-content: center; }
-.cc-note { margin: 0; font-size: var(--type-caption); color: var(--text-muted); }
-.cc-rows { border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-soft); overflow: hidden; }
+.cc-note { margin: 0; font-size: var(--type-meta); color: var(--text-muted); }
+.cc-rows { border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-surface); overflow: hidden; }
 .cc-row + .cc-row { border-top: var(--hairline) solid var(--line); }
 .cc-row-btn {
   display: flex;
@@ -3778,7 +3874,7 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--type-body);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -3786,7 +3882,7 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 .cc-row-btn:active { background: var(--surface-2); }
 .cc-row-btn:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -2); }
 .cc-row-name { flex: 1 1 auto; min-width: 0; }
-.cc-row-swatch { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--type-caption); font-weight: var(--weight-semibold); color: var(--text-muted); }
+.cc-row-swatch { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--type-meta); font-weight: var(--weight-label); color: var(--text-muted); }
 .cc-row-dot { --cc-sw: var(--text-off); flex: none; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-full); background: var(--cc-sw); }
 .cc-swatches {
   display: grid;
@@ -3831,10 +3927,13 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 .cc-reset { justify-self: start; }
 
 /* Settings rows, sign out, favourite instructors. */
-.ms-row { min-height: var(--tap-lg); border-bottom: var(--hairline) solid var(--line); }
-.ms-row-sub { font-size: var(--type-caption); color: var(--text-muted); }
+/* Two controls that fell back to the browser's 13.33px: the page's type,
+   then a role size (P21). */
+.ms-row, .year-review-btn { font: inherit; }
+.ms-row { min-height: var(--tap-lg); border-bottom: var(--hairline) solid var(--line); font-size: var(--type-body); }
+.ms-row-sub { font-size: var(--type-meta); color: var(--text-muted); }
 .ms-row-chev { color: var(--text-ghost); }
-.ms-support-note { font-size: var(--type-caption); color: var(--text-muted); }
+.ms-support-note { font-size: var(--type-meta); color: var(--text-muted); }
 .ms-row-price { color: var(--text); }
 .ms-row:focus-visible, .ms-signout:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -2); }
 /* Destructive, calm: a danger outline on the surface — never a red fill. */
@@ -3846,20 +3945,20 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   background: var(--surface);
   box-shadow: inset 0 0 0 var(--hairline) var(--danger);
   font-size: var(--type-body);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
 }
-#tab-membership .favs-group-label { font-size: var(--type-caption); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
+#tab-membership .favs-group-label { font-size: var(--type-meta); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
 #tab-membership .favs-list { gap: 0; }
 #tab-membership .favs-list-short { max-height: calc(var(--space-12) * 7); padding: 0; border: 0; border-radius: 0; background: none; }
 /* The name gets the width it needs; the star wraps under it on a narrow phone. */
 #tab-membership .favs-row { flex-wrap: wrap; row-gap: var(--space-2); padding: var(--space-4) 0; border-bottom: var(--hairline) solid var(--line); }
 #tab-membership .favs-row:last-child { border-bottom: 0; }
-#tab-membership .favs-name { flex: 1 1 calc(100% - var(--tap-min) - var(--space-4)); font-size: var(--type-body); font-weight: var(--weight-semibold); }
+#tab-membership .favs-name { flex: 1 1 calc(100% - var(--tap-min) - var(--space-4)); font-size: var(--type-body); font-weight: var(--weight-label); }
 @media (min-width: 641px) {
   #tab-membership .favs-row { flex-wrap: nowrap; }
   #tab-membership .favs-name { flex: 1 1 auto; }
 }
-#tab-membership .favs-empty { font-size: var(--type-caption); }
+#tab-membership .favs-empty { font-size: var(--type-meta); }
 #tab-membership .favs-search {
   min-height: var(--tap-min);
   margin-bottom: var(--space-3);
@@ -3869,17 +3968,17 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   background: var(--surface-2);
   box-shadow: inset 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-body);
-  font-size: var(--text-xl);
+  font-size: var(--type-field);
 }
 #tab-membership .favs-search:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
 /* The favourite star has ONE look, keyed on its own class: Membership's rows (js/settings.js) and the
    instructor profile (js/features.js instructorFavHtml) print the same button, and a host only says where it
    sits (css/features.css .instructor-fav). A fingertip-sized hit area: it reaches up and down to --tap-min. */
-.favs-star { width: var(--tap-min); height: var(--tap-min); margin-left: calc(var(--space-4) * -1); font-size: var(--text-3xl); }
+.favs-star { width: var(--tap-min); height: var(--tap-min); margin-left: calc(var(--space-4) * -1); font-size: var(--type-mark-lg); }
 .favs-star:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 #tab-membership .about-block { border-top: 0; }
-#tab-membership .about-mark { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-black); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
-#tab-membership .about-text { font-size: var(--type-caption); color: var(--text-ghost); }
+#tab-membership .about-mark { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-time); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
+#tab-membership .about-text { font-size: var(--type-meta); color: var(--text-ghost); }
 
 /* The tab hero — "Nothing booked — yet", Sign in, Can't reach Psycle. Keyed on
    the HOST class every such hero sits in (.tab-empty: #bookingsEmpty,
@@ -3888,7 +3987,7 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
    the browser's own face while Stats and Membership had moved on. */
 .tab-empty .tab-empty-title {
   font-size: var(--type-time);
-  font-weight: var(--weight-black);
+  font-weight: var(--weight-time);
   line-height: 1.05;
   letter-spacing: 0;
   text-transform: none;
@@ -3897,8 +3996,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 .tab-empty .tab-empty-btn {
   min-height: var(--tap-lg);
   padding: 0 var(--space-10);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-title);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -3908,7 +4007,7 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 .settings-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .settings-panel { border: 0; border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
 .settings-header { padding: var(--space-5) var(--space-5) var(--space-5) var(--space-9); border-bottom: var(--hairline) solid var(--line); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
-.settings-title { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-extrabold); }
+.settings-title { font-family: var(--font-display); font-size: var(--type-heading); font-weight: var(--weight-heading); }
 /* Phones: the panel is a full-screen sheet (css/settings.css), so its header starts under
    the status bar. The `padding` shorthand above would drop that sheet's
    `env(safe-area-inset-top)` — the title and the close button then sat under the clock and
@@ -3932,15 +4031,15 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   background-clip: content-box;
   box-shadow: none;
   color: var(--text);
-  font-size: var(--text-4xl);
+  font-size: var(--type-mark-xl);
 }
 .settings-panel .settings-close svg { display: block; flex: none; width: var(--tile-sm); height: var(--tile-sm); }
 .settings-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .settings-section { padding: var(--space-8) var(--space-9); border-bottom: var(--hairline) solid var(--line); }
 .settings-panel .settings-section-title { margin-bottom: var(--space-5); font-size: var(--type-title); letter-spacing: 0; text-transform: none; color: var(--text-heading); }
 .settings-panel .app-row { min-height: var(--tap-lg); border: 0; border-radius: var(--radius-chip); background: var(--sunken); }
-.settings-panel .app-row-label { font-size: var(--type-body); font-weight: var(--weight-bold); }
-.settings-panel .app-row-detail { font-size: var(--type-caption); color: var(--text-muted); white-space: normal; }
+.settings-panel .app-row-label { font-size: var(--type-body); font-weight: var(--weight-strong); }
+.settings-panel .app-row-detail { font-size: var(--type-meta); color: var(--text-muted); white-space: normal; }
 .settings-panel .app-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .settings-panel .app-advanced { gap: var(--space-3); padding: 0; }
 .settings-panel .app-advanced-btn {
@@ -3949,9 +4048,9 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   border-radius: var(--radius-full);
   background: var(--surface);
   color: var(--text);
-  box-shadow: inset 0 0 0 var(--hairline) var(--text);
+  box-shadow: inset 0 0 0 var(--hairline) var(--line-strong);
   font-size: var(--type-meta);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .settings-panel .app-advanced-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -3963,21 +4062,21 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   background-color: var(--surface-2);
   box-shadow: inset 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-body);
-  font-size: var(--text-xl);
+  font-size: var(--type-field);
 }
 /* Its ring is the box-shadow (no border for select:focus to colour): focus turns it to the ink, as #tab-membership .favs-search does. */
 .settings-panel .bike-pref-studio-select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
-.settings-panel .bike-pref-legend { font-size: var(--type-caption); color: var(--text-muted); }
+.settings-panel .bike-pref-legend { font-size: var(--type-meta); color: var(--text-muted); }
 .settings-panel .bike-pref-legend i { border-radius: var(--radius-full); }
 .settings-panel .bike-pref-grid { border: 0; border-radius: var(--radius-chip); background: var(--sunken); }
 /* The preference map's seats as the picker draws them (#bikeSvg .bike-slot): round, numbered in the
    display face, so the round legend swatches match the map again. A CSS declaration beats the rects'
    rx attribute. */
 .settings-panel .bike-pref-svg-slot rect { rx: var(--radius-full); ry: var(--radius-full); }
-.settings-panel .bike-pref-svg-slot text { font-family: var(--font-display); font-size: var(--type-caption); font-weight: var(--weight-extrabold); font-variant-numeric: tabular-nums; }
+.settings-panel .bike-pref-svg-slot text { font-family: var(--font-display); font-size: var(--type-meta); font-weight: var(--weight-heading); font-variant-numeric: tabular-nums; }
 /* Calendar sync (the native apps): the same rows, pill select and hint size as the rest of the panel.
    Its two actions are .app-advanced-btn pills (js/settings.js renderCalendarSync). */
-.settings-panel .cal-sync-row { text-transform: none; letter-spacing: 0; font-size: var(--type-body); font-weight: var(--weight-bold); color: var(--text); }
+.settings-panel .cal-sync-row { text-transform: none; letter-spacing: 0; font-size: var(--type-body); font-weight: var(--weight-strong); color: var(--text); }
 .settings-panel .cal-sync-row select {
   min-height: var(--tap-min);
   padding: 0 var(--space-6);
@@ -3988,10 +4087,10 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--type-body);
-  font-weight: var(--weight-normal);
+  font-weight: var(--weight-copy);
 }
 .settings-panel .cal-sync-row select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
-.settings-panel .cal-sync-hint { font-size: var(--type-caption); }
+.settings-panel .cal-sync-hint { font-size: var(--type-meta); }
 @media (max-width: 640px) {
   .settings-panel, .settings-header { border-radius: 0; }
   .settings-panel { box-shadow: none; }
@@ -4002,27 +4101,27 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 .onboard-brand { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-8); }
 .onboard-mark { display: block; width: var(--space-10); height: var(--space-10); }
 .onboard-mark > svg { display: block; width: 100%; height: 100%; }
-.onboard-wordmark { margin: 0; font-size: var(--text-6xl); font-weight: var(--weight-black); letter-spacing: 0; }
-.onboard-title { margin: var(--space-10) 0 var(--space-4); font-size: var(--type-time); font-weight: var(--weight-black); letter-spacing: 0; line-height: 1.05; }
-.onboard-body { max-width: 34ch; font-size: var(--type-title); font-weight: var(--weight-medium); line-height: 1.45; }
+.onboard-wordmark { margin: 0; font-size: var(--type-wordmark); font-weight: var(--weight-wordmark); letter-spacing: 0; }
+.onboard-title { margin: var(--space-10) 0 var(--space-4); font-size: var(--type-time); font-weight: var(--weight-time); letter-spacing: 0; line-height: 1.05; }
+.onboard-body { max-width: 34ch; font-size: var(--type-title); font-weight: var(--weight-copy); line-height: 1.45; }
 .onboard-body.onboard-headline {
   max-width: none;
   margin-top: var(--space-10);
   font-family: var(--font-display);
   font-size: var(--type-display);
-  font-weight: var(--weight-black);
+  font-weight: var(--weight-time);
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--text-heading);
 }
 .onboard-headline span { display: block; white-space: nowrap; }
-.onboard-note { margin-top: var(--space-6); max-width: 40ch; font-size: var(--type-body); font-weight: var(--weight-medium); color: var(--text-muted); }
-.onboard-skip { font-size: var(--text-xl); color: var(--text-muted); }
+.onboard-note { margin-top: var(--space-6); max-width: 40ch; font-size: var(--type-body); font-weight: var(--weight-copy); color: var(--text-muted); }
+.onboard-skip { font-size: var(--type-body); color: var(--text-muted); }
 .onboard-dots { justify-content: flex-start; margin-bottom: var(--space-8); }
 .onboard-dot { background: var(--text-off); }
-.onboard-btn { min-height: var(--tap-lg); border: 0; background: var(--surface); box-shadow: inset 0 0 0 var(--hairline) var(--text); font-size: var(--text-2xl); font-weight: var(--weight-extrabold); }
+.onboard-btn { min-height: var(--tap-lg); border: 0; background: var(--surface); box-shadow: inset 0 0 0 var(--hairline) var(--line-strong); font-size: var(--type-title); font-weight: var(--weight-strong); }
 .onboard-btn-primary { background: var(--accent); box-shadow: none; }
-.onboard-look { min-height: var(--tap-min); background: none; box-shadow: none; font-size: var(--text-xl); font-weight: var(--weight-semibold); }
+.onboard-look { min-height: var(--tap-min); background: none; box-shadow: none; font-size: var(--type-body); font-weight: var(--weight-label); }
 .onboard-btn:focus-visible, .onboard-skip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .onboard-overlay.is-holding .onboard-art { visibility: hidden; opacity: 0; }
 
@@ -4037,9 +4136,9 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   padding: var(--space-6) var(--space-5) var(--space-5);
   border-radius: var(--radius-sheet);
 }
-.onboard-tile-name { font-size: var(--type-body); font-weight: var(--weight-bold); line-height: 1.2; color: var(--ct-deep); white-space: nowrap; }
+.onboard-tile-name { font-size: var(--type-body); font-weight: var(--weight-strong); line-height: 1.2; color: var(--ct-deep); white-space: nowrap; }
 .onboard-tile.is-time { background: var(--accent); color: var(--accent-ink); }
-.onboard-tile-day { font-size: var(--text-lg); font-weight: var(--weight-semibold); line-height: 1.3; }
+.onboard-tile-day { font-size: var(--type-meta); font-weight: var(--weight-label); line-height: 1.3; }
 /* Three tiles share the row, so on a narrow phone (most Android phones are 360 wide, some 320) the time numeral
    has less room than its role size needs: "18:30" touched the tile's edge at 360 and was cut at 320. Capped by the
    viewport width; from about 425 wide it is the role size again, and on a 375-393 iPhone it is three or four px
@@ -4048,22 +4147,22 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 
 /* Room for the chosen day's glow inside the strip's own clipping box. */
 .onboard-mini-strip { padding: var(--space-4) var(--space-2) var(--space-7); margin: calc(var(--space-4) * -1) calc(var(--space-2) * -1) calc(var(--space-7) * -1); }
-.onboard-mini-day { padding: var(--space-4) var(--space-6); border: 0; background: var(--surface); box-shadow: var(--shadow-soft); font-size: var(--type-caption); }
+.onboard-mini-day { padding: var(--space-4) var(--space-6); border: 0; background: var(--surface); box-shadow: var(--shadow-surface); font-size: var(--type-meta); }
 .onboard-mini-day.is-on { background: var(--accent); color: var(--accent-ink); box-shadow: var(--glow-ring) var(--glow-sel-ring), var(--glow-drop) var(--glow-sel-drop); }
 .onboard-mini-card,
 .onboard-mini-card.is-held,
 .onboard-mini-card.is-waitlisted { gap: var(--space-5); padding: var(--space-5) var(--space-6); border: 0; border-radius: var(--radius-card); background: var(--ct-card); }
 .onboard-mini-card.is-dashed { border: var(--hairline) dashed var(--ct-base); }
 .onboard-mini-time { min-width: var(--space-12); color: var(--ct-ink); }
-.onboard-mini-name { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-body); font-size: var(--type-body); font-weight: var(--weight-bold); color: var(--ct-ink); }
+.onboard-mini-name { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-body); font-size: var(--type-body); font-weight: var(--weight-strong); color: var(--ct-ink); }
 .onboard-mini-sub, .onboard-mini-deadline { font-size: var(--type-label); color: var(--ct-ink-2); }
-.onboard-mini-pill { padding: var(--space-4) var(--space-6); background: var(--surface); color: var(--ct-deep); box-shadow: var(--shadow-soft); font-size: var(--type-caption); font-weight: var(--weight-bold); }
+.onboard-mini-pill { padding: var(--space-4) var(--space-6); background: var(--surface); color: var(--ct-deep); box-shadow: var(--shadow-soft); font-size: var(--type-meta); font-weight: var(--weight-strong); }
 .onboard-mini-chip.ct-badge, .onboard-mini-badge.ct-badge { border-radius: var(--radius-full); letter-spacing: 0; text-transform: none; }
 .onboard-mini-chip.ct-badge { border: 0; background: var(--ct-base); color: var(--ct-on-base); }
 .onboard-mini-badge.ct-badge { border: var(--hairline) dashed var(--ct-base); background: var(--surface); color: var(--ct-deep); font-size: var(--type-label); }
 /* Seats are full circles: available = surface + hairline, taken = sunken,
    yours = the class colour with the glow. */
-.onboard-mini-map { gap: var(--space-3); padding: var(--space-7); border: 0; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-soft); }
+.onboard-mini-map { gap: var(--space-3); padding: var(--space-7); border: 0; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-surface); }
 .onboard-mini-seat {
   border: 0;
   border-radius: var(--radius-full);
@@ -4071,8 +4170,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   color: var(--text);
   box-shadow: inset 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
 }
 .onboard-mini-seat.is-taken { background: var(--sunken); color: var(--text-muted); box-shadow: none; }
@@ -4090,8 +4189,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   border-radius: 0;
   background: none;
   color: var(--text);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-label);
 }
 .onboard-mini-caution::before {
   content: '!';
@@ -4106,8 +4205,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   border: var(--hairline) solid currentColor;
   border-radius: var(--radius-full);
   color: var(--badge-waitlist-text);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-extrabold);
+  font-size: var(--type-mark-sm);
+  font-weight: var(--weight-strong);
   line-height: 1;
 }
 

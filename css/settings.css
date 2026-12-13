@@ -43,7 +43,7 @@
 
 .ncp-countdown {
   font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   color: var(--accent, #e94560);
   white-space: nowrap;
   min-width: 60px;
@@ -56,7 +56,7 @@
 
 .ncp-class {
   font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   color: var(--text, #f0f0f0);
   white-space: nowrap;
   overflow: hidden;
@@ -74,7 +74,7 @@
 .ncp-seat {
   font-size: var(--text-sm);
   color: var(--accent, #e94560);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   white-space: nowrap;
 }
 
@@ -142,7 +142,7 @@
 
 .settings-title {
   font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   color: var(--text-heading, #fff);
 }
 
@@ -167,7 +167,7 @@
 
 .settings-section-title {
   font-size: var(--text-md);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-dim, #888);
@@ -237,7 +237,7 @@
 
 .favs-group-label {
   font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-dim);
@@ -343,7 +343,7 @@
 }
 .bike-pref-svg-slot text {
   fill: var(--text-dim, #666);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   pointer-events: none;
 }
 .bike-pref-svg-slot:hover rect { stroke: var(--text-dim, #888); }
@@ -369,7 +369,7 @@
    The same status inks as the prefs map above: the seat tiles are themed now
    (--bg-input), where the fixed green / pink drop as low as 2.6:1
    (Handheld) — theme.css's light-theme patch for them is gone. */
-.bike-slot.pref-prefer text { fill: var(--badge-highlight-text, #5dba5d) !important; font-weight: 900; }
+.bike-slot.pref-prefer text { fill: var(--badge-highlight-text, #5dba5d) !important; font-weight: var(--weight-time); }
 .bike-slot.pref-avoid text { fill: var(--badge-full-text, #e94560) !important; }
 /* Taken slots: dim the preference text */
 .bike-slot.taken.pref-prefer text { fill: #2a5a2a !important; }
@@ -514,7 +514,7 @@
 }
 
 .diag-finding-kind {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
   color: var(--text, #f0f0f0);
   font-size: var(--text-sm);
 }

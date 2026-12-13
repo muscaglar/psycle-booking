@@ -1,8 +1,9 @@
 /* ── Crisp Colour faces (SIL OFL), self-hosted variable woff2 (latin subset)
    in fonts/. Sofia Sans Condensed = display: the wordmark, every time, big
-   numerals, headings, seat numbers (800 / 900, tabular numerals). Sofia Sans
-   = everything else (400–800). They reach components ONLY through
-   --font-display / --font-body below.
+   numerals, headings, seat numbers (700 / 800, tabular numerals; 900 for the
+   wordmark alone). Sofia Sans = everything else (400–600 in use; the file
+   runs 400–800). They reach components ONLY through --font-display /
+   --font-body below.
    Must stay file URLs — iOS WebKit silently rejects large data-URI fonts (the
    face never registers in document.fonts). ios-app/build.js rewrites
     for the flattened www/ copy — in THIS file only, so an @font-face
@@ -103,30 +104,68 @@
 
   /* ── Crisp Colour type roles (the StyleGuide board) ─────────── */
   /* Named --type-*, never --text-*: that prefix is shared with the text
-     COLOURS below (--text-heading is an ink, not a size). Display face:
-     time, time-compact, time-sheet, numeral, display, heading, day. Body
-     face: title, body, meta, caption, label. */
+     COLOURS below (--text-heading is an ink, not a size). ONE size per role
+     (2026-12-13): label 12 · meta ("small") 13.5 · body 15 · title 17 ·
+     heading 22 (a section or day heading, the compact time) · time 34 ·
+     display 56 · the sheet's time 60 · numeral 88. css/crisp.css sizes type
+     with these alone — never a --text-* step (tests/suites/9a-foundation.js). */
   --type-label: 12px;
-  --type-caption: 13px;
   --type-meta: 13.5px;
   --type-body: 15px;
   --type-title: 17px;
-  --type-heading: 21px;
-  --type-day: 22px;
-  --type-time-compact: 21px;
+  --type-heading: 22px;
   --type-time: 34px;
   --type-display: 56px;
   --type-time-sheet: 60px;
   --type-numeral: 88px;
+  /* Sizes that are not a role: the wordmark; a text field (below 16px iOS
+     zooms the page on focus); and characters drawn as MARKS — the tick in a
+     seat key, the caution ring's "!", a chip's ×, the favourite ★, the ×
+     a close button falls back to when its line mark cannot be drawn. */
+  --type-wordmark: 28px;
+  --type-field: 16px;
+  --type-mark-xs: 9px;
+  --type-mark-sm: 10px;
+  --type-mark-md: 18px;
+  --type-mark-lg: 20px;
+  --type-mark-xl: 24px;
 
   /* ── Font weight scale ─────────────────────────────────────── */
+  /* The steps. Components never name one: they take a ROLE below. */
   --weight-normal: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
   --weight-extrabold: 800;
-  /* Display face only (Sofia Sans Condensed runs 600–900): times and numerals. */
+  /* Display face only (Sofia Sans Condensed runs 600–900). */
   --weight-black: 900;
+  /* Weights by ROLE (2026-12-13, the owner: "The bold is too heavy" — every
+     role one step lighter than it was). Body face (Sofia Sans 400–800):
+       copy    400  running copy, meta lines, captions (were 400 / 500)
+       label   500  a label, a chip, a tab or segment name (was 600) — and a
+                    money or safety SENTENCE (a late-cancel or clash warning),
+                    which must outweigh the copy around it
+       strong  600  a name, a value, a button label (was 700–800) — and the
+                    short money and safety facts: the free-cancel deadline,
+                    the late-cancel badge and its red Cancel, "Only N left"
+                    (9a-foundation.js holds both lists)
+     Display face (Sofia Sans Condensed 600–900):
+       strong  600  a display-face label (was 600–700)
+       heading 700  a heading, a day, a seat number, a figure (was 800)
+       time    800  a class time, a big numeral (was 900)
+       wordmark 900 "Psync" alone, as the brand draws it */
+  --weight-copy: var(--weight-normal);
+  --weight-label: var(--weight-medium);
+  --weight-strong: var(--weight-semibold);
+  --weight-heading: var(--weight-bold);
+  --weight-time: var(--weight-extrabold);
+  --weight-wordmark: var(--weight-black);
+
+  /* ── Stacking ──────────────────────────────────────────────── */
+  /* The ONE gap between stacked cards and surfaces (class cards, a held day's
+     cards, Stats' surfaces, Membership's sections): far enough that a held
+     card's glow does not spill onto its neighbour. */
+  --space-stack: var(--space-5);
 
   /* ── Shadow scale ──────────────────────────────────────────── */
   --shadow-sm: 0 1px 4px rgba(0,0,0,0.2);
@@ -137,6 +176,12 @@
      (toast, sheet). No offset shadows, no gradient washes. */
   --shadow-soft: 0 1px 2px rgba(0,0,0,0.35);
   --shadow-float: 0 10px 24px -10px rgba(0,0,0,0.6);
+  /* A surface or a control that sits on the GROUND (a Stats card, a
+     Membership section, the date track, the Filters button) is told apart by
+     its fill, not lifted (2026-12-13, P16). --shadow-soft stays where a pill
+     sits on a class tint, and the chosen segment of a track; --shadow-float on
+     what floats. 'var(--shadow-soft)' here puts every one back. */
+  --shadow-surface: none;
 
   /* ── Glow ──────────────────────────────────────────────────── */
   /* ONLY for what is selected or yours: the chosen day, your seat, your
@@ -221,6 +266,7 @@
   --ink-2:       var(--text-muted);
   --ink-3:       var(--text-faint);
   --line:        var(--border);
+  --line-strong: var(--text-faint);
   --accent-ink:  #ffffff;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--bg));
   /* Destructive actions (Sign out, the seat ×, "Cancel booking", the swipe
@@ -283,6 +329,14 @@
   --text-faint: #515b6e;
   --text-ghost: #566073;
   --text-off: #8a93a3;
+  /* The quiet control line (2026-12-13): the ring of a plain second action
+     (.pill-outline, a held card's Cancel, Settings' advanced buttons), so it
+     no longer shouts in the body ink, which now rings only what is selected
+     or current. ≥3:1 (WCAG 1.4.11) on the ground, the surface, the input
+     well, the sunken and every class tint at every intensity — 3.48:1 at
+     its lowest, on the sunken (tests/suites/1f-contrast-tokens.js). Not
+     --text-off: that stays disabled / decorative only. */
+  --line-strong: #6b7486;
   --accent: #1b2130;
   --accent-hover: #2a3245;
   --accent-ink: #ffffff;
@@ -351,12 +405,12 @@ header span { color: var(--text-faint); }
    small UI labels: they stay on the body face, like .ms-section-title. */
 
 /* Sofia Sans Condensed is a variable display face (600–900): headlines and
-   numerals carry real weight — 800 here, 900 (--weight-black) where a
+   numerals carry real weight — the heading role here, the time role where a
    Crisp component makes the time or a numeral the hero. */
 header h1, .stat-value, .cost-value, .explore-map-stat-value,
 .modal-title, .instructor-name-title, .reco-class,
 .discover-empty-title {
-  font-weight: var(--weight-extrabold);
+  font-weight: var(--weight-heading);
 }
 /* Counts line up in a column: tabular figures wherever the display
    face sets a numeral. */
@@ -796,7 +850,7 @@ select:focus, input:focus { border-color: var(--accent); }
 
 .empty-state .empty-title {
   font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-label);
   color: var(--text-dim);
 }
 

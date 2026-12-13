@@ -20,7 +20,7 @@ header {
 header h1 {
   font-family: var(--font-display);
   font-size: 23px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   letter-spacing: -0.02em;
   text-transform: none;
   color: var(--ink, #17181c);
@@ -41,12 +41,12 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 /* 14px line-height here and on .disc-clear-btn, not 1.3 (= 14.3px): the hit
    areas below are counted in whole pixels — see the note there. */
 .disc-actions .last-updated {
-  font: 500 11px/14px var(--font-body); color: var(--ink-3, #9a9c9f); white-space: nowrap;
+  font: var(--weight-copy) 11px/14px var(--font-body); color: var(--ink-3, #9a9c9f); white-space: nowrap;
 }
 .disc-actions .refresh-link { color: var(--accent, #1f6f5c); font: inherit; }
 .disc-clear-btn {
   background: none; border: none; padding: 0; width: auto;
-  color: var(--ink-3, #9a9c9f); font: 500 11px/14px var(--font-body);
+  color: var(--ink-3, #9a9c9f); font: var(--weight-copy) 11px/14px var(--font-body);
   cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap;
 }
 /* Both are 14px-tall text links stacked 5px apart. Each gets an invisible hit
@@ -109,7 +109,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border: 1px solid var(--line, #e7e5df);
   background: var(--surface, #fff);
   color: var(--ink, #17181c);
-  font: 600 13px/1 var(--font-body);
+  font: var(--weight-label) 13px/1 var(--font-body);
   letter-spacing: 0; text-transform: none;
   cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
 }
@@ -117,7 +117,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 .controls-count {
   min-width: 19px; height: 19px; padding: 0 6px;
   border-radius: var(--radius-full); display: inline-flex; align-items: center; justify-content: center;
-  font: 700 11px/1 var(--font-body); font-variant-numeric: tabular-nums;
+  font: var(--weight-strong) 11px/1 var(--font-body); font-variant-numeric: tabular-nums;
   background: var(--accent, #1f6f5c); color: var(--accent-ink, #fff);
 }
 .controls-count[hidden] { display: none; }
@@ -138,18 +138,18 @@ header h1::after { content: none; } /* drop the old accent full-stop */
      and --text on its own soft tint measured 4.47:1. --text-heading holds
      >= 6.5:1 on --accent-soft; the × takes --text (a glyph: >= 3:1). */
   color: var(--text-heading, #0e0f12);
-  font: 600 13px/1 var(--font-body);
+  font: var(--weight-label) 13px/1 var(--font-body);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .filter-chip-label { min-width: 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.filter-chip-x { flex: none; font-size: var(--text-2xl); font-weight: var(--weight-normal); line-height: 1; color: var(--ink, #17181c); }
+.filter-chip-x { flex: none; font-size: var(--text-2xl); font-weight: var(--weight-copy); line-height: 1; color: var(--ink, #17181c); }
 /* Open panel: its own pills show what is on; the count and "Clear" stay. */
 .controls:not(.filters-collapsed) .filter-chip { display: none; }
 .controls-clear {
   position: relative; flex: none; margin-left: auto;
   height: 36px; padding: 0 var(--space-1);
   background: none; border: none;
-  color: var(--ink-2, #5c5e63); font: 600 13px/1 var(--font-body);
+  color: var(--ink-2, #5c5e63); font: var(--weight-label) 13px/1 var(--font-body);
   text-decoration: underline; text-underline-offset: 2px; white-space: nowrap;
   cursor: pointer;
 }
@@ -171,7 +171,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 .control-group { gap: 8px; }
 .control-group > label,
 .controls-body label {
-  font: 600 11px/1 var(--font-body);
+  font: var(--weight-label) 11px/1 var(--font-body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-3, #9a9c9f);
@@ -215,7 +215,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border: 1px solid var(--line, #e7e5df);
   background: var(--surface, #fff);
   color: var(--ink-2, #5c5e63);
-  font: 600 12px/1 var(--font-body);
+  font: var(--weight-label) 12px/1 var(--font-body);
   white-space: nowrap;
   cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
@@ -263,7 +263,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border: 1px solid var(--line, #e7e5df);
   background: var(--surface, #fff);
   color: var(--ink-2, #5c5e63);
-  font: 600 13px/1 var(--font-body);
+  font: var(--weight-label) 13px/1 var(--font-body);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -282,7 +282,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border: 1px solid var(--line, #e7e5df);
   background: var(--surface, #fff);
   color: var(--ink-2, #5c5e63);
-  font: 600 13px/1 var(--font-body);
+  font: var(--weight-label) 13px/1 var(--font-body);
   letter-spacing: 0; text-transform: none;
   white-space: nowrap;
 }
@@ -296,7 +296,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   margin-left: 8px;
   min-width: 19px; height: 19px; padding: 0 6px;
   border-radius: var(--radius-full); display: inline-flex; align-items: center; justify-content: center;
-  font: 700 11px/1 var(--font-body);
+  font: var(--weight-strong) 11px/1 var(--font-body);
   background: var(--surface-2, #f5f4ef); color: var(--ink-2, #5c5e63);
   opacity: 1;
 }
@@ -312,13 +312,13 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border: 1px solid var(--line, #e7e5df);
   align-items: center;
 }
-.instr-search { font: 400 14px/1 var(--font-body); color: var(--ink, #17181c); }
+.instr-search { font: var(--weight-copy) 14px/1 var(--font-body); color: var(--ink, #17181c); }
 .instr-chip {
   height: 36px; padding: 0 13px 0 15px; gap: 8px;
   border-radius: var(--radius-full);
   background: var(--accent, #1f6f5c); color: var(--accent-ink, #fff);
   border: 1px solid var(--accent, #1f6f5c);
-  font: 600 13px/1 var(--font-body);
+  font: var(--weight-label) 13px/1 var(--font-body);
 }
 #instrChips { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -326,7 +326,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 .day-group { margin-bottom: 34px; }
 .day-header {
   display: flex; align-items: baseline; justify-content: space-between;
-  font: 800 15px/1.1 var(--font-body);
+  font: var(--weight-strong) 15px/1.1 var(--font-body);
   letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--ink, #17181c);
   border-bottom: 1px solid var(--line, #e7e5df);
@@ -337,7 +337,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
    — the name gives way instead. */
 .day-count {
   flex: none; margin-left: var(--space-5);
-  font-family: var(--font-body); font-size: var(--text-sm); font-weight: var(--weight-semibold);
+  font-family: var(--font-body); font-size: var(--text-sm); font-weight: var(--weight-label);
   letter-spacing: 0; text-transform: none; white-space: nowrap;
   color: var(--ink-3);
 }
@@ -358,11 +358,11 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 
 .cc-time { flex: none; width: 58px; display: flex; flex-direction: column; gap: 3px; }
 .cc-time-h {
-  font: 700 19px/1 var(--font-display);
+  font: var(--weight-strong) 19px/1 var(--font-display);
   letter-spacing: -0.01em;
   color: var(--ink, #17181c);
 }
-.cc-dur { font: 500 11px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
+.cc-dur { font: var(--weight-copy) 11px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
 
 /* 100px basis, not 0: it is the width below which the card wraps its action
    (see .cc-action). 100px still fits the second half of a class name on one
@@ -370,12 +370,12 @@ header h1::after { content: none; } /* drop the old accent full-stop */
    display), so an inline card never breaks a name into three lines. */
 .cc-info { flex: 1 1 100px; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .cc-name {
-  font: 600 16px/1.1 var(--font-display);
+  font: var(--weight-strong) 16px/1.1 var(--font-display);
   color: var(--ink, #17181c);
 }
-.cc-sub { font: 500 13px/1.2 var(--font-body); color: var(--ink-2, #5c5e63); }
+.cc-sub { font: var(--weight-copy) 13px/1.2 var(--font-body); color: var(--ink-2, #5c5e63); }
 .cc-sub .instructor-link { color: inherit; border: none; }
-.cc-spots { font: 600 12px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
+.cc-spots { font: var(--weight-label) 12px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
 .cc-spots.low { color: var(--accent, #1f6f5c); }
 /* A card booked in place keeps its markup (applyBookedState flips the classes,
    it does not re-run the template): "Only 2 left" / "Waitlist open" under
@@ -399,7 +399,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
      which made "JOIN WAITLIST" a 136px pill; same reset as the other pills */
   margin-top: 0; letter-spacing: 0; text-transform: none; white-space: nowrap;
   border-radius: var(--radius-full);
-  font: 600 13px/1 var(--font-body);
+  font: var(--weight-label) 13px/1 var(--font-body);
   background: var(--accent, #1f6f5c); color: var(--accent-ink, #fff);
   border: 1px solid var(--accent, #1f6f5c);
 }
@@ -413,7 +413,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border: 1px solid var(--line, #e7e5df);
   border-radius: var(--radius-5xl);
   color: var(--ink-3, #9a9c9f);
-  font: 500 13px/1.4 var(--font-body);
+  font: var(--weight-copy) 13px/1.4 var(--font-body);
 }
 /* Ways out of an empty or failed list (theme.js renderEmptyState, app.js
    _errorStatusHTML): a row of pills under the message. Tokens only — these
@@ -427,7 +427,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border-radius: var(--radius-full);
   border: 1px solid var(--line);
   background: var(--surface); color: var(--ink);
-  font-family: var(--font-body); font-size: var(--text-md); font-weight: var(--weight-semibold);
+  font-family: var(--font-body); font-size: var(--text-md); font-weight: var(--weight-label);
   cursor: pointer;
   transition: transform var(--transition-fast);
 }
@@ -452,7 +452,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border-radius: var(--radius-4xl);
 }
 .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.cal-title { font: 600 15px/1 var(--font-display); color: var(--ink, #17181c); }
+.cal-title { font: var(--weight-strong) 15px/1 var(--font-display); color: var(--ink, #17181c); }
 .cal-nav {
   width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
   border-radius: 9px; border: 1px solid var(--line, #e7e5df);
@@ -460,14 +460,14 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   font-size: 18px; line-height: 1; cursor: pointer;
 }
 .cal-wd { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 6px; }
-.cal-wd span { text-align: center; font: 600 10px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
+.cal-wd span { text-align: center; font: var(--weight-label) 10px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .cal-grid > span { aspect-ratio: 1; }
 .cal-cell {
   position: relative; aspect-ratio: 1; width: 100%;
   display: flex; align-items: center; justify-content: center;
   border: none; background: none; border-radius: 50%;
-  font: 600 13px/1 var(--font-body); color: var(--ink, #17181c); cursor: pointer;
+  font: var(--weight-label) 13px/1 var(--font-body); color: var(--ink, #17181c); cursor: pointer;
 }
 .cal-cell.sel { background: var(--accent, #1f6f5c); color: var(--accent-ink, #fff); }
 .cal-cell.past { color: var(--ink-3, #9a9c9f); opacity: 0.3; cursor: default; }
@@ -477,7 +477,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   width: 4px; height: 4px; border-radius: 50%; background: var(--accent, #1f6f5c);
 }
 .cal-cell.sel .cal-dot { background: var(--accent-ink, #fff); }
-.cal-legend { margin-top: 12px; display: flex; align-items: center; gap: 7px; font: 500 11px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
+.cal-legend { margin-top: 12px; display: flex; align-items: center; gap: 7px; font: var(--weight-copy) 11px/1 var(--font-body); color: var(--ink-3, #9a9c9f); }
 .cal-legend .cal-dot { position: static; transform: none; }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -503,12 +503,12 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border-radius: var(--radius-full); /* a circle */
   background: var(--accent-soft, #e3efe9);
   color: var(--accent, #1f6f5c);
-  font: 700 16px/1 var(--font-body); letter-spacing: 0.03em;
+  font: var(--weight-strong) 16px/1 var(--font-body); letter-spacing: 0.03em;
 }
 .ms-account-info { min-width: 0; }
-.ms-account-name { font: 700 17px/1.2 var(--font-body); color: var(--ink, #17181c); }
+.ms-account-name { font: var(--weight-strong) 17px/1.2 var(--font-body); color: var(--ink, #17181c); }
 .ms-account-email {
-  font: 500 13px/1.3 var(--font-body); color: var(--ink-3, #9a9c9f); margin-top: 3px;
+  font: var(--weight-copy) 13px/1.3 var(--font-body); color: var(--ink-3, #9a9c9f); margin-top: 3px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 230px;
 }
 
@@ -525,7 +525,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 /* Section heading (Appearance) */
 .ms-section { margin-bottom: 16px; }
 .ms-section-title {
-  font: 600 11px/1 var(--font-body);
+  font: var(--weight-label) 11px/1 var(--font-body);
   letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--ink-3, #9a9c9f);
   margin: 0 0 10px 2px;
@@ -548,12 +548,12 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 .ms-row:last-child { border-bottom: none; }
 .ms-row:active { background: var(--surface-2, #f5f4ef); }
 .ms-row-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.ms-row-label { font: 700 15px/1.2 var(--font-body); color: var(--ink, #17181c); }
-.ms-row-sub { font: 500 13px/1.3 var(--font-body); color: var(--ink-3, #9a9c9f); }
-.ms-row-chev { flex: none; color: var(--ink-3, #9a9c9f); font: 400 20px/1 var(--font-body); }
+.ms-row-label { font: var(--weight-strong) 15px/1.2 var(--font-body); color: var(--ink, #17181c); }
+.ms-row-sub { font: var(--weight-copy) 13px/1.3 var(--font-body); color: var(--ink-3, #9a9c9f); }
+.ms-row-chev { flex: none; color: var(--ink-3, #9a9c9f); font: var(--weight-copy) 20px/1 var(--font-body); }
 /* Support Psync (optional tips): a note under the title, and the store's price at the row's end. */
-.ms-support-note { margin: 0 0 12px; font: 500 13px/1.4 var(--font-body); color: var(--ink-3, #9a9c9f); }
-.ms-row-price { flex: none; font: 700 15px/1.2 var(--font-body); color: var(--ink, #17181c); font-variant-numeric: tabular-nums; }
+.ms-support-note { margin: 0 0 12px; font: var(--weight-copy) 13px/1.4 var(--font-body); color: var(--ink-3, #9a9c9f); }
+.ms-row-price { flex: none; font: var(--weight-strong) 15px/1.2 var(--font-body); color: var(--ink, #17181c); font-variant-numeric: tabular-nums; }
 .ms-row:disabled { opacity: 0.5; cursor: default; }
 
 /* Sign out */
@@ -566,7 +566,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   /* Themed (theme.css --danger): the fixed #b3261e was 1.8–2.9:1 on the five
      dark themes' cards. */
   color: var(--danger);
-  font: 700 15px/1 var(--font-body);
+  font: var(--weight-strong) 15px/1 var(--font-body);
   text-align: center; cursor: pointer;
   margin-bottom: 18px;
 }
@@ -604,7 +604,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   line-height: 1.45;
   color: var(--badge-waitlist-text);
 }
-.mb-waitlist-status.is-offer { color: var(--accent); font-weight: var(--weight-bold); font-size: var(--text-sm); }
+.mb-waitlist-status.is-offer { color: var(--accent); font-weight: var(--weight-strong); font-size: var(--text-sm); }
 .mb-primary-btn { margin-top: var(--space-4); width: 100%; }
 .badge.attended { background: var(--bg-input); color: var(--text-ghost); border-color: var(--border); }
 
@@ -658,7 +658,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   border-radius: var(--radius-full);
   border: 1px solid var(--line);
   background: var(--surface); color: var(--ink-2);
-  font-family: var(--font-body); font-size: var(--text-md); font-weight: var(--weight-semibold);
+  font-family: var(--font-body); font-size: var(--text-md); font-weight: var(--weight-label);
   line-height: 1; white-space: nowrap; cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }
@@ -669,7 +669,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid transparent; border-radius: var(--radius-full);
   background: var(--surface-2); color: inherit;
-  font-size: var(--text-sm); font-weight: var(--weight-bold);
+  font-size: var(--text-sm); font-weight: var(--weight-strong);
 }
 /* A day with nothing on keeps its place, quieter — by its SHAPE (no fill, no
    outline), not by fainter text: the ink steps are a shade apart in the dark
@@ -703,7 +703,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   align-items: center; row-gap: var(--space-1);
   padding: 0; margin: 0 0 var(--space-6);
   border-bottom: 0;
-  font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-bold);
+  font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-strong);
   letter-spacing: 0; text-transform: none; text-align: center;
 }
 #dayPager .day-header > span { grid-column: 1; }
@@ -721,7 +721,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   display: flex; align-items: center; justify-content: center; gap: var(--space-3);
   width: 100%; min-height: var(--tap-min); margin: 0 0 var(--space-3); padding: 0;
   border: 0; background: none; color: var(--ink-3);
-  font-family: var(--font-body); font-size: var(--text-base); font-weight: var(--weight-medium);
+  font-family: var(--font-body); font-size: var(--text-base); font-weight: var(--weight-copy);
   cursor: pointer;
 }
 .day-hint-x { font-size: var(--text-xl); line-height: 1; }

@@ -157,9 +157,9 @@ module.exports = async function (t) {
   // repaint one day without a second pass over the window.)
   {
     const newGroupEnds = renderSrc.indexOf('    host.appendChild(group);\n  }\n');
-    const countLine = renderSrc.search(/\n  const countEl = group\.querySelector\('\.day-count'\);\n  if \(countEl\) countEl\.textContent = dayEvents\.length \? _pagerCountText\(dayEvents\.length\) : '';/);
+    const countLine = renderSrc.search(/\n  const countEl = group\.querySelector\('\.day-count'\);\n  if \(countEl\) countEl\.textContent = \(dayEvents\.length && !m\.paged\) \? _pagerCountText\(dayEvents\.length\) : '';/);
     ok(newGroupEnds !== -1 && countLine > newGroupEnds,
-      'the day header count is refreshed on every pass, outside the new-group branch (a day fills up studio by studio) — and an empty day has none: the line under the heading already says it');
+      'the day header count is refreshed on every pass, outside the new-group branch (a day fills up studio by studio) — and an empty day has none: the line under the heading already says it (nor a paged day: its lit pill does)');
   }
 
   t.section('Discover: the last-results write is debounced');

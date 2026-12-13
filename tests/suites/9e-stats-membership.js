@@ -250,10 +250,16 @@ module.exports = function (t) {
     });
     const section = noComments(crispCss.slice(crispCss.indexOf('/* == crisp:9e-stats-membership == */')));
     const body = (sel) => { const at = section.indexOf('\n' + sel + ' {'); return at === -1 ? '' : section.slice(section.indexOf('{', at) + 1, section.indexOf('}', at)); };
-    ok(/background: var\(--text\);/.test(body('.milestone-badge.earned')) && /color: var\(--bg-panel\);/.test(body('.milestone-badge.earned .milestone-num')),
-      'a small number on a fill uses the ink / surface pair');
-    ok(/background: var\(--accent\);\s*color: var\(--accent-ink\);/.test(body('.stats-switcher-tab[aria-selected="true"]')), 'the chosen Stats page is the graphite segment of the board: accent + its own label ink');
-    ok(/background: var\(--sunken\)/.test(body('#tab-membership .cost-card')) && /background: var\(--sunken\)/.test(body('.settings-panel .app-row')), 'wells inside a card are the sunken ground');
+    ok(/background: var\(--sunken\); box-shadow: inset 0 0 0 var\(--hairline\) var\(--text\);/.test(body('.milestone-badge.earned')) && /color: var\(--text\);/.test(body('.milestone-badge.earned .milestone-num')),
+      'a reached milestone is LIT — the sunken well, an ink ring, the ink numeral (2026-12-13, P16: the look of a chosen filter, not a fill)');
+    ok(/background: var\(--sunken\);\s*box-shadow: none;/.test(body('.stats-switcher')) && /background: var\(--surface\);\s*color: var\(--text\);\s*box-shadow: var\(--shadow-soft\);/.test(body('.stats-switcher-tab[aria-selected="true"]')),
+      'the Stats switcher is the segmented control of P16 option c: a flat sunken track, the chosen page raised in the surface with the body ink');
+    ok(!/var\(--accent/.test(body('.stats-switcher-tab[aria-selected="true"]')), '…no accent fill on it (the accent is for the chosen day and a primary action)');
+    ok(/background: transparent;/.test(body('#tab-membership .cost-card')) && /box-shadow: inset var\(--hairline\) 0 0 0 var\(--line\);/.test(body('#tab-membership .cost-card + .cost-card')),
+      'no sunken box inside a surface (2026-12-13, P21): the cost figures sit on the card, a hairline between them');
+    ok(/background: var\(--surface\);[^}]*box-shadow: inset 0 0 0 calc\(var\(--space-1\) \/ 2\) var\(--text\);/.test(body('#tab-membership .cost-card.cost-main')), '…the figure that matters keeps its ink edge (a current state)');
+    ok(/background: transparent;[^}]*box-shadow: inset 0 var\(--hairline\) 0 0 var\(--line\);/.test(body('#tab-membership .cost-savings, #tab-membership .forecast-block')), '…and the savings and forecast lines sit under a hairline, not in a well');
+    ok(/background: var\(--sunken\)/.test(body('.settings-panel .app-row')), 'a row inside the Settings panel (a surface that floats) is still the sunken well');
   }
 
   t.section('css/crisp.css (9e): fingertips, focus, motion, no glass');
@@ -275,7 +281,7 @@ module.exports = function (t) {
       'Settings\' ×: a fingertip target with a smaller sunken disc inside it, and the line ×');
     ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.cc-swatch::before \{ transition: none; \}/.test(section), 'reduced motion is respected');
     ok(/\.year-review-modal \{[^}]*backdrop-filter: none;/.test(section) && /\.settings-overlay \{[^}]*backdrop-filter: none;/.test(section), 'no glass behind the wrap or the Settings panel: a plain scrim');
-    ok(/\.streak-card\.streak-main,\s*\.streak-card\.streak-main\.streak-live \{[^}]*box-shadow: var\(--shadow-soft\);[^}]*\}/.test(section) && !/streak[^{}]*\{[^}]*glow/.test(section),
+    ok(/\.streak-card\.streak-main,\s*\.streak-card\.streak-main\.streak-live \{[^}]*box-shadow: var\(--shadow-surface\);[^}]*\}/.test(section) && !/streak[^{}]*\{[^}]*glow/.test(section),
       'the live streak has no glow — the glow is for what is selected or yours');
   }
 
@@ -354,6 +360,48 @@ module.exports = function (t) {
     let gone = false;
     try { t.fs.accessSync(t.path.join(t.REPO_ROOT, 'fonts', 'bricolage.woff2')); } catch (e) { gone = true; }
     ok(gone, '…and so is fonts/bricolage.woff2');
+    // A canvas cannot read var(): the image's weights are the app's roles written out, one step lighter
+    // with the app (2026-12-13) — the wordmark alone at 900.
+    const canvasWeights = Array.from(new Set((tabsSrc.match(/ctx\.font = '(\d{3}) /g) || []).map((m) => m.replace(/\D+/g, '')))).sort();
+    eq(canvasWeights, ['400', '600', '700', '800'], 'the share images draw copy 400, labels 600, figures 700 and numerals 800 — the 900 and the 500 are gone, as in the app');
+  }
+
+  // ── P21 (2026-12-13): a section's title on the page, its content in ONE surface ──
+  t.section('Stats and Membership: a section title above its card, one surface style, one gap');
+  {
+    const section = noComments(crispCss.slice(crispCss.indexOf('/* == crisp:9e-stats-membership == */')));
+    const body = (sel) => { const at = section.indexOf('\n' + sel + ' {'); return at === -1 ? '' : section.slice(section.indexOf('{', at) + 1, section.indexOf('}', at)); };
+    // The markup: each section's title, then <div class="section-card"> around what it shows.
+    const wraps = [
+      ['renderHeatmap', /<div class="heatmap-title" role="heading" aria-level="3">When you train<\/div>[\s\S]*?html \+= '<div class="section-card"><div class="heatmap-grid"/],
+      ['renderClassTypeDistribution', /<div class="section-card">/],
+      ['renderVarietyTrend', /Instructors per month<\/div>';\s*html \+= '<div class="section-card"><div class="variety-chart">';/],
+      ['renderLapsedFavourites', /Lapsed favourites<\/div>';\s*html \+= '<div class="section-card"><div class="lapsed-list">';/],
+      ['renderCostTracker', /<div class="cost-title" role="heading" aria-level="3">Cost tracker<\/div>[\s\S]*?<div class="section-card"><div class="cost-cards">/],
+    ];
+    wraps.forEach((w) => {
+      const at = tabsSrc.indexOf('function ' + w[0] + '(');
+      const src = at === -1 ? '' : tabsSrc.slice(at, tabsSrc.indexOf('\n  function ', at + 10));
+      ok(w[1].test(src), w[0] + ': the title stands on the page, what it shows is in a .section-card under it');
+    });
+    eq((tabsSrc.match(/class="section-card"/g) || []).length, 6, 'six sections wear it: when you train, class types, variety, lapsed favourites, the cost tracker, the favourite instructors');
+    // The CSS: the section boxes are plain wrappers now, the card is the one surface.
+    const wrapper = body('#heatmapSection, #classTypeSection, #varietySection, #lapsedSection');
+    ok(/background: transparent;/.test(wrapper) && /box-shadow: none;/.test(wrapper) && /margin: 0 var\(--stats-inset\) var\(--space-stack\);/.test(wrapper),
+      'a Stats section is a transparent wrapper, --space-stack below the one before');
+    const msWrap = body('#tab-membership .cost-section,\n#tab-membership > .insights-section:not(#membershipInfo)');
+    ok(/background: transparent;/.test(msWrap) && /box-shadow: none;/.test(msWrap), '…as are the cost tracker and the favourite instructors on Membership');
+    const surfaces = body('.ms-account,\n#tab-membership .membership-card,\n.ms-list');
+    ok(/border-radius: var\(--radius-card\);/.test(surfaces) && /background: var\(--surface\);/.test(surfaces) && /box-shadow: var\(--shadow-surface\);/.test(surfaces),
+      'Membership\'s own surfaces (account, plan, a settings list) wear the same corner, fill and (no) shadow');
+    ['.stats-hero', '.stats-bar .stat-card.is-tile', '.streak-card.streak-main,\n.streak-card.streak-main.streak-live'].forEach((sel) => {
+      ok(/padding: var\(--space-7\);/.test(body(sel)), sel.split(',')[0] + ': the one padding (--space-7)');
+    });
+    ok(/margin-top: var\(--space-stack\);/.test(body('.stats-more')) && /gap: var\(--space-stack\);/.test(body('.stats-more')), 'the tiles under the hero are --space-stack apart, as every stacked card');
+    const msTitle = body('#tab-membership .ms-section > .ms-section-title:not(.ms-section-title-sub)');
+    ok(/font-family: var\(--font-display\);/.test(msTitle) && /font-size: var\(--type-heading\);/.test(msTitle) && /font-weight: var\(--weight-heading\);/.test(msTitle),
+      '"Appearance" and "Support Psync" are section titles in the one display style; the caption stays for a group inside a section');
+    ok(/\.ms-row, \.year-review-btn \{ font: inherit; \}/.test(section), 'two controls that fell back to the browser\'s 13.33px take the page\'s type, then a role size');
   }
 
   t.section('login.html: the Crisp chrome, fonts and pill button — CSP and framebust untouched');
