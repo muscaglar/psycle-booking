@@ -64,7 +64,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | If your task or question is… | Read | ≈ tokens |
 |---|---|---|
 | a first visit: what is in agents/, and in what order | agents/README.md | 2,050 |
-| "has the owner already decided this?" — before you change behaviour, copy, colour, time handling or the release flow | agents/decisions.md (grep it for the feature; read a section, not the file) | 14,350 |
+| "has the owner already decided this?" — before you change behaviour, copy, colour, time handling or the release flow | agents/decisions.md (grep it for the feature; read a section, not the file) | 15,800 |
 | picking the project up after a gap: the newest session-log entry, how to check what `main` holds, what is and is not proved, what is the owner's, your first hour | agents/HANDOVER.md | 7,750 |
 | "what next?" — candidate work, each with a size and a risk: propose from it, never start from it | agents/backlog.md | 5,750 |
 | anything risky: what has gone wrong here before (its first 20 lines, then the one section for your area) | agents/learnings.md | 12,650 |
@@ -76,7 +76,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | rebuilding the index (`npm run agents:index`), or re-proving that the split lost nothing | agents/tools/build-index.mjs · agents/tools/check-split.mjs | run them, do not read them (29,200 · 2,200) |
 | an old "CLAUDE.md → section" reference | agents/architecture/README.md | 800 |
 | any js/ module for the first time (state, events, wrappers) | core-patterns.md | 800 |
-| what a whole tab shows, before changing part of it | tab-structure.md | 2,050 |
+| what a whole tab shows, before changing part of it | tab-structure.md | 2,300 |
 | a flow end to end (booking, history sync, find similar) | user-flows.md | 550 |
 | booking, cancelling (which control cancels one seat, which the whole booking), clash warnings, no-layout studios | booking.md | 2,450 |
 | the class sheet, seat picker, `confirmModal`, the Booked sheet | sheets-and-dialogs.md | 3,050 |

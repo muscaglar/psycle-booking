@@ -83,6 +83,8 @@ declare global {
   var _statsPageStep: (dir: number) => string | null;
   /** The first-run welcome was really shown in this page session (app.js _onboardReveal): Discover's one-time swipe hint then keeps for a later launch. */
   var _psycleWelcomeSeen: boolean | undefined;
+  /** The filters a "find it" shortcut set aside (app.js _focusSearch), per dimension, until the member takes them back or changes them; saveFilters (interactions.js) stores these in place of the live ones. null = nothing set aside. Memory only. */
+  var _focusStash: Record<string, any> | null | undefined;
 
   /** iOS only (security.js creates it, native-bridge resolves it): the Preferences → localStorage restore has settled. */
   var _psycleNativeRestoreReady: Promise<void> | undefined;
