@@ -1,5 +1,5 @@
 /**
- * theme.js — UX polish: dark/light toggle, skeleton loading,
+ * theme.js — UX polish: the theme, skeleton loading,
  * empty-state illustrations, haptic feedback
  *
  * Loaded BEFORE app.js. Polls for global functions (search, render,
@@ -8,41 +8,35 @@
  *
  * Depends on: DOM only (wraps app.js functions once available)
  * Exposes on window (as bare globals):
- *   initTheme, toggleTheme, skeletonCardHTML, showSkeletonLoading,
+ *   initTheme, skeletonCardHTML, showSkeletonLoading,
  *   hideSkeletonLoading, renderEmptyState, haptic
  */
 
 // ── A. Themes ───────────────────────────────────────────────────
-// Every theme is a [data-theme="id"] token block in css/theme.css.
-// 'cloud' is the default (set as <html data-theme="cloud"> so the first
-// paint is correct). The header sun/moon button quick-flips between the
-// light/dark bases (Cloud ↔ Graphite); flavour themes are picked in
-// Membership → Theme (or deep-linked with ?theme=id).
+// The app wears ONE theme, Cloud (the owner's call, 2026-12-13): a
+// [data-theme="cloud"] token block in css/theme.css, set as
+// <html data-theme="cloud"> so the first paint is correct. There is no dark
+// mode and the phone's light / dark setting is not followed. The registry
+// stays, so the first-paint scripts, the settings import and the iOS bridge
+// keep reading one list.
 
 const THEME_KEY = 'psycle_theme';
 
-// `mono: true` = a near-monochrome theme by design: class types wear the
-// theme's own accent ladder there unless the member chose "bold" (section A2).
 const APP_THEMES = [
-  { id: 'cloud',     name: 'Cloud',     base: 'light', bg: '#e6e9ee', accent: '#1b2130' },
-  { id: 'graphite',  name: 'Graphite',  base: 'dark',  bg: '#12161f', accent: '#dde3ec' },
-  { id: 'terminal',  name: 'Terminal',  base: 'dark',  bg: '#060906', accent: '#2bd96b', mono: true },
-  { id: 'gameboy',   name: 'Handheld',  base: 'dark',  bg: '#0f380f', accent: '#9bbc0f', mono: true },
-  { id: 'blueprint', name: 'Blueprint', base: 'dark',  bg: '#0a1c30', accent: '#38bdf8' },
+  { id: 'cloud', name: 'Cloud', base: 'light', bg: '#e6e9ee', accent: '#1b2130' },
 ];
 
 const DEFAULT_THEME = 'cloud';
 window.APP_THEMES = APP_THEMES;
 
 // ── pure:theme-retired:start ── (DOM-free; tests/suites/10b-themes.js evaluates this block)
-// Two themes were retired in September 2026. An id of theirs that is still
-// SAVED, deep-linked (?theme=) or named by a settings backup keeps its meaning
-// — the member chose a light or a dark look — so it reads as the theme on the
-// same base. Left alone it would have stopped being a registry id, which
-// _resolveTheme treats as "no choice": the app would suddenly have followed the
-// system scheme instead. Own keys only (an id is untrusted text); the map is
-// handed to the settings import and mirrored by both first-paint scripts.
-var RETIRED_THEMES = { linen: 'cloud', synthwave: 'graphite' };
+// Every theme but Cloud is retired: Linen and Synthwave in September 2026,
+// Graphite, Terminal, Handheld (id gameboy) and Blueprint on 2026-12-13. An id
+// of theirs that is still SAVED, deep-linked (?theme=) or named by a settings
+// backup reads as Cloud, and the stored value is rewritten once. Own keys only
+// (an id is untrusted text); the map is handed to the settings import and
+// mirrored by both first-paint scripts.
+var RETIRED_THEMES = { linen: 'cloud', synthwave: 'cloud', graphite: 'cloud', terminal: 'cloud', gameboy: 'cloud', blueprint: 'cloud' };
 function _currentThemeId(id) {
   if (typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(RETIRED_THEMES, id)) return id;
   return RETIRED_THEMES[id];
@@ -58,15 +52,15 @@ function _themeById(id) {
 }
 
 function _applyTheme(id) {
-  // Always set an explicit attribute — Cloud (the default) is a real
-  // [data-theme="cloud"] block, so there is no attribute-less base.
+  // Always set an explicit attribute — Cloud is a real [data-theme="cloud"]
+  // block, so there is no attribute-less base.
   document.documentElement.setAttribute('data-theme', id);
   // Status area / PWA chrome follows the theme background
   const meta = document.querySelector('meta[name="theme-color"]');
   const t = _themeById(id);
   if (meta && t) meta.setAttribute('content', t.bg);
-  // The class-type colours follow the theme's base (light / dark palette
-  // side) and step aside on the mono themes — see section A2.
+  // The class-type colours follow the theme's base (the light palette side) —
+  // see section A2.
   _applyClassColours();
 }
 
@@ -84,68 +78,35 @@ function _savedThemeId() {
   return id;
 }
 
+// A saved registry id wins (a retired id counts as Cloud); anything else —
+// nothing saved, a legacy "dark" / "light", an unknown id — is the default.
+// The system's colour scheme is never consulted.
 function _resolveTheme() {
   const saved = _savedThemeId();
   if (_themeById(saved)) return saved;
-  // No (valid) preference — follow the system (dark → Graphite, else Cloud)
-  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'graphite';
   return DEFAULT_THEME;
 }
 
-window.getAppTheme = _resolveTheme;
-
-window.setAppTheme = function (id) {
-  if (!_themeById(id)) return;
-  // Applied first, saved second: with localStorage full the save threw and
-  // the tap did nothing at all. security.js's setter frees the app's own
-  // caches and retries, so the choice nearly always sticks as well.
-  _applyTheme(id);
-  try {
-    if (typeof window._psycleSafeSetItem === 'function') window._psycleSafeSetItem(THEME_KEY, id);
-    else localStorage.setItem(THEME_KEY, id);
-  } catch (e) {}
-  updateThemeIcon();
-  haptic('tap');
-  if (typeof PsycleEvents !== 'undefined') PsycleEvents.emit('theme:changed', id);
-};
-
 function initTheme() {
-  // ?theme=blueprint deep link (also handy for testing). An old link to a
-  // retired theme opens the one that replaced it.
+  // ?theme=cloud deep link (an old link to a retired theme opens Cloud, and
+  // saves it).
   try {
     const param = _currentThemeId(new URLSearchParams(location.search).get('theme'));
     if (param && _themeById(param)) localStorage.setItem(THEME_KEY, param);
   } catch (e) {}
 
   _applyTheme(_resolveTheme());
-  injectThemeToggle();
-  updateThemeIcon();
-
-  // Listen for system theme changes (auto-follows when no manual override)
-  if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () {
-      var saved = _savedThemeId();
-      if (!_themeById(saved)) {
-        var id = _resolveTheme();
-        _applyTheme(id);
-        updateThemeIcon();
-        // The Membership picker repaints on this (js/tabs.js), or its pressed
-        // chip stays on the theme the system just left.
-        if (typeof PsycleEvents !== 'undefined') PsycleEvents.emit('theme:changed', id);
-      }
-    });
-  }
 
   // iOS: after a storage purge the saved theme is only back in localStorage
   // once native-bridge (the last script) has restored it from Preferences —
-  // after the lines above ran, so that launch wore the system default. Only
-  // when it actually differs: no repaint on an ordinary launch.
+  // after the lines above ran. Resolving again rewrites a restored retired id
+  // (through the bridge's patched setter, so the mirror follows); the page is
+  // repainted only when the answer actually differs.
   if (window._psycleNativeRestoreReady) {
     window._psycleNativeRestoreReady.then(function () {
       var id = _resolveTheme();
       if (document.documentElement.getAttribute('data-theme') === id) return;
       _applyTheme(id);
-      updateThemeIcon();
     });
     // Same purge, same cure for the class colours (psycle_class_colours is
     // mirrored too). A no-op when what is on screen is already right.
@@ -162,60 +123,6 @@ function initTheme() {
         try { localStorage.setItem(THEME_KEY, early); } catch (e) {}
       });
     }
-  }
-}
-
-function toggleTheme() {
-  // Quick toggle flips between the light/dark bases Cloud ↔ Graphite
-  // (and exits any flavour theme).
-  const cur = _themeById(_resolveTheme());
-  const next = cur && cur.base === 'light' ? 'graphite' : 'cloud';
-  window.setAppTheme(next);
-}
-
-function injectThemeToggle() {
-  const header = document.querySelector('header');
-  if (!header || document.getElementById('themeToggleBtn')) return;
-  // Place on the right side, after the auth pill
-  const authPill = document.getElementById('authPill');
-  const btn = document.createElement('button');
-  btn.id = 'themeToggleBtn';
-  btn.className = 'theme-toggle';
-  btn.setAttribute('aria-label', 'Switch theme');
-  btn.setAttribute('title', 'Switch theme');
-  // Looked up at tap time, not bound now: reliability.js (loaded later) wraps
-  // window.toggleTheme to log the flip, and a handler holding THIS function
-  // never went through that wrapper — no tap on the button was ever logged.
-  btn.onclick = function () { window.toggleTheme(); };
-  // authPill is nested inside a wrapper div, NOT a direct child of <header> —
-  // inserting into header with a reference node from another parent throws
-  // NotFoundError (and the toggle never rendered). Insert next to the pill
-  // in its real parent instead.
-  if (authPill && authPill.parentNode) {
-    authPill.parentNode.insertBefore(btn, authPill.nextSibling);
-  } else {
-    header.appendChild(btn);
-  }
-}
-
-function updateThemeIcon() {
-  const btn = document.getElementById('themeToggleBtn');
-  if (!btn) return;
-  const cur = _themeById(_resolveTheme());
-  const isLight = !!(cur && cur.base === 'light');
-
-  // Sun = currently light, Moon = currently dark
-  const sunSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
-  const moonSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-
-  if (isLight) {
-    btn.innerHTML = sunSvg;
-    btn.title = 'Switch to dark theme';
-    btn.setAttribute('aria-label', 'Switch to dark theme');
-  } else {
-    btn.innerHTML = moonSvg;
-    btn.title = 'Switch to light theme';
-    btn.setAttribute('aria-label', 'Switch to light theme');
   }
 }
 
@@ -249,17 +156,15 @@ function updateThemeIcon() {
 //
 // Every value below is precomputed — no colour maths at runtime, no
 // color-mix(), no oklch() (iOS 15). tests/suites/9a-foundation.js checks every
-// swatch × role × base against the ink it carries:
+// swatch × role × side against the ink it carries:
 //   light  ink 700 / ink 500 on a tint ≥ 4.5, deep on a tint ≥ 7, white on base ≥ 4.5
-//   dark   text / muted of every dark theme on a tint ≥ 4.5, deep on a tint ≥ 7,
+//   dark   the widgets' dark-appearance inks on a tint ≥ 4.5, deep on a tint ≥ 7,
 //          white on base ≥ 4.5
 // `ring` and `drop` are the base at 18–26% and 50%: the glow of what is yours.
-// On a dark base `deep` is the pale ink of the hue (the light side's bold tint).
-//
-// Terminal and Handheld are near-monochrome by design (APP_THEMES `mono`):
-// there apply() writes nothing and css/theme.css maps every class type onto
-// the theme's own accent ladder — the pictograms still tell types apart —
-// unless the member explicitly chose "bold".
+// On the dark side `deep` is the pale ink of the hue (the light side's bold tint).
+// The app itself wears only the light side (Cloud is its one theme); the dark
+// side is read by the iOS and Android widgets, which follow the phone's
+// appearance (ios-app/www/native-bridge.js _snapClassColourFields).
 
 // ── pure:class-colours:start ── (DOM-free; tests/suites/9a-foundation.js evaluates this block)
 var CLASS_COLOUR_KEY = 'psycle_class_colours';
@@ -395,7 +300,7 @@ function _ccMerge(stored, partial) {
   return { v: 1, intensity: inc.intensity || cur.intensity || CLASS_COLOUR_DEFAULT_INTENSITY, map: map };
 }
 
-// Every custom property apply() manages (written, or removed on a mono theme).
+// Every custom property apply() manages.
 function _ccPropNames() {
   var names = [];
   CLASS_COLOUR_KEYS.forEach(function (k) {
@@ -405,30 +310,27 @@ function _ccPropNames() {
   return names;
 }
 
-// state (from _ccClean) + the theme's base ('light' | 'dark') + whether the
-// theme is mono → { intensity, mono, base, props: { '--ct-ride-tint': '#…', … } }.
+// state (from _ccClean) + the theme's base ('light' | 'dark')
+//   → { intensity, base, props: { '--ct-ride-tint': '#…', … } }.
 // "off" still carries the soft tint: chips and seats keep a pale class ground;
 // only the CARD goes neutral, and that is css/crisp.css's job
 // (html[data-ct-intensity="off"]).
-function _ccPlan(state, base, monoTheme) {
+function _ccPlan(state, base) {
   var side = base === 'dark' ? 'dark' : 'light';
   var intensity = CLASS_COLOUR_INTENSITIES.indexOf(state && state.intensity) !== -1 ? state.intensity : CLASS_COLOUR_DEFAULT_INTENSITY;
-  var mono = !!monoTheme && intensity !== 'bold';
   var props = {};
-  if (!mono) {
-    CLASS_COLOUR_KEYS.forEach(function (k) {
-      var name = state && state.map && _ccOwn(CLASS_COLOUR_PALETTE, state.map[k]) ? state.map[k] : CLASS_COLOUR_DEFAULTS[k];
-      var sw = CLASS_COLOUR_PALETTE[name][side];
-      props['--ct-' + k + '-tint'] = intensity === 'bold' ? sw.tintBold : sw.tintSoft;
-      props['--ct-' + k + '-wash'] = sw.tintBold;
-      props['--ct-' + k + '-base'] = sw.base;
-      props['--ct-' + k + '-deep'] = sw.deep;
-      props['--ct-' + k + '-ring'] = sw.ring;
-      props['--ct-' + k + '-drop'] = sw.drop;
-    });
-    props['--ct-on-base'] = CLASS_COLOUR_ON_BASE;
-  }
-  return { intensity: intensity, mono: mono, base: side, props: props };
+  CLASS_COLOUR_KEYS.forEach(function (k) {
+    var name = state && state.map && _ccOwn(CLASS_COLOUR_PALETTE, state.map[k]) ? state.map[k] : CLASS_COLOUR_DEFAULTS[k];
+    var sw = CLASS_COLOUR_PALETTE[name][side];
+    props['--ct-' + k + '-tint'] = intensity === 'bold' ? sw.tintBold : sw.tintSoft;
+    props['--ct-' + k + '-wash'] = sw.tintBold;
+    props['--ct-' + k + '-base'] = sw.base;
+    props['--ct-' + k + '-deep'] = sw.deep;
+    props['--ct-' + k + '-ring'] = sw.ring;
+    props['--ct-' + k + '-drop'] = sw.drop;
+  });
+  props['--ct-on-base'] = CLASS_COLOUR_ON_BASE;
+  return { intensity: intensity, base: side, props: props };
 }
 // ── pure:class-colours:end ──
 
@@ -447,9 +349,9 @@ function _applyClassColours(unsaved) {
   var root = document.documentElement;
   var theme = _themeById(root.getAttribute('data-theme')) || _themeById(DEFAULT_THEME);
   var state = _ccClean(unsaved || _ccReadStored());
-  var plan = _ccPlan(state, theme.base, !!theme.mono);
+  var plan = _ccPlan(state, theme.base);
   if (root.getAttribute('data-ct-intensity') !== plan.intensity) root.setAttribute('data-ct-intensity', plan.intensity);
-  var sig = plan.base + '|' + (plan.mono ? 'mono' : 'palette') + '|' + JSON.stringify(state);
+  var sig = plan.base + '|' + JSON.stringify(state);
   if (sig === _ccLastSig) return plan;
   _ccLastSig = sig;
   _ccPropNames().forEach(function (name) {
@@ -457,7 +359,7 @@ function _applyClassColours(unsaved) {
     else root.style.removeProperty(name);
   });
   if (typeof PsycleEvents !== 'undefined') {
-    PsycleEvents.emit('classcolours:changed', { intensity: state.intensity, map: state.map, base: plan.base, mono: plan.mono });
+    PsycleEvents.emit('classcolours:changed', { intensity: state.intensity, map: state.map, base: plan.base });
   }
   return plan;
 }
@@ -484,8 +386,8 @@ window.PsycleClassColours = {
 
   // partial = { intensity?: 'off'|'soft'|'bold', map?: { ride: 'sky', … } }.
   // Invalid parts are ignored. Returns the state now in effect. With
-  // localStorage full the choice is still shown for this page (as setAppTheme
-  // does); security.js's setter frees the app's own caches and retries first.
+  // localStorage full the choice is still shown for this page; security.js's
+  // setter frees the app's own caches and retries first.
   set: function (partial) {
     var next = _ccMerge(_ccReadStored(), partial || {});
     var saved = _ccSave(next);
@@ -511,7 +413,7 @@ window.PsycleClassColours = {
   clean: function (value) { return _ccStorable(value); },
 
   // The literal colours in effect for one class type, read back from the page
-  // (so the mono themes and the CSS defaults answer too) — for a canvas, which
+  // (so the CSS defaults answer too) — for a canvas, which
   // cannot paint var(). { key, swatch, tint, base, deep, onBase }
   // Remembered per theme + plan: a list that asks once per row (the Stats
   // bars, the instructor tags) costs one style read per class type.

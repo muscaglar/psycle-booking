@@ -6,9 +6,11 @@
 // iOS mirror.
 //
 // Why a contrast matrix: the member may give ANY class type ANY swatch at any
-// intensity in any of the five themes, and nothing fails when a colour is merely
-// unreadable. So every swatch × role × base is checked against the ink it
-// carries, from the shipped values — no sampling.
+// intensity, and nothing fails when a colour is merely unreadable. So every
+// swatch × role × base is checked against the ink it carries, from the shipped
+// values — no sampling. The app wears Cloud alone (2026-12-13), the light side;
+// the dark side is still read — by the iPhone and Android widgets at night —
+// and is held against the widgets' own night inks (Swift's PsycleChrome).
 module.exports = function (t) {
   const { ok, eq } = t;
   const themeCss = t.readSource('css/theme.css');
@@ -19,6 +21,7 @@ module.exports = function (t) {
   const bridge = t.readSource('ios-app/www/native-bridge.js');
   const finder = t.readSource('psycle-finder.html');
   const login = t.readSource('login.html');
+  const chromeSwift = t.readSource('ios-app/ios/App/PsycleShared/PsycleClassType.swift');
   const noComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
   // ── WCAG 2.x contrast ────────────────────────────────────────────────────
@@ -53,7 +56,7 @@ module.exports = function (t) {
   }
   const registry = [];
   themeJs.replace(/\{\s*id:\s*'([a-z]+)'[^}]*?base:\s*'(light|dark)'[^}]*?bg:\s*'(#[0-9a-f]{6})'([^}]*)\}/g, (m, id, base, bg, rest) => {
-    registry.push({ id, base, bg, mono: /mono:\s*true/.test(rest) });
+    registry.push({ id, base, bg });
     return m;
   });
 
@@ -88,7 +91,7 @@ module.exports = function (t) {
     eq(shipped.filter((f) => themeCss.indexOf("../fonts/" + f) === -1), [], 'every fonts/*.woff2 that ships is used by a face (' + shipped.join(', ') + ')');
     ok(/^'Sofia Sans Condensed', /.test(root['--font-display']) && /^'Sofia Sans', /.test(root['--font-body']),
       '--font-display → Sofia Sans Condensed, --font-body → Sofia Sans (' + root['--font-display'] + ' · ' + root['--font-body'] + ')');
-    ['terminal', 'gameboy'].forEach((id) => ok(/^ui-monospace/.test(tokensOf(themeCss, '[data-theme="' + id + '"]')['--font-body'] || ''), id + ' keeps its mono body'));
+    ok(!/--font-body\s*:/.test(noComments(themeCss.slice(themeCss.indexOf('\n[data-theme="cloud"] {')))), 'no theme block swaps the body face (Terminal\'s and Handheld\'s monospace went with them)');
     // Components never name a face: the two tokens are the only way in.
     ['styles', 'features', 'tabs', 'settings', 'explore', 'redesign', 'crisp'].forEach((name) => {
       ok(!/Sofia Sans/.test(noComments(t.readSource('css/' + name + '.css'))), 'css/' + name + '.css reaches the faces through --font-display / --font-body only');
@@ -100,7 +103,7 @@ module.exports = function (t) {
   }
 
   // ── Tokens ───────────────────────────────────────────────────────────────
-  t.section('Tokens: the StyleGuide scale, the glow recipe, the chrome of Cloud and Graphite');
+  t.section('Tokens: the StyleGuide scale, the glow recipe, the chrome of Cloud');
   {
     eq([root['--type-time'], root['--type-time-sheet'], root['--type-numeral'], root['--type-heading'], root['--type-title'], root['--type-body'], root['--type-caption']],
       ['34px', '60px', '88px', '21px', '17px', '15px', '13px'], 'type roles: card time 34, sheet time 60, stat numeral 88, heading 21, title 17, body 15, caption 13');
@@ -122,11 +125,8 @@ module.exports = function (t) {
       ['#e6e9ee', '#fcfdfe', '#d9dee6', '#d3d9e1', '#1b2130', '#3a4252', '#566073'], 'Cloud is the boards\' chrome: ground, surface, sunken, hairline, ink 900 / 700 / 500');
     eq([cloud['--accent'], cloud['--accent-ink']], ['#1b2130', '#ffffff'], 'Cloud has no hue of its own: the accent is the ink, labelled white');
     eq([cloud['--sunken'], cloud['--ground']], [cloud['--bg-deep'], cloud['--bg']], '--sunken / --ground name the boards\' roles');
-    const graphite = themeTokens('graphite');
-    ok(lum(graphite['--bg']) > 0.004 && lum(graphite['--bg']) < lum(graphite['--bg-panel']) && graphite['--bg'] !== '#000000', 'Graphite: a deep ground that is not pure black, under a lighter surface');
-    eq(graphite['--bg-panel'], cloud['--text'], 'Graphite\'s surface is Cloud\'s ink 900 — one system, turned over');
-    // Both wear an inverse toast: its own ink and glyph inks have to hold on it.
-    ['cloud', 'graphite'].forEach((id) => {
+    // Cloud wears an inverse toast: its own ink and glyph inks have to hold on it.
+    ['cloud'].forEach((id) => {
       const tk = themeTokens(id);
       ['--toast-ink', '--toast-ok', '--toast-err'].forEach((k) => {
         const r = contrast(tk[k], tk['--toast-bg']);
@@ -175,8 +175,13 @@ module.exports = function (t) {
 
   t.section('Class colours: every swatch × role × base against the ink it carries');
   {
-    const light = registry.filter((th) => th.base === 'light'), dark = registry.filter((th) => th.base === 'dark');
-    ok(light.length >= 1 && dark.length >= 4, 'registry read (' + registry.map((x) => x.id + ':' + x.base).join(', ') + ')');
+    // The light side is worn by the app's themes (Cloud); the dark side by the
+    // widgets at night, on their own surface with their own two inks.
+    const swiftHex = (name) => ((new RegExp('static let ' + name + ' = PsycleRGB\\(hex: "(#[0-9A-Fa-f]{6})"\\)').exec(chromeSwift) || [])[1] || '').toLowerCase();
+    const NIGHT = { id: 'widget night', tk: { '--text': swiftHex('inkOnDark'), '--text-muted': swiftHex('ink2OnDark'), '--bg-panel': swiftHex('surfaceDark') } };
+    ok([NIGHT.tk['--text'], NIGHT.tk['--text-muted'], NIGHT.tk['--bg-panel']].every((x) => HEX.test(x)), 'the widgets\' night surface and inks are read from Swift (' + JSON.stringify(NIGHT.tk) + ')');
+    const light = registry.filter((th) => th.base === 'light').map((th) => ({ id: th.id, tk: themeTokens(th.id) })), dark = [NIGHT];
+    ok(light.length >= 1 && registry.filter((th) => th.base === 'dark').length === 0, 'registry read (' + registry.map((x) => x.id + ':' + x.base).join(', ') + ') — no app theme is dark');
     const ON_BASE = cc.CLASS_COLOUR_ON_BASE;
     let pairs = 0;
     const worst = { v: 99, what: '' };
@@ -192,14 +197,14 @@ module.exports = function (t) {
         ['tintSoft', 'tintBold'].forEach((tint) => {
           need(contrast(sw.deep, sw[tint]), 7, n + ' · ' + side + ': deep ' + sw.deep + ' on ' + tint + ' ' + sw[tint]);
           row[1].forEach((th) => {
-            const tk = themeTokens(th.id);
-            // --ct-ink / --ct-ink-2: the two inks css/crisp.css promises on a tinted card.
+            const tk = th.tk;
+            // --ct-ink / --ct-ink-2: the two inks css/crisp.css promises on a tinted card (a widget's ink / ink2 at night).
             need(contrast(tk['--text'], sw[tint]), 4.5, n + ' · ' + th.id + ': --text on ' + tint + ' ' + sw[tint]);
             need(contrast(tk['--text-muted'], sw[tint]), 4.5, n + ' · ' + th.id + ': --text-muted on ' + tint + ' ' + sw[tint]);
           });
         });
         // Intensity "off": the hue ink sits on the theme's neutral surface instead.
-        row[1].forEach((th) => need(contrast(sw.deep, themeTokens(th.id)['--bg-panel']), 4.5, n + ' · ' + th.id + ': deep ' + sw.deep + ' on --bg-panel (intensity "off")'));
+        row[1].forEach((th) => need(contrast(sw.deep, th.tk['--bg-panel']), 4.5, n + ' · ' + th.id + ': deep ' + sw.deep + ' on --bg-panel (intensity "off")'));
       });
       // Cloud's quietest copy ink (the boards' ink 500) still reads on a tint.
       ['tintSoft', 'tintBold'].forEach((tint) => need(contrast(themeTokens('cloud')['--text-ghost'], PALETTE[n].light[tint]), 4.5, n + ' · cloud: ink 500 on ' + tint));
@@ -213,7 +218,7 @@ module.exports = function (t) {
     // Intensity "off", a [data-ct] ROW on a surface panel (the usual-week rows, an instructor's class rows):
     // the row steps down to a ground of its own, which is OUTSIDE the --ct-card contract above — and it
     // carries --ct-ink (--text), --ct-ink-2 (--text-muted) and --ct-deep copy. Read the ground each rule
-    // really uses. (--surface-2 looked right and was 3.77:1 for --text-muted on Handheld.)
+    // really uses.
     const flatCrisp = noComments(crispCss);
     [['#usualWeekCard .usual-week-entry', 'the usual-week rows'], ['.instructor-class-item', 'an instructor\'s class rows']].forEach((row) => {
       const m = new RegExp('html\\[data-ct-intensity="off"\\] ' + row[0].replace(/[.#]/g, '\\$&') + ' \\{ background: var\\((--[a-z0-9-]+)\\); \\}').exec(flatCrisp);
@@ -224,35 +229,11 @@ module.exports = function (t) {
         ok(HEX.test(ground || ''), th.id + ': ' + m[1] + ' resolves to a colour (' + ground + ')');
         need(contrast(tk['--text'], ground), 4.5, th.id + ' · off · ' + row[1] + ': --text on ' + m[1]);
         need(contrast(tk['--text-muted'], ground), 4.5, th.id + ' · off · ' + row[1] + ': --text-muted on ' + m[1]);
-        // --ct-deep there: the swatch's deep ink, or on a mono theme the theme's own (--text-heading).
-        need(contrast(tk['--text-heading'], ground), 4.5, th.id + ' · off · ' + row[1] + ': --text-heading (mono deep) on ' + m[1]);
+        // --ct-deep there: the swatch's deep ink.
         NAMES.forEach((n) => need(contrast(PALETTE[n][th.base].deep, ground), 4.5, n + ' · ' + th.id + ' · off · ' + row[1] + ': deep on ' + m[1]));
       });
     });
-    ok(pairs > 400, pairs + ' ink / ground pairs checked — every swatch, role, base and theme; the tightest is ' + worst.what + ' at ' + worst.v.toFixed(2) + ':1');
-
-    // Terminal and Handheld, as they ship (mono): their OWN ladder.
-    const monoBlock = (/\nhtml:is\(\[data-theme="terminal"\], \[data-theme="gameboy"\]\) \{([^}]*)\}/.exec(themeCss) || [])[1] || '';
-    registry.filter((th) => th.mono).forEach((th) => {
-      const tk = themeTokens(th.id);
-      const own = (/\nhtml\[data-theme="([a-z]+)"\] \{([^}]*)\}/g, (function () {
-        const m = new RegExp('\\nhtml\\[data-theme="' + th.id + '"\\] \\{([^}]*)\\}').exec(themeCss);
-        const out = {};
-        ((m || [])[1] || '').replace(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g, (x, k, v) => { out[k] = v.trim(); return x; });
-        return out;
-      })());
-      const lit = (v) => { const m = /^var\((--[a-z0-9-]+)\)$/.exec(v || ''); return m ? (own[m[1]] ? lit(own[m[1]]) : tk[m[1]]) : v; };
-      const tint = lit('var(--ct-mono-tint)'), wash = lit('var(--ct-mono-wash)');
-      ok(HEX.test(tint) && HEX.test(wash), th.id + ': the mono tint / wash resolve to the theme\'s own tokens (' + tint + ', ' + wash + ')');
-      ok(contrast(tk['--text'], tint) >= 4.5 && contrast(tk['--text-muted'], tint) >= 4.5, th.id + ' (mono): --text and --text-muted hold 4.5:1 on its card ground');
-      ok(contrast(tk['--text-heading'], tint) >= 4.5 && contrast(tk['--text-heading'], wash) >= 4.5, th.id + ' (mono): the deep ink (--text-heading) holds on the card and on the calm tile');
-      // Same exception 1f-contrast-tokens.js makes: Terminal keeps its white-on-neon accent (large-text AA).
-      const min = th.id === 'terminal' ? 3 : 4.5;
-      ok(contrast(tk['--accent-ink'], tk['--accent']) >= min, th.id + ' (mono): --accent-ink on --accent (the base fill) ≥ ' + min);
-    });
-    cc._ccPropNames().forEach((name) => ok(new RegExp('(^|[;\\s])' + name + ':').test(monoBlock), 'the mono block sets ' + name));
-    ok(/--ct-on-base:\s*var\(--accent-ink\)/.test(monoBlock) && /--ct-ride-base:\s*var\(--accent\)/.test(monoBlock) && /--ct-ride-deep:\s*var\(--text-heading\)/.test(monoBlock),
-      'mono = the theme\'s accent ladder: base → --accent, label → --accent-ink, deep → --text-heading');
+    ok(pairs >= NAMES.length * 18, pairs + ' ink / ground pairs checked — every swatch, role, base, Cloud and the widgets at night; the tightest is ' + worst.what + ' at ' + worst.v.toFixed(2) + ':1');
   }
 
   t.section('Class colours: stored data is untrusted');
@@ -286,25 +267,20 @@ module.exports = function (t) {
     const names = Array.from(cc._ccPropNames());
     eq(names.length, KEYS.length * 6 + 1, 'six roles per class type + --ct-on-base (' + names.length + ' properties)');
     const def = cc._ccClean(null);
-    const soft = cc._ccPlan(def, 'light', false), bold = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold' }), 'light', false), off = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'off' }), 'light', false);
+    const soft = cc._ccPlan(def, 'light'), bold = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold' }), 'light'), off = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'off' }), 'light');
     eq(Object.keys(j(soft.props)).sort(), names.slice().sort(), 'a plan sets every managed property — nothing is left over from the plan before');
     eq([soft.props['--ct-ride-tint'], bold.props['--ct-ride-tint'], off.props['--ct-ride-tint']], [PALETTE.cobalt.light.tintSoft, PALETTE.cobalt.light.tintBold, PALETTE.cobalt.light.tintSoft],
       'tint: pale at "soft", the boards\' at "bold"; "off" keeps the pale one for chips and seats (the CARD goes neutral in css/crisp.css)');
     eq([soft.props['--ct-ride-wash'], bold.props['--ct-ride-wash']], [PALETTE.cobalt.light.tintBold, PALETTE.cobalt.light.tintBold], 'wash is always the full tint (the calm tile of "soft")');
-    eq([soft.intensity, bold.intensity, off.intensity, soft.base, soft.mono], ['soft', 'bold', 'off', 'light', false], 'the plan names the intensity for html[data-ct-intensity]');
-    const dark = cc._ccPlan(def, 'dark', false);
+    eq([soft.intensity, bold.intensity, off.intensity, soft.base], ['soft', 'bold', 'off', 'light'], 'the plan names the intensity for html[data-ct-intensity]');
+    eq(Object.keys(j(soft)).sort(), ['base', 'intensity', 'props'], 'a plan is { intensity, base, props } — no mono branch is left (Terminal and Handheld are retired)');
+    const dark = cc._ccPlan(def, 'dark');
     eq([dark.props['--ct-strength-base'], dark.props['--ct-strength-deep'], dark.props['--ct-on-base']], [PALETTE.ember.dark.base, PALETTE.ember.dark.deep, '#FFFFFF'], 'a dark base takes the dark side of the same swatch');
-    eq(cc._ccPlan(def, 'sepia', false).base, 'light', 'an unknown base reads as light');
-    const custom = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold', map: { hiit: 'rose' } }), 'light', false);
+    eq(cc._ccPlan(def, 'sepia').base, 'light', 'an unknown base reads as light');
+    const custom = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold', map: { hiit: 'rose' } }), 'light');
     eq([custom.props['--ct-hiit-base'], custom.props['--ct-ride-base']], [PALETTE.rose.light.base, PALETTE.cobalt.light.base], 'a chosen swatch moves that class type only');
-    const forged = cc._ccPlan({ intensity: 'loud', map: { ride: 'constructor' } }, 'light', false);
+    const forged = cc._ccPlan({ intensity: 'loud', map: { ride: 'constructor' } }, 'light');
     eq([forged.intensity, forged.props['--ct-ride-base']], ['soft', PALETTE.cobalt.light.base], 'a state that skipped the cleaner still cannot name a non-swatch');
-    // Mono themes
-    const mono = cc._ccPlan(def, 'dark', true), monoOff = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'off' }), 'dark', true), monoBold = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold' }), 'dark', true);
-    eq([mono.mono, Object.keys(j(mono.props)), monoOff.mono, Object.keys(j(monoOff.props))], [true, [], true, []], 'Terminal / Handheld at "soft" or "off": nothing is written — the stylesheet\'s accent ladder stands');
-    eq([monoBold.mono, monoBold.props['--ct-ride-base']], [false, PALETTE.cobalt.dark.base], '…unless the member explicitly chose "bold"');
-    eq(registry.filter((th) => th.mono).map((th) => th.id), ['terminal', 'gameboy'], 'APP_THEMES marks exactly Terminal and Handheld as mono');
-
     // The stylesheet's defaults ARE the default plan (what paints before theme.js has run).
     const block = (re) => {
       const body = (re.exec(themeCss) || [])[1] || '';
@@ -313,9 +289,8 @@ module.exports = function (t) {
       return out;
     };
     eq(block(/\nhtml \{\n(\s*--ct-ride-tint[^}]*)\}/), j(soft.props), 'css/theme.css `html { --ct-* }` = the default plan on a light base, value for value');
-    eq(block(/\nhtml:is\(\[data-theme="graphite"\], \[data-theme="blueprint"\]\) \{([^}]*)\}/), j(dark.props), '…and the dark block = the default plan on a dark base');
-    eq(registry.filter((th) => th.base === 'dark' && !th.mono).map((th) => th.id), ['graphite', 'blueprint'], 'that block lists every dark theme that is not mono');
-    ok(themeCss.indexOf('\nhtml {\n  --ct-ride-tint') > themeCss.lastIndexOf('\n[data-theme="blueprint"] {'), 'the --ct-* defaults come AFTER every theme token block (suites find a theme block as the first "[data-theme=…] {")');
+    ok(!/\nhtml:is\(\[data-theme=/.test(themeCss), '…and there is no dark --ct-* block: no theme has a dark base any more (the widgets read the dark side from the palette itself)');
+    ok(themeCss.indexOf('\nhtml {\n  --ct-ride-tint') > themeCss.lastIndexOf('\n[data-theme="cloud"] {'), 'the --ct-* defaults come AFTER the theme token block (suites find a theme block as the first "[data-theme=…] {")');
   }
 
   t.section('Class colours: window.PsycleClassColours against a fake page');
@@ -360,20 +335,14 @@ module.exports = function (t) {
     eq([state.intensity, state.map.ride, state.map.yoga], ['bold', 'sky', 'jade'], 'set() returns the state in effect (the invalid swatch ignored)');
     eq(JSON.parse(w.store.psycle_class_colours), { v: 1, intensity: 'bold', map: { ride: 'sky' } }, '…stores ONLY the member\'s own choices');
     eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-tint'], w.style.props['--ct-yoga-tint']], ['bold', PALETTE.sky.light.tintBold, PALETTE.jade.light.tintBold], '…and repaints at once');
-    eq([w.log.events.length, w.log.events[1][1].intensity, w.log.events[1][1].map.ride, w.log.events[1][1].base], [2, 'bold', 'sky', 'light'], '…announcing { intensity, map, base, mono }');
+    eq([w.log.events.length, w.log.events[1][1].intensity, w.log.events[1][1].map.ride, w.log.events[1][1].base], [2, 'bold', 'sky', 'light'], '…announcing { intensity, map, base }');
     eq(JSON.parse(JSON.stringify(api.get())).map.ride, 'sky', 'get() reads it back');
     eq(JSON.parse(JSON.stringify(api.resolve('RIDE'))), { key: 'ride', swatch: 'sky', tint: PALETTE.sky.light.tintBold, base: PALETTE.sky.light.base, deep: PALETTE.sky.light.deep, onBase: '#FFFFFF' },
       'resolve("RIDE") → the literal colours on the page (trimmed), for a canvas');
-    // theme base switch
+    // a retired theme's id on <html> (a page painted before the change): Cloud's side, nothing to repaint
     t.vm.runInContext('_applyTheme("graphite")', w.ctx);
-    eq([w.style.props['--ct-ride-base'], w.log.events.length, w.log.events[2][1].base], [PALETTE.sky.dark.base, 3, 'dark'], 'Cloud → Graphite: the same swatches, their dark side');
-    eq(api.resolve('ride').base, PALETTE.sky.dark.base, '…and resolve() does not answer from the theme before');
-    // mono
-    api.set({ intensity: 'soft' });
-    t.vm.runInContext('_applyTheme("gameboy")', w.ctx);
-    eq([Object.keys(w.style.props).length, w.attrs['data-ct-intensity'], w.log.events[w.log.events.length - 1][1].mono], [0, 'soft', true], 'Handheld at "soft": every inline property is REMOVED so the stylesheet\'s accent ladder shows');
-    api.set({ intensity: 'bold' });
-    eq([Object.keys(w.style.props).length, w.style.props['--ct-ride-base']], [49, PALETTE.sky.dark.base], 'Handheld, "bold" chosen: the palette comes back');
+    eq([w.style.props['--ct-ride-base'], w.log.events.length], [PALETTE.sky.light.base, 2], 'an id that is no theme any more paints Cloud\'s (light) side — nothing changes, nothing is announced');
+    eq(api.resolve('ride').base, PALETTE.sky.light.base, '…and resolve() answers the light side');
     // reset
     t.vm.runInContext('_applyTheme("cloud")', w.ctx);
     const kept = api.reset({ keepIntensity: true });
@@ -391,9 +360,9 @@ module.exports = function (t) {
     t.vm.runInContext('_applyTheme("cloud")', w.ctx);
     eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-base']], ['soft', PALETTE.cobalt.light.base], 'unparseable JSON in the key → the defaults, no throw');
     // wiring
-    ok(/function _applyTheme\(id\) \{[\s\S]*?_applyClassColours\(\);\n\}/.test(themeJs), '_applyTheme ends by applying the class colours (light ↔ dark, mono themes)');
+    ok(/function _applyTheme\(id\) \{[\s\S]*?_applyClassColours\(\);\n\}/.test(themeJs), '_applyTheme ends by applying the class colours');
     ok(/_psycleNativeRestoreReady\.then\(function \(\) \{ _applyClassColours\(\); \}\);/.test(themeJs), 'iOS: re-applied once the Preferences → localStorage restore has settled');
-    eq((themeJs.match(/\{\s*id:\s*'/g) || []).length, 5, 'theme.js still has exactly five "{ id: \'…\' }" literals — one per theme (a dozen suites read the registry with that pattern)');
+    eq((themeJs.match(/\{\s*id:\s*'/g) || []).length, 1, 'theme.js has exactly one "{ id: \'…\' }" literal — Cloud\'s (a dozen suites read the registry with that pattern)');
   }
 
   // ── Mapping block + primitives ───────────────────────────────────────────
@@ -439,7 +408,7 @@ module.exports = function (t) {
     ok(/\.chip\.is-compact::after \{[^}]*inset: calc\(var\(--space-1\) \* -1\) 0;/.test(foundation), 'the shorter summary chip keeps a full-height hit area');
     ['.pill-btn', '.chip', '.seg-btn', '.ct-card'].forEach((sel) => ok(new RegExp(sel.replace('.', '\\.') + ':focus-visible \\{ outline: var\\(--focus-ring\\)').test(foundation), sel + ' shows the focus ring'));
     eq(root['--focus-ring'], '2px solid var(--text)', 'the ring is the body ink — the one colour held to 4.5:1 on every tint above');
-    // …but NOT on an accent fill: Cloud's and Handheld's --accent IS --text (1.00:1), Graphite's nearly (1.14:1).
+    // …but NOT on an accent fill: Cloud's --accent IS --text (1.00:1).
     // Wherever the ring is drawn INSIDE a control (a negative outline-offset) whose selected state is an accent
     // fill, that state must switch the ring to --accent-ink. Every rule of the sheet, @media kept as context.
     {
@@ -558,7 +527,7 @@ module.exports = function (t) {
     ok(/classColours: window\.PsycleClassColours \? window\.PsycleClassColours\.clean : null/.test(settingsJs), 'importSettings hands the engine\'s cleaner to the planner');
     const imp = t.loadPure('js/settings.js', 'import-validate');
     const clean = { history: (v) => (Array.isArray(v) ? v : []), idList: (v) => (Array.isArray(v) ? v : []), bikePrefs: (v) => v || {}, classColours: cc._ccStorable };
-    const plan = (file, device) => imp._planSettingsImport(file, (k) => (device || {})[k] || '', { clean, themes: ['cloud', 'graphite'], historyMax: 2000 });
+    const plan = (file, device) => imp._planSettingsImport(file, (k) => (device || {})[k] || '', { clean, themes: ['cloud'], historyMax: 2000 });
     const GOOD = JSON.stringify({ v: 1, intensity: 'bold', map: { ride: 'sky', yoga: 'hotpink' }, extra: '<b>' });
     let pl = plan({ psycle_class_colours: GOOD });
     eq([JSON.parse(pl.writes.psycle_class_colours), pl.added.colours, pl.accepted, pl.skipped], [{ v: 1, intensity: 'bold', map: { ride: 'sky' } }, 1, 1, []], 'an empty device takes the CLEANED choices (unknown swatch and stray members dropped)');

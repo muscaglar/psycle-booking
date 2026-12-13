@@ -195,17 +195,17 @@
     membershipPanel.className = 'tab-panel';
     // Membership = the user's relationship with Psycle: plan, usage,
     // and their favourite instructors. App-focused settings
-    // (theme, reminders, data) live in the Settings panel.
+    // (reminders, calendar, data) live in the Settings panel.
     membershipPanel.innerHTML =
       '<div id="membershipSignin" class="tab-empty" style="display:none"></div>' +
       // Who, their plan, then what it costs per class (the tracker used to sit
       // above the member's own name).
       '<div id="membershipInfo" class="insights-section" style="display:none"></div>' +
       '<div id="costSection" class="cost-section" style="display:none"></div>' +
-      // Appearance (theme cards) — moved out of the Settings overlay
+      // Appearance: the class colours. (The app has one theme, Cloud — the
+      // theme picker that stood above them went with the others, 2026-12-13.)
       '<div class="ms-section">' +
         '<div class="ms-section-title" role="heading" aria-level="3">Appearance</div>' +
-        '<div id="themePicker"></div>' +
         // Class colours (Crisp Colour): strength + one swatch per class type.
         // Filled by renderClassColours; everything goes through
         // window.PsycleClassColours (js/theme.js).
@@ -1635,7 +1635,7 @@
     return fmt(range.start, 'day');
   }
   // "Newly opened · Fri 25 Sept – Thu 1 Oct" as two halves that each stay whole.
-  // In the mono themes on a phone that label is wider than its track: it then
+  // On a narrow phone that label can be wider than its track: it then
   // breaks BETWEEN the halves — the "·" kept with the words before it, so no
   // line starts on a bare dot — never in the middle of a date. One half = a
   // label with nothing to split.
@@ -2195,7 +2195,7 @@
             'Psycle\'s normal 12-hour cancellation policy applies to every one.' +
             // What a waitlist join means — shown only WHILE a waitlist row is ticked
             // (syncGo): everything but the list is pinned, and on a short phone these
-            // four lines (seven in the mono themes) took the list's last room for a
+            // four lines took the list's last room for a
             // sentence about a box nobody had ticked.
             (anyWaitlist ? '<span data-uw-waitlist-note hidden>' + escapeHTML(UW_WAITLIST_NOTE) + '</span>' : '') +
           '</span></div>' +
@@ -2986,8 +2986,8 @@
     var container = document.getElementById('membershipInfo');
     if (!container) return;
 
-    // Appearance picker + Sign-out live in the Membership tab now.
-    if (typeof renderThemePicker === 'function') renderThemePicker();
+    // The class colours + Sign-out live in the Membership tab now.
+    if (typeof renderClassColours === 'function') renderClassColours();
     var _signOut = document.getElementById('signOutRow');
     // A kept-but-unconfirmed token (can't reach Psycle) is still a session the
     // member must be able to end.
@@ -3358,38 +3358,6 @@
     return html;
   }
 
-  // ── Theme picker (Membership → App) ───────────────────────────
-
-  function renderThemePicker() {
-    var box = document.getElementById('themePicker');
-    if (!box || !window.APP_THEMES) return;
-    var current = (typeof getAppTheme === 'function') ? getAppTheme() : 'dark';
-    box.innerHTML =
-      '<div class="theme-chips">' +
-      window.APP_THEMES.map(function (t) {
-        // aria-pressed: the chosen theme was a border colour only. _pickTheme
-        // re-renders the whole picker, so it can't go stale.
-        // The swatch is a miniature of the theme's own chrome: it carries
-        // data-theme, so css/theme.css's token block for THAT theme applies
-        // inside it (ground, a surface card with an ink line, the accent pill).
-        // No colour is copied here — and Cloud and Graphite, whose accent is
-        // their ink, no longer lose a dot against a chip of the same tone.
-        return '<button class="theme-chip' + (t.id === current ? ' active' : '') + '" aria-pressed="' + (t.id === current) + '" onclick="window._pickTheme(\'' + t.id + '\')">' +
-          '<span class="theme-swatch" data-theme="' + t.id + '" aria-hidden="true">' +
-            '<span class="theme-swatch-card"><span class="theme-swatch-ink"></span><span class="theme-swatch-pill"></span></span>' +
-          '</span>' +
-          '<span class="theme-chip-name">' + t.name + '</span>' +
-        '</button>';
-      }).join('') +
-      '</div>';
-    renderClassColours();
-  }
-
-  window._pickTheme = function (id) {
-    if (typeof setAppTheme === 'function') setAppTheme(id);
-    renderThemePicker();
-  };
-
   // ── Class colours (Membership → Appearance) ────────────────────
   // The member's control over Crisp Colour: how strong the class colours are
   // (Off · Soft · Bold) and which swatch each class type wears. Everything is
@@ -3403,8 +3371,7 @@
   // What the preview card says for each class type (decoration — never timetable data).
   // The tick on a chosen swatch. Every base of the engine's palette, on either
   // side, carries white at ≥ 4.5:1 (tests/suites/9a-foundation.js holds it to
-  // that) — and a swatch shows the PALETTE colour even on a mono theme, where
-  // --ct-on-base is the theme's own label ink.
+  // that).
   var CC_SWATCH_INK = '#FFFFFF';
   var CC_PREVIEW = {
     ride: 'Ride 45', strength: 'Strength 45', yoga: 'Yoga Flow', hiit: 'HIIT 45',
@@ -3416,13 +3383,11 @@
   // Everything the control draws, from what the engine says.
   //   api   window.PsycleClassColours ({ KEYS, INTENSITIES, PALETTE, DEFAULTS, get() })
   //   cats  app.js CATEGORY_MAP (the labels the Discover pills use)
-  //   theme the APP_THEMES entry on screen ({ base, mono })
+  //   theme the APP_THEMES entry on screen ({ base })
   //   open  the class type whose swatches are showing, or ''
-  // → { intensity, intensities: [{ id, label, checked }], muted, canReset,
+  // → { intensity, intensities: [{ id, label, checked }], canReset,
   //     preview: { key, name }, rows: [{ key, label, swatch, swatchName, open,
   //     swatches: [{ id, name, colour, checked }] }] }
-  // `muted`: a mono theme below Bold wears its own accent ladder, so the
-  // per-type choices do not show — the control says so instead of looking broken.
   // A swatch id or class key the engine does not know never reaches the markup.
   function _ccControlModel(api, cats, theme, open) {
     if (!api || typeof api.get !== 'function') return null;
@@ -3458,7 +3423,6 @@
     return {
       intensity: intensity,
       intensities: (api.INTENSITIES || []).map(function (id) { return { id: id, label: CC_INTENSITY_LABELS[id] || id, checked: id === intensity }; }),
-      muted: !!(theme && theme.mono) && intensity !== 'bold',
       canReset: custom || intensity !== api.DEFAULT_INTENSITY,
       preview: { key: openKey || keys[0] || 'other', name: CC_PREVIEW[openKey || keys[0]] || '' },
       rows: rows,
@@ -3513,7 +3477,6 @@
           '" data-cc-intensity="' + i.id + '" data-cc-focus="int:' + i.id + '">' + i.label + '</button>';
       }).join('') +
     '</div>';
-    if (m.muted) html += '<p class="cc-note">Shown at Bold only in this theme.</p>';
 
     html += '<div class="cc-rows">' + m.rows.map(function (r) {
       var panelId = 'ccSwatches-' + r.key;
@@ -3521,8 +3484,7 @@
         '<button type="button" class="cc-row-btn" aria-expanded="' + r.open + '" aria-controls="' + panelId + '" data-cc-row="' + r.key + '" data-cc-focus="row:' + r.key + '">' +
           '<span class="ct-tile is-lg is-solid" aria-hidden="true">' + pic(r.key, 20) + '</span>' +
           '<span class="cc-row-name">' + escapeHTML(r.label) + '</span>' +
-          // The dot is the CHOSEN swatch itself (the palette's colour), also on a
-          // mono theme, where the tile beside the name wears the theme's accent.
+          // The dot is the CHOSEN swatch itself (the palette's colour).
           '<span class="cc-row-swatch"><span class="cc-row-swatch-name">' + escapeHTML(r.swatchName) + '</span><span class="cc-row-dot" aria-hidden="true" style="--cc-sw:' + r.swatchColour + '"></span></span>' +
         '</button>' +
         '<div class="cc-swatches" id="' + panelId + '" role="radiogroup" aria-label="' + escapeHTML(r.label) + ' colour"' + (r.open ? '' : ' hidden') + '>' +
@@ -3623,17 +3585,12 @@
     });
   }
 
-  // The engine changed something (this control, an import, the iOS restore),
-  // or the theme did (the swatches show the palette side of its base).
+  // The engine changed something (this control, an import, the iOS restore).
   if (typeof PsycleEvents !== 'undefined') {
     PsycleEvents.on('classcolours:changed', function () { if (_currentTab === 'membership') renderClassColours(); });
-    // (The picker too: the header's sun / moon button changes the theme while
-    // Membership is open, and the pressed chip would go stale.)
-    PsycleEvents.on('theme:changed', function () { if (_currentTab === 'membership') renderThemePicker(); });
   }
-  // The picker + reminder row render inside the Settings panel, which
-  // settings.js builds — expose so it can trigger them after opening.
-  window.renderThemePicker = renderThemePicker;
+  // The reminder row renders inside the Settings panel, which settings.js
+  // builds — expose so it can trigger it after opening.
   window.renderReminderRow = renderReminderRow;
 
   // ── Weekly reminder row (the native apps only — needs the native bridge) ──
@@ -4118,7 +4075,7 @@
             '<div class="modal-title" id="yearReviewTitle">' + year + ' in review</div>' +
             '<div class="modal-subtitle">Your year at Psycle</div>' +
           '</div>' +
-          '<button class="modal-close" onclick="document.getElementById(\'yearReviewOverlay\').remove()" aria-label="Close">&times;</button>' +
+          '<button class="modal-close" onclick="document.getElementById(\'yearReviewOverlay\').remove()" aria-label="Close">' + (typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;') + '</button>' +
         '</div>' +
         '<div class="yr-rows">' + rowsHtml + '</div>' +
         '<div class="modal-actions" style="margin-top:16px">' +
@@ -4157,8 +4114,8 @@
   // that can: one theme's dark ink on another's dark paper is an unreadable
   // image. Any miss → this complete, known-good set.
   var SHARE_FALLBACK = { bg: '#e6e9ee', panel: '#fcfdfe', border: '#d3d9e1', heading: '#1b2130', muted: '#3a4252', accent: '#1b2130' };
-  // Small grey labels read `muted` (--text-muted), never --text-faint: faint
-  // is under 3:1 in Handheld, and these labels are 9–13px.
+  // Small grey labels read `muted` (--text-muted), never --text-faint: these
+  // labels are 9–13px.
   var SHARE_TOKENS = { bg: '--bg', panel: '--bg-panel', border: '--border', heading: '--text-heading', muted: '--text-muted', accent: '--accent' };
   // One credit line for both images (they were signed "Psycle Companion" and
   // "Psycle Class Finder" — neither is the app's name).
@@ -4234,7 +4191,7 @@
 
   // The class-type colour in effect, as a literal a canvas can paint: the
   // member's own swatch through the engine (js/theme.js resolve() reads it
-  // back off the page, so the mono themes answer too), else the category's
+  // back off the page, so the CSS defaults answer too), else the category's
   // own colour, else the theme accent.
   function _shareClassColour(cat, pal) {
     try {

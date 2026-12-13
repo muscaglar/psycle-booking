@@ -23,12 +23,13 @@
 }
 
 /* ================================================================
-   theme.css — CSS custom-property layer for Psycle dark/light mode
+   theme.css — CSS custom-property layer: the scales, the Cloud theme
    + skeleton loading cards + empty-state styles
    Loads AFTER styles.css to override hardcoded values with var().
    ================================================================ */
 
-/* ── Dark theme (default) ─────────────────────────────────────── */
+/* ── Scales, plus the legacy dark colour set (a fallback only: <html> always
+   carries data-theme="cloud", whose block below sets every colour) ──── */
 :root {
   /* ── Spacing scale ─────────────────────────────────────────── */
   --space-1: 4px;
@@ -60,8 +61,7 @@
   --radius-8xl: 28px;
   --radius-full: 9999px;
   /* What a shape IS, for the Crisp components (css/crisp.css). Aliases of the
-     steps above, so Handheld, which zeroes every --radius-* token, squares
-     them too. Pills, buttons, chips-as-pills and seats use --radius-full. */
+     steps above. Pills, buttons, chips-as-pills and seats use --radius-full. */
   --radius-tile: var(--radius-xl);
   --radius-chip: var(--radius-4xl);
   --radius-card: var(--radius-6xl);
@@ -162,7 +162,7 @@
 
   /* ── Fonts ─────────────────────────────────────────────────── */
   /* Display face — wordmark, times, big numerals, headings, seat numbers.
-     Body face — everything else (Terminal and Handheld swap in a mono stack).
+     Body face — everything else.
      The fallbacks are the boards': a condensed system face first, so a
      missing font never widens a time column. */
   --font-display: 'Sofia Sans Condensed', 'Avenir Next Condensed', 'Helvetica Neue', sans-serif;
@@ -224,17 +224,15 @@
   --accent-ink:  #ffffff;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--bg));
   /* Destructive actions (Sign out, the seat ×, "Cancel booking", the swipe
-     fill). Every theme already tunes a red for its Full chip, so the pair
+     fill). The theme already tunes a red for its Full chip, so the pair
      aliases it: --danger is ≥6:1 as ink on --bg-panel (≥5.4:1 on --bg-input)
-     and --danger-ink is the same ratio as a label on a --danger fill. One
-     fixed red was 1.8–2.9:1 on the dark themes. Handheld resolves to its
-     heading lime, so it stays in palette. */
+     and --danger-ink is the same ratio as a label on a --danger fill. */
   --danger:      var(--badge-full-text);
   --danger-ink:  var(--bg-panel);
-  /* The favourite star (a starred instructor). A graphic, so every theme
+  /* The favourite star (a starred instructor). A graphic, so the theme
      holds it to ≥3:1 on its ground, surface, wells and sunken — one fixed gold
-     was 1.2–1.6:1 on Cloud. Each theme block sets its own; this is the legacy
-     dark set's. Handheld's is its heading lime, so it stays in palette. */
+     was 1.2–1.6:1 on Cloud. The theme block sets its own; this is the legacy
+     dark set's. */
   --fav:         #f5c518;
 
   /* ── Crisp Colour chrome roles ───────────────────────────────
@@ -245,7 +243,7 @@
   --sunken:      var(--bg-deep);
 
   /* Toast: its own ground, ink and type-glyph inks, so a theme may wear an
-     inverse toast (Cloud and Graphite do). Defaults are the old pairs. */
+     inverse toast (Cloud does). Defaults are the old pairs. */
   --toast-ink:   var(--text);
   --toast-ok:    var(--accent);
   --toast-err:   var(--badge-full-text);
@@ -253,13 +251,13 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   Psync premium themes — Cloud (default) and Graphite.
-   Cloud is applied via <html data-theme="cloud"> + theme.js default.
-   Cloud is the light base (it picks up the light component fixes below,
-   whose selectors include it); Graphite is a calm dark base.
+   Psync's one theme — Cloud (the owner's call, 2026-12-13: no dark mode, and
+   the phone's appearance is not followed). Applied via
+   <html data-theme="cloud"> + theme.js. It is a light base and picks up the
+   light component fixes below, whose selectors name it.
    ═══════════════════════════════════════════════════════════════════ */
 
-/* ── Cloud · Crisp Colour's cool graphite chrome (default) ───────
+/* ── Cloud · Crisp Colour's cool graphite chrome ─────────────────
    The boards' chrome, value for value: ground #E6E9EE, surface #FCFDFE,
    sunken #D9DEE6, hairline #D3D9E1, ink 900 / 700 / 500. It has no hue of its
    own — colour means class type (the --ct-* tokens at the end of this file),
@@ -317,56 +315,6 @@
   --shadow-float: 0 10px 24px -10px rgba(27,33,48,0.5);
   --glow-sel-ring: rgba(27,33,48,0.14);
   --glow-sel-drop: rgba(27,33,48,0.45);
-}
-
-/* ── Graphite · Cloud's dark counterpart ────────────────────────
-   The same hue-less cool graphite, turned over (the boards only drew light):
-   a deep ground that is never pure black, Cloud's ink 900 as the card
-   surface, Cloud's ground as the ink. The accent is the pale ink with a
-   graphite label — the chosen day is a light pill here. */
-[data-theme="graphite"] {
-  --bg: #12161f;
-  --bg-panel: #1b2130;
-  --bg-input: #262d3e;
-  --bg-deep: #0c0f16;
-  --border: #2b3345;
-  --border-light: #3b4459;
-  --border-subtle: #323b4e;
-  --text: #eef1f5;
-  --text-heading: #ffffff;
-  /* Every step holds ≥4.5:1 on --bg, --bg-panel AND the lighter --bg-input
-     wells; text and muted also hold it on every dark class tint. */
-  --text-muted: #b7bfcc;
-  --text-dim: #a7b0bf;
-  --text-faint: #99a2b3;
-  --text-ghost: #8d97a9;
-  --text-off: #4c566a;
-  --accent: #dde3ec;
-  --accent-hover: #c5cdd9;
-  --accent-ink: #1b2130;
-  --accent-soft: #2b3347;
-  --fav: #f5c518;
-  --badge-bg: #262d3e; --badge-border: #3b4459; --badge-text: #b7bfcc;
-  --badge-full-bg: #3a1b20; --badge-full-text: #ff9aa2; --badge-full-border: #5e2b33;
-  --badge-waitlist-bg: #33290f; --badge-waitlist-text: #e8c25a; --badge-waitlist-border: #594719;
-  --badge-highlight-bg: #18284a; --badge-highlight-text: #a9c2ff; --badge-highlight-border: #2c447a;
-  --booked-bg: #222a3b; --booked-border: #dde3ec;
-  --spinner-track: #3b4459;
-  --modal-overlay: rgba(5,7,11,0.78);
-  /* Inverse toast here too: a pale pill with a graphite line. */
-  --toast-bg: #eef1f5; --toast-border: #eef1f5;
-  --toast-ink: #1b2130; --toast-ok: #0a6b58; --toast-err: #a81f28; --toast-track: rgba(27,33,48,0.22);
-  --skeleton-base: #262d3e; --skeleton-shine: #323b4e;
-  --section-border: #2b3345;
-  --upcoming-bg: #1b2130; --upcoming-border: #2b3345;
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.40);
-  --shadow-md: 0 6px 16px -6px rgba(0,0,0,0.55);
-  --shadow-lg: 0 16px 40px -12px rgba(0,0,0,0.70);
-  --shadow-overlay: rgba(0,0,0,0.60);
-  --shadow-soft: 0 1px 2px rgba(0,0,0,0.40);
-  --shadow-float: 0 10px 24px -10px rgba(0,0,0,0.70);
-  --glow-sel-ring: rgba(221,227,236,0.16);
-  --glow-sel-drop: rgba(221,227,236,0.22);
 }
 
 /* ── Override styles.css with var() ───────────────────────────── */
@@ -433,8 +381,8 @@ select:focus, input:focus { border-color: var(--accent); }
 
 .btn { background: var(--accent); }
 .btn:hover { background: var(--accent-hover); }
-/* --accent-ink is tuned for the accent fill, not this grey one (dark ink on
-   Graphite's dark grey would be ~2:1), so a disabled label uses body text. */
+/* --accent-ink is tuned for the accent fill, not this grey one, so a disabled
+   label uses body text. */
 .btn:disabled { background: var(--text-off); color: var(--text); }
 
 .btn-ghost {
@@ -626,23 +574,17 @@ select:focus, input:focus { border-color: var(--accent); }
   background: var(--bg-panel);
   border-color: var(--border);
 }
-:is([data-theme="light"], [data-theme="cloud"]) .sub-bar { color: var(--text); }
+[data-theme="cloud"] .sub-bar { color: var(--text); }
 /* .sub-progress / .sub-progress-fill are tokenised at source (styles.css):
    the old pink fill override here outlived the jade/terracotta accents. */
 
 /* Heatmap — a neutral ink ramp built from the theme's own tokens (it was a
    fixed green). Colour keeps ONE meaning in Crisp Colour: class type. */
-:is([data-theme="light"], [data-theme="cloud"]) .hm-level-0 { background: var(--bg); }
-:is([data-theme="light"], [data-theme="cloud"]) .hm-level-1 { background: var(--border-light); }
-:is([data-theme="light"], [data-theme="cloud"]) .hm-level-2 { background: var(--text-off); }
-:is([data-theme="light"], [data-theme="cloud"]) .hm-level-3 { background: var(--text-ghost); }
-:is([data-theme="light"], [data-theme="cloud"]) .hm-level-4 { background: var(--text); }
-[data-theme="graphite"] .hm-level-0 { background: var(--bg-input); }
-[data-theme="graphite"] .hm-level-1 { background: var(--border-light); }
-[data-theme="graphite"] .hm-level-2 { background: var(--text-ghost); }
-[data-theme="graphite"] .hm-level-3 { background: var(--text-muted); }
-[data-theme="graphite"] .hm-level-4 { background: var(--text-heading); }
-
+[data-theme="cloud"] .hm-level-0 { background: var(--bg); }
+[data-theme="cloud"] .hm-level-1 { background: var(--border-light); }
+[data-theme="cloud"] .hm-level-2 { background: var(--text-off); }
+[data-theme="cloud"] .hm-level-3 { background: var(--text-ghost); }
+[data-theme="cloud"] .hm-level-4 { background: var(--text); }
 /* Week view */
 .week-event {
   background: var(--bg-panel);
@@ -672,38 +614,12 @@ select:focus, input:focus { border-color: var(--accent); }
    that card's root, so it washed the tint out on Cloud.) */
 
 /* Skeleton in light mode */
-:is([data-theme="light"], [data-theme="cloud"]) .mb-skeleton {
+[data-theme="cloud"] .mb-skeleton {
   background: var(--skeleton-base);
 }
 
 #strengthSubPills {
   border-top-color: var(--section-border);
-}
-
-/* ── Theme toggle button ──────────────────────────────────────── */
-.theme-toggle {
-  background: none;
-  border: 1px solid var(--border-light);
-  color: var(--text-muted);
-  width: var(--space-10);
-  height: var(--space-10);
-  border-radius: var(--radius-full); /* a circle — and square on Handheld, which zeroes the radius tokens */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: var(--text-xl);
-  line-height: 1;
-  padding: 0;
-  transition: background var(--transition-base), color var(--transition-base), border-color var(--transition-base);
-  flex-shrink: 0;
-  margin-left: var(--space-3);
-}
-
-.theme-toggle:hover {
-  background: var(--bg-input);
-  color: var(--text-heading);
-  border-color: var(--text-dim);
 }
 
 /* ── Skeleton loading cards ───────────────────────────────────── */
@@ -903,10 +819,10 @@ select:focus, input:focus { border-color: var(--accent); }
 .week-event-name { color: var(--text-muted); }
 .week-event-loc { color: var(--text-ghost); }
 
-:is([data-theme="light"], [data-theme="cloud"]) .week-event {
+[data-theme="cloud"] .week-event {
   border-left-color: var(--booked-border);
 }
-:is([data-theme="light"], [data-theme="cloud"]) .week-event:hover {
+[data-theme="cloud"] .week-event:hover {
   border-color: var(--booked-border);
 }
 
@@ -921,13 +837,13 @@ select:focus, input:focus { border-color: var(--accent); }
 
 .reco-class { color: var(--text); }
 .reco-detail { color: var(--text-dim); }
-:is([data-theme="light"], [data-theme="cloud"]) .reco-card:hover {
+[data-theme="cloud"] .reco-card:hover {
   border-color: var(--accent);
 }
 
 /* ── features.css: History Modal ─────────────────────────────────── */
 
-:is([data-theme="light"], [data-theme="cloud"]) .history-modal {
+[data-theme="cloud"] .history-modal {
   background: var(--modal-overlay);
 }
 
@@ -946,13 +862,13 @@ select:focus, input:focus { border-color: var(--accent); }
 .history-sub { color: var(--text-dim); }
 .history-empty { color: var(--text-ghost); }
 
-:is([data-theme="light"], [data-theme="cloud"]) .history-cancelled-tag {
+[data-theme="cloud"] .history-cancelled-tag {
   background: var(--badge-full-bg);
   border-color: var(--badge-full-border);
   color: var(--badge-full-text);
 }
 
-:is([data-theme="light"], [data-theme="cloud"]) .history-item.cancelled .history-class-name {
+[data-theme="cloud"] .history-item.cancelled .history-class-name {
   color: var(--text-ghost);
 }
 
@@ -963,7 +879,7 @@ select:focus, input:focus { border-color: var(--accent); }
   border-bottom-color: var(--text-ghost);
 }
 
-:is([data-theme="light"], [data-theme="cloud"]) .instructor-modal {
+[data-theme="cloud"] .instructor-modal {
   background: var(--modal-overlay);
 }
 
@@ -974,7 +890,7 @@ select:focus, input:focus { border-color: var(--accent); }
   border-color: var(--border);
   color: var(--text);
 }
-:is([data-theme="light"], [data-theme="cloud"]) .instructor-class-item:hover {
+[data-theme="cloud"] .instructor-class-item:hover {
   border-color: var(--border-light);
 }
 
@@ -994,43 +910,43 @@ select:focus, input:focus { border-color: var(--accent); }
   border-color: var(--text-ghost);
 }
 
-:is([data-theme="light"], [data-theme="cloud"]) .notify-btn.watching {
+[data-theme="cloud"] .notify-btn.watching {
   background: #fef9e7;
   border-color: #e0c860;
   color: #c8930a;
 }
-:is([data-theme="light"], [data-theme="cloud"]) .notify-btn.watching:hover {
+[data-theme="cloud"] .notify-btn.watching:hover {
   background: #fdf3cd;
 }
 
 /* ── settings.css: Settings Panel extras ─────────────────────────── */
 
-:is([data-theme="light"], [data-theme="cloud"]) .settings-close {
+[data-theme="cloud"] .settings-close {
   color: var(--text-ghost);
 }
-:is([data-theme="light"], [data-theme="cloud"]) .settings-close:hover {
+[data-theme="cloud"] .settings-close:hover {
   color: var(--text-heading);
 }
 
-:is([data-theme="light"], [data-theme="cloud"]) .settings-section-title {
+[data-theme="cloud"] .settings-section-title {
   color: var(--text-dim);
 }
 
 /* ── settings.css: Bike Preferences extras ───────────────────────── */
 
-:is([data-theme="light"], [data-theme="cloud"]) .bike-pref-legend {
+[data-theme="cloud"] .bike-pref-legend {
   color: var(--text-dim);
 }
 
 /* ── settings.css: Diagnostics ───────────────────────────────────── */
 
 /* "OK" rows: the dark-base green is 2.4:1 on a white panel */
-:is([data-theme="light"], [data-theme="cloud"]) .diag-ok { color: #1a7a1a; }
+[data-theme="cloud"] .diag-ok { color: #1a7a1a; }
 
 /* ── styles.css: Pull-to-Refresh ─────────────────────────────────── */
 
 /* The pill wears the toast's ground, so it takes the toast's ink too (on
-   Cloud / Graphite that ground is inverse: --text-muted / --accent vanish on it). */
+   Cloud that ground is inverse: --text-muted / --accent vanish on it). */
 .pull-indicator {
   background: var(--toast-bg);
   border-color: var(--toast-border);
@@ -1047,7 +963,7 @@ select:focus, input:focus { border-color: var(--accent); }
 
 /* Ink is Cloud's --badge-full-text, which sits on this same pink: 5.1:1 for
    the small bold "CANCEL BOOKING" label (the old #c73650 was 4.4:1). */
-:is([data-theme="light"], [data-theme="cloud"]) .book-btn.booked {
+[data-theme="cloud"] .book-btn.booked {
   background: #fde8ec;
   color: #b82d46;
   border-color: #f5b3bf;
@@ -1059,18 +975,18 @@ select:focus, input:focus { border-color: var(--accent); }
   color: #f5a623;
   border-color: var(--border-light);
 }
-:is([data-theme="light"], [data-theme="cloud"]) .fav-btn {
+[data-theme="cloud"] .fav-btn {
   /* #f5a623 is 1.9:1 on this cream chip; dark amber keeps the gold read */
   color: #8a6a12;
   border-color: #e0c860;
   background: #fef9e7;
 }
-:is([data-theme="light"], [data-theme="cloud"]) .fav-btn:hover {
+[data-theme="cloud"] .fav-btn:hover {
   background: #fdf3cd;
 }
 
 /* "Booked!" tick: the bright green is 2.0:1 on its own tint over a light toast */
-:is([data-theme="light"], [data-theme="cloud"]) .bc-check { color: #1a7a1a; }
+[data-theme="cloud"] .bc-check { color: #1a7a1a; }
 
 /* (A light-base ".mb-past .class-card" ground lived here. Gone for the same
    reason as the booked-card rule above: at (0,3,0) it outranked the shared class
@@ -1086,22 +1002,22 @@ select:focus, input:focus { border-color: var(--accent); }
    theme — the light patches that lived here kept your own seat old-brand pink
    on Cloud. Only the dimmed fav / avoid number on a TAKEN seat still
    needs a light value. */
-:is([data-theme="light"], [data-theme="cloud"]) .bike-slot.taken.pref-prefer text { fill: #8ac08a !important; }
-:is([data-theme="light"], [data-theme="cloud"]) .bike-slot.taken.pref-avoid text { fill: #e0a0a0 !important; }
+[data-theme="cloud"] .bike-slot.taken.pref-prefer text { fill: #8ac08a !important; }
+[data-theme="cloud"] .bike-slot.taken.pref-avoid text { fill: #e0a0a0 !important; }
 
 /* ── styles.css: Instructor dropdown shadow fix ──────────────────── */
 
-:is([data-theme="light"], [data-theme="cloud"]) .instr-dropdown {
+[data-theme="cloud"] .instr-dropdown {
   box-shadow: 0 8px 24px rgba(0,0,0,0.12);
 }
-:is([data-theme="light"], [data-theme="cloud"]) .instr-option:hover,
-:is([data-theme="light"], [data-theme="cloud"]) .instr-option.focused {
+[data-theme="cloud"] .instr-option:hover,
+[data-theme="cloud"] .instr-option.focused {
   background: #f5f5f5;
 }
 
 /* ── styles.css: Upcoming panel extras ───────────────────────────── */
 
-:is([data-theme="light"], [data-theme="cloud"]) .upcoming-header h2 { color: var(--text-muted); }
+[data-theme="cloud"] .upcoming-header h2 { color: var(--text-muted); }
 
 /* ── tabs.css: Membership status ─────────────────────────────────── */
 
@@ -1109,16 +1025,16 @@ select:focus, input:focus { border-color: var(--accent); }
    fill takes its label from --accent-ink at source. The "Active" status is a
    fixed success green (NOT --accent, which is pink/terracotta in some
    themes); the dark-base #5dba5d is 2.4:1 on a white panel. */
-:is([data-theme="light"], [data-theme="cloud"]) .membership-status { color: #1a7a1a; }
+[data-theme="cloud"] .membership-status { color: #1a7a1a; }
 
 /* ── settings.css: Floating pill green text ──────────────────────── */
 
-:is([data-theme="light"], [data-theme="cloud"]) .ncp-countdown { color: var(--accent); }
-:is([data-theme="light"], [data-theme="cloud"]) .ncp-seat { color: var(--accent); }
+[data-theme="cloud"] .ncp-countdown { color: var(--accent); }
+[data-theme="cloud"] .ncp-seat { color: var(--accent); }
 
 /* ── styles.css: MB skeleton light mode ──────────────────────────── */
 
-:is([data-theme="light"], [data-theme="cloud"]) .mb-skeleton {
+[data-theme="cloud"] .mb-skeleton {
   background: var(--bg-panel);
   border-color: var(--border);
   border-left-color: var(--border);
@@ -1153,180 +1069,12 @@ select:focus, input:focus { border-color: var(--accent); }
 .explore-top-count { color: var(--text-dim); }
 
 /* ═══════════════════════════════════════════════════════════════════
-   Flavour themes — picked in Membership → Theme (?theme=id deep link).
-   Each block only overrides tokens; component styles cascade for free.
-   Same text ladder as the premium themes: muted → ghost carry real copy
-   (picker hints, status lines, chart labels), so each holds ≥4.5:1 on --bg
-   and --bg-panel, raised within the theme's own hue. Handheld's four shades
-   have nothing darker that passes, so dim/faint/ghost share the muted lime.
-   ═══════════════════════════════════════════════════════════════════ */
-
-/* ── Terminal: green phosphor CRT ─────────────────────────────── */
-[data-theme="terminal"] {
-  --bg: #060906; --bg-panel: #0a120a; --bg-input: #0e1a0e; --bg-deep: #040604;
-  --border: #16341a; --border-light: #1f4a25; --border-subtle: #1a3f1f;
-  --text: #b8e6b8; --text-heading: #e4ffe4; --text-muted: #8cc78c;
-  --text-dim: #6da86d; --text-faint: #5d9b5d; --text-ghost: #518a51; --text-off: #2c4c2c;
-  --accent: #16a34a; --accent-hover: #15803d;
-  --fav: #facc15;
-  --badge-bg: #0e1a0e; --badge-border: #1f4a25; --badge-text: #8cc78c;
-  --badge-full-bg: #271010; --badge-full-text: #f87171; --badge-full-border: #4a1d1d;
-  --badge-waitlist-bg: #2a2208; --badge-waitlist-text: #facc15; --badge-waitlist-border: #574a12;
-  --badge-highlight-bg: #082026; --badge-highlight-text: #22d3ee; --badge-highlight-border: #155e6b;
-  --booked-bg: #0c1f10; --booked-border: #16a34a;
-  --spinner-track: #1f4a25;
-  --modal-overlay: rgba(2, 8, 2, 0.75);
-  --toast-bg: #0a120a; --toast-border: #1f4a25;
-  --skeleton-base: #0e1a0e; --skeleton-shine: #16341a;
-  --section-border: #122a16;
-  --upcoming-bg: #0a120a; --upcoming-border: #16341a;
-  --shadow-sm: 0 1px 4px rgba(0,0,0,0.4);
-  --shadow-md: 0 4px 12px rgba(22,163,74,0.12);
-  --shadow-lg: 0 4px 12px rgba(0,0,0,0.4), 0 0 32px rgba(22,163,74,0.12);
-  --shadow-overlay: rgba(0,0,0,0.6);
-  --glow-sel-ring: rgba(22,163,74,0.24);
-  --glow-sel-drop: rgba(22,163,74,0.45);
-  --font-body: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
-}
-
-/* CRT scanlines + phosphor glow on headlines */
-[data-theme="terminal"] body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px,
-    transparent 1px, transparent 3px
-  );
-}
-[data-theme="terminal"] header h1,
-[data-theme="terminal"] .tab-empty-title,
-[data-theme="terminal"] .discover-empty-title { text-shadow: 0 0 18px rgba(43, 217, 107, 0.4); }
-[data-theme="terminal"] .hm-level-0 { background: var(--bg-input); }
-[data-theme="terminal"] .hm-level-1 { background: rgba(43, 217, 107, 0.25); }
-[data-theme="terminal"] .hm-level-2 { background: rgba(43, 217, 107, 0.45); }
-[data-theme="terminal"] .hm-level-3 { background: rgba(43, 217, 107, 0.7); }
-[data-theme="terminal"] .hm-level-4 { background: rgba(43, 217, 107, 1); }
-
-/* ── Handheld: DMG four-shade green, hard pixel corners ───────── */
-[data-theme="gameboy"] {
-  --bg: #0f380f; --bg-panel: #133f13; --bg-input: #1b4d1b; --bg-deep: #0a2a0a;
-  --border: #306230; --border-light: #3f7a3f; --border-subtle: #2a572a;
-  --text: #9bbc0f; --text-heading: #c6e034; --text-muted: #8bac0f;
-  --text-dim: #8bac0f; --text-faint: #8bac0f; --text-ghost: #8bac0f; --text-off: #3f5c28;
-  --accent: #9bbc0f; --accent-hover: #8bac0f; --accent-ink: #0f380f;
-  --fav: #c6e034;
-  --badge-bg: #1b4d1b; --badge-border: #306230; --badge-text: #8bac0f;
-  --badge-full-bg: #2a572a; --badge-full-text: #c6e034; --badge-full-border: #3f7a3f;
-  --badge-waitlist-bg: #2a572a; --badge-waitlist-text: #9bbc0f; --badge-waitlist-border: #3f7a3f;
-  --badge-highlight-bg: #1b4d1b; --badge-highlight-text: #c6e034; --badge-highlight-border: #3f7a3f;
-  --booked-bg: #1b4d1b; --booked-border: #9bbc0f;
-  --spinner-track: #306230;
-  --modal-overlay: rgba(6, 22, 6, 0.8);
-  --toast-bg: #133f13; --toast-border: #306230;
-  --skeleton-base: #1b4d1b; --skeleton-shine: #306230;
-  --section-border: #2a572a;
-  --upcoming-bg: #133f13; --upcoming-border: #306230;
-  --shadow-sm: none; --shadow-md: none;
-  --shadow-lg: 0 4px 0 rgba(0, 0, 0, 0.25);
-  --shadow-overlay: rgba(0,0,0,0.5);
-  /* No soft shadows on a four-shade screen: the glow is a hard lime ring. */
-  --shadow-soft: none;
-  --shadow-float: 0 4px 0 rgba(0, 0, 0, 0.25);
-  --glow-sel-ring: rgba(155,188,15,0.45);
-  --glow-sel-drop: transparent;
-  /* Pixel hardware: no rounded corners anywhere */
-  --radius-xs: 0; --radius-sm: 0; --radius-md: 0; --radius-lg: 0;
-  --radius-xl: 0; --radius-2xl: 0; --radius-3xl: 0; --radius-4xl: 0;
-  --radius-5xl: 0; --radius-6xl: 0; --radius-7xl: 0; --radius-8xl: 0;
-  --radius-full: 0;
-  --radius-tile: 0; --radius-chip: 0; --radius-card: 0; --radius-sheet: 0;
-  --font-body: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
-}
-
-/* Lime CTAs need dark text: that is --accent-ink above, which every accent
-   fill reads at source. (The old per-selector patch here also outranked
-   .btn-ghost, painting Cancel buttons dark-on-dark.) */
-[data-theme="gameboy"] .hm-level-0 { background: var(--bg-input); }
-[data-theme="gameboy"] .hm-level-1 { background: #306230; }
-[data-theme="gameboy"] .hm-level-2 { background: #79991c; }
-[data-theme="gameboy"] .hm-level-3 { background: #8bac0f; }
-[data-theme="gameboy"] .hm-level-4 { background: #9bbc0f; }
-/* The session / safe-mode banner borrows the waitlist chip's colours, and
-   here that ink is the body lime: 3.85:1 on the banner for a 13px line. The
-   heading lime is 5.66:1. Scoped rather than re-tokenised — a lighter
-   --badge-waitlist-text would make Waitlist and Full identical chips. */
-[data-theme="gameboy"] .app-banner:not(.app-banner-danger),
-[data-theme="gameboy"] .safe-mode-banner { color: var(--text-heading); }
-/* Same pair, same fix, for the late-cancel caution chips and the dialog
-   warning's glyph (styles.css). */
-[data-theme="gameboy"] .modal-policy.is-late,
-[data-theme="gameboy"] .late-cancel-note,
-[data-theme="gameboy"] .badge.caution,
-[data-theme="gameboy"] .confirm-warn::before { color: var(--text-heading); }
-/* Seat numbers sit on --bg-input, where the muted lime is 3.77:1; the body
-   lime is 4.52:1. The rebook hint drops its accent tint for the same reason:
-   its accent eyebrow (4.47:1) and dim sub-line miss 4.5:1 on the tint, and a
-   four-shade screen has no tints anyway. */
-[data-theme="gameboy"] .bike-slot.available text { fill: var(--text); }
-[data-theme="gameboy"] .bike-slot.available:hover text { fill: var(--text-heading); }
-[data-theme="gameboy"] .rebook-hint { background: var(--bg-panel); }
-
-/* ── Blueprint: engineering drawing ───────────────────────────── */
-[data-theme="blueprint"] {
-  --bg: #0a1c30; --bg-panel: #0e2440; --bg-input: #132d4e; --bg-deep: #071525;
-  --border: #1c3d61; --border-light: #295380; --border-subtle: #224870;
-  --text: #d8e9f9; --text-heading: #ffffff; --text-muted: #a4c4e0;
-  --text-dim: #84a8c8; --text-faint: #7e9cb6; --text-ghost: #6e90ad; --text-off: #364f66;
-  --accent: #38bdf8; --accent-hover: #1ba2dd; --accent-ink: #06283f;
-  --fav: #fbbf24;
-  --badge-bg: #132d4e; --badge-border: #295380; --badge-text: #a4c4e0;
-  --badge-full-bg: #3a1525; --badge-full-text: #ff8097; --badge-full-border: #66293f;
-  --badge-waitlist-bg: #36300e; --badge-waitlist-text: #fbbf24; --badge-waitlist-border: #645a1e;
-  --badge-highlight-bg: #0e3344; --badge-highlight-text: #67e8f9; --badge-highlight-border: #1c5a73;
-  --booked-bg: #0d3050; --booked-border: #38bdf8;
-  --spinner-track: #295380;
-  --modal-overlay: rgba(3, 10, 18, 0.75);
-  --toast-bg: #0e2440; --toast-border: #295380;
-  --skeleton-base: #132d4e; --skeleton-shine: #1c3d61;
-  --section-border: #163454;
-  --upcoming-bg: #0e2440; --upcoming-border: #1c3d61;
-  --shadow-sm: 0 1px 4px rgba(0,0,0,0.35);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-  --shadow-lg: 0 4px 12px rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.5);
-  --shadow-overlay: rgba(0,0,0,0.6);
-  --glow-sel-ring: rgba(56,189,248,0.22);
-  --glow-sel-drop: rgba(56,189,248,0.4);
-}
-
-/* Graph-paper grid over everything, faint */
-[data-theme="blueprint"] body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  background-image:
-    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-[data-theme="blueprint"] .hm-level-0 { background: var(--bg-input); }
-[data-theme="blueprint"] .hm-level-1 { background: rgba(56, 189, 248, 0.25); }
-[data-theme="blueprint"] .hm-level-2 { background: rgba(56, 189, 248, 0.45); }
-[data-theme="blueprint"] .hm-level-3 { background: rgba(56, 189, 248, 0.7); }
-[data-theme="blueprint"] .hm-level-4 { background: rgba(56, 189, 248, 1); }
-
-/* ═══════════════════════════════════════════════════════════════════
    Class-type colours — the CSS defaults.
    Colour means CLASS TYPE. window.PsycleClassColours (js/theme.js, section A2)
    owns these tokens and writes the member's own choice inline on <html>; what
    follows is exactly what it writes for the DEFAULT map at the default
-   intensity ("soft") — light bases, then dark bases — so the page is right
-   before that script has run. tests/suites/9a-foundation.js holds the two
+   intensity ("soft") on Cloud's light base, so the page is right before that
+   script has run. tests/suites/9a-foundation.js holds the two
    together: change a swatch in js/theme.js and this block fails until it
    follows. Per class type <key> (ride, strength, yoga, hiit, pilates, lagree,
    barre, other):
@@ -1352,32 +1100,4 @@ html {
   --ct-barre-tint: #FBEAF8; --ct-barre-wash: #FAD6F2; --ct-barre-base: #B82A8E; --ct-barre-deep: #6E1454; --ct-barre-ring: rgba(184, 42, 142, 0.18); --ct-barre-drop: rgba(184, 42, 142, 0.5);
   --ct-other-tint: #ECF0F6; --ct-other-wash: #DBE2EE; --ct-other-base: #57647B; --ct-other-deep: #313B4D; --ct-other-ring: rgba(87, 100, 123, 0.18); --ct-other-drop: rgba(87, 100, 123, 0.5);
   --ct-on-base: #FFFFFF;
-}
-html:is([data-theme="graphite"], [data-theme="blueprint"]) {
-  --ct-ride-tint: #1F2C4A; --ct-ride-wash: #233560; --ct-ride-base: #3A6EE7; --ct-ride-deep: #D6E2FF; --ct-ride-ring: rgba(58, 110, 231, 0.26); --ct-ride-drop: rgba(58, 110, 231, 0.5);
-  --ct-strength-tint: #35252F; --ct-strength-wash: #4B292D; --ct-strength-base: #D34126; --ct-strength-deep: #FFD8D0; --ct-strength-ring: rgba(211, 65, 38, 0.26); --ct-strength-drop: rgba(211, 65, 38, 0.5);
-  --ct-yoga-tint: #1B2F39; --ct-yoga-wash: #1C3A40; --ct-yoga-base: #1D836D; --ct-yoga-deep: #C4EBDF; --ct-yoga-ring: rgba(29, 131, 109, 0.26); --ct-yoga-drop: rgba(29, 131, 109, 0.5);
-  --ct-hiit-tint: #2E2B2B; --ct-hiit-wash: #3F3326; --ct-hiit-base: #A5670B; --ct-hiit-deep: #F2E398; --ct-hiit-ring: rgba(165, 103, 11, 0.26); --ct-hiit-drop: rgba(165, 103, 11, 0.5);
-  --ct-pilates-tint: #292949; --ct-pilates-wash: #36305F; --ct-pilates-base: #825AE6; --ct-pilates-deep: #E6DCFF; --ct-pilates-ring: rgba(130, 90, 230, 0.26); --ct-pilates-drop: rgba(130, 90, 230, 0.5);
-  --ct-lagree-tint: #1A2E3E; --ct-lagree-wash: #1A394B; --ct-lagree-base: #177F97; --ct-lagree-deep: #BFE8F3; --ct-lagree-ring: rgba(23, 127, 151, 0.26); --ct-lagree-drop: rgba(23, 127, 151, 0.5);
-  --ct-barre-tint: #33253F; --ct-barre-wash: #48284C; --ct-barre-base: #C83B9C; --ct-barre-deep: #FAD6F2; --ct-barre-ring: rgba(200, 59, 156, 0.26); --ct-barre-drop: rgba(200, 59, 156, 0.5);
-  --ct-other-tint: #262D3D; --ct-other-wash: #2F3748; --ct-other-base: #68758D; --ct-other-deep: #DBE2EE; --ct-other-ring: rgba(104, 117, 141, 0.26); --ct-other-drop: rgba(104, 117, 141, 0.5);
-  --ct-on-base: #FFFFFF;
-}
-/* Terminal and Handheld are near-monochrome by design: every class type wears
-   the theme's OWN accent ladder (the pictograms still tell types apart), and
-   apply() writes nothing over it unless the member explicitly chose "bold".
-   Handheld gets no tint at all — a four-shade screen has none. */
-html[data-theme="terminal"] { --ct-mono-tint: var(--booked-bg); --ct-mono-wash: var(--border); --ct-mono-ring: rgba(22, 163, 74, 0.26); --ct-mono-drop: rgba(22, 163, 74, 0.5); }
-html[data-theme="gameboy"] { --ct-mono-tint: var(--bg-panel); --ct-mono-wash: var(--bg-input); --ct-mono-ring: rgba(155, 188, 15, 0.45); --ct-mono-drop: transparent; }
-html:is([data-theme="terminal"], [data-theme="gameboy"]) {
-  --ct-ride-tint: var(--ct-mono-tint); --ct-ride-wash: var(--ct-mono-wash); --ct-ride-base: var(--accent); --ct-ride-deep: var(--text-heading); --ct-ride-ring: var(--ct-mono-ring); --ct-ride-drop: var(--ct-mono-drop);
-  --ct-strength-tint: var(--ct-mono-tint); --ct-strength-wash: var(--ct-mono-wash); --ct-strength-base: var(--accent); --ct-strength-deep: var(--text-heading); --ct-strength-ring: var(--ct-mono-ring); --ct-strength-drop: var(--ct-mono-drop);
-  --ct-yoga-tint: var(--ct-mono-tint); --ct-yoga-wash: var(--ct-mono-wash); --ct-yoga-base: var(--accent); --ct-yoga-deep: var(--text-heading); --ct-yoga-ring: var(--ct-mono-ring); --ct-yoga-drop: var(--ct-mono-drop);
-  --ct-hiit-tint: var(--ct-mono-tint); --ct-hiit-wash: var(--ct-mono-wash); --ct-hiit-base: var(--accent); --ct-hiit-deep: var(--text-heading); --ct-hiit-ring: var(--ct-mono-ring); --ct-hiit-drop: var(--ct-mono-drop);
-  --ct-pilates-tint: var(--ct-mono-tint); --ct-pilates-wash: var(--ct-mono-wash); --ct-pilates-base: var(--accent); --ct-pilates-deep: var(--text-heading); --ct-pilates-ring: var(--ct-mono-ring); --ct-pilates-drop: var(--ct-mono-drop);
-  --ct-lagree-tint: var(--ct-mono-tint); --ct-lagree-wash: var(--ct-mono-wash); --ct-lagree-base: var(--accent); --ct-lagree-deep: var(--text-heading); --ct-lagree-ring: var(--ct-mono-ring); --ct-lagree-drop: var(--ct-mono-drop);
-  --ct-barre-tint: var(--ct-mono-tint); --ct-barre-wash: var(--ct-mono-wash); --ct-barre-base: var(--accent); --ct-barre-deep: var(--text-heading); --ct-barre-ring: var(--ct-mono-ring); --ct-barre-drop: var(--ct-mono-drop);
-  --ct-other-tint: var(--ct-mono-tint); --ct-other-wash: var(--ct-mono-wash); --ct-other-base: var(--accent); --ct-other-deep: var(--text-heading); --ct-other-ring: var(--ct-mono-ring); --ct-other-drop: var(--ct-mono-drop);
-  --ct-on-base: var(--accent-ink);
 }

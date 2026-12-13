@@ -587,8 +587,8 @@ adb shell "am start -n com.psyclefinder.app/.MainActivity -a com.psyclefinder.ap
 ```
 
 **Appearance**
-- [ ] In each of the five themes the status bar is the theme's ground with readable glyphs, straight after a theme
-      change too; the navigation bar is readable in light and dark system mode.
+- [ ] The status bar is Cloud's ground with dark, readable glyphs (Cloud is the app's one theme); the navigation
+      bar is readable in light and dark system mode.
 - [ ] Nothing of the page sits under the status bar or the navigation bar.
 - [ ] Switch the system to dark while Psync is open (and back): the navigation bar follows, its buttons stay
       readable, and the page does not reload.

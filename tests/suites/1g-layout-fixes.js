@@ -103,20 +103,6 @@ module.exports = function (t) {
   t.ok(redesign.indexOf('.date-quick-btn.date-pick') !== -1 && !/^\.date-pick\s*\{[^}]*padding/m.test(redesign),
     'no single-class .date-pick padding left to lose against .date-quick-btn');
 
-  // ── Theme picker ──────────────────────────────────────────────────────────
-  t.section('Membership theme picker: tracks can shrink, names are contained');
-  const chips = ruleBody(redesign, '#tab-membership .theme-chips');
-  t.ok(!!chips && /repeat\(3,\s*minmax\(0,\s*1fr\)\)/.test(chips), 'three minmax(0, 1fr) tracks (a bare 1fr cannot go below min-content)');
-  t.ok(!/repeat\(\d,\s*1fr\)/.test(redesign.slice(redesign.indexOf('/* Appearance: theme cards */'), redesign.indexOf('/* Settings list */'))),
-    'no bare 1fr track left in the theme picker');
-  const chipName = ruleBody(redesign, '#tab-membership .theme-chip-name');
-  t.ok(!!chipName && /text-transform:\s*none/.test(chipName) && /letter-spacing:\s*0/.test(chipName),
-    'chip name resets the base uppercase + tracking');
-  t.ok(!!chipName && /max-width:\s*100%/.test(chipName) && /overflow:\s*hidden/.test(chipName) &&
-    /text-overflow:\s*ellipsis/.test(chipName) && /white-space:\s*nowrap/.test(chipName), 'chip name is contained with an ellipsis backstop');
-  const lh = chipName && chipName.match(/font:\s*\d+\s+\d+px\/([\d.]+)/);
-  t.ok(!!lh && Number(lh[1]) >= 1.2, 'chip name line-height >= 1.2 so overflow:hidden cannot clip descenders');
-
   // ── Class card action ─────────────────────────────────────────────────────
   t.section('Class card: action pill is compact and wraps by width');
   const btn = ruleBody(redesign, '.cc-action .book-btn');

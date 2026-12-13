@@ -119,7 +119,6 @@ const SCENES = [
 const NEXT = byText('[class*="onboard"] button', '/next|continue/i');
 const RUNS = [
   { tag: 'phone-cloud', w: 390, h: 844, dpr: 2, opts: { theme: 'cloud' }, scenes: SCENES },
-  { tag: 'phone-graphite', w: 390, h: 844, dpr: 2, opts: { theme: 'graphite' }, scenes: SCENES },
   { tag: 'desktop-cloud', w: 1280, h: 800, dpr: 1, opts: { theme: 'cloud' }, scenes: SCENES.filter((s) => /^(bookings|discover-7days|class-sheet|seat-picker|stats-1|membership|settings)$/.test(s[0])) },
   { tag: 'signedout-cloud', w: 390, h: 844, dpr: 2, opts: { theme: 'cloud', signedOut: true }, scenes: ['discover', 'bookings', 'stats', 'membership'].map((t) => [t, `window.switchTab('${t}')`]) },
   { tag: 'welcome-cloud', w: 390, h: 844, dpr: 2, opts: { theme: 'cloud', welcome: true, signedOut: true }, scenes: [['page-1', `0`], ['page-2', NEXT], ['page-3', NEXT], ['page-4', NEXT]] },

@@ -159,9 +159,9 @@ select:focus, input:focus {
 
 .btn {
   background: var(--accent, #e94560);
-  /* --accent-ink is the label colour paired with each theme's accent: white
-     on jade/terracotta, dark on the pale Graphite/Handheld/Blueprint accents
-     (white there is ~2:1). Never --text-heading — it follows the page, not
+  /* --accent-ink is the label colour paired with the theme's accent: white
+     on Cloud's ink, dark on a pale accent (the retired Graphite / Handheld /
+     Blueprint had them: white there was ~2:1). Never --text-heading — it follows the page, not
      the button, and goes near-black in light themes. */
   color: var(--accent-ink, #fff);
   border: none;
@@ -379,8 +379,8 @@ select:focus, input:focus {
 .bike-object-mark { fill: var(--text-ghost); }
 /* Corner radius from the tokens, not from the rects' rx attributes (a CSS rx
    outranks the attribute; an engine without the property keeps the attribute's
-   same 6 / 4 units): Handheld zeroes every radius token, and the seat tiles
-   were the one rounded thing left on it. */
+   same 6 / 4 units): the retired Handheld zeroed every radius token, and the
+   seat tiles were the one rounded thing left on it. */
 .bike-slot rect { rx: var(--radius-md); ry: var(--radius-md); }
 .bike-object { rx: var(--radius-sm); ry: var(--radius-sm); }
 
@@ -405,7 +405,7 @@ select:focus, input:focus {
 /* Every seat state is tokenised at source, hovers included (a hover sticks
    after a tap on iOS), so the map matches the legend swatches in every
    theme — the same recipe as the prefs map in settings.css. The old Noir
-   literals painted black and maroon tiles on Handheld / Blueprint
+   literals painted black and maroon tiles on the dark themes of the day
    and left your own seat old-brand pink on Cloud. A taken seat is a
    ghost tile: the map's own --bg-deep with the available outline. */
 .bike-slot.available rect { fill: var(--bg-input); stroke: var(--border-light); }
@@ -652,30 +652,6 @@ select:focus, input:focus {
 
 .auth-pill a:hover { text-decoration: underline; }
 
-.settings-gear {
-  background: transparent;
-  border: none;
-  color: var(--text-muted, #aaa);
-  padding: var(--space-2);
-  margin-left: var(--space-2);
-  border-radius: var(--radius-full, 9999px);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: color var(--transition-fast), background var(--transition-fast), transform var(--transition-base);
-}
-
-.settings-gear:hover,
-.settings-gear:focus-visible {
-  color: var(--text-heading, #fff);
-  background: var(--bg-hover, rgba(255, 255, 255, 0.06));
-  outline: none;
-}
-
-.settings-gear:active { transform: rotate(30deg); }
-.settings-gear[hidden] { display: none; }
-
 
 /* ═══════════════════════════════════════════════════════════════════
    Change-spot chips (shown in modalHint when booking has multiple slots)
@@ -824,7 +800,7 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
    (a screen reader hears the message only); an engine without that syntax
    keeps the first. 'info' stays plain. The two inks are the toast's OWN tokens
    (--toast-err / --toast-ok: by default the Full-chip red and the accent), so
-   a theme with an inverse toast ground — Cloud, Graphite — can tune them. */
+   a theme with an inverse toast ground — Cloud — can tune them. */
 .toast.error, .toast.success { border-left-width: 3px; }
 .toast.error { border-left-color: var(--toast-err); }
 .toast.success { border-left-color: var(--toast-ok); }
@@ -1392,9 +1368,9 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
   margin-bottom: var(--space-3);
 }
 
-/* The bars wear each theme's --skeleton-base / --skeleton-shine, as Discover's
-   .skeleton-bar does (fixed near-blacks were off-palette on Handheld and all
-   but invisible on Graphite); theme.css's reduced-motion block stops the sweep. */
+/* The bars wear the theme's --skeleton-base / --skeleton-shine, as Discover's
+   .skeleton-bar does (fixed near-blacks were off-palette on the dark themes of
+   the day); theme.css's reduced-motion block stops the sweep. */
 .mb-skeleton-time {
   width: 54px;
   height: 28px;
@@ -1463,9 +1439,6 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
 
   /* Auth pill: tighter on mobile */
   .auth-pill { gap: var(--space-2); flex-shrink: 0; }
-
-  /* Compact header buttons on mobile */
-  .theme-toggle { width: 28px; height: 28px; font-size: var(--text-lg); }
 
   /* Controls: tighter on mobile */
   .controls {
@@ -1630,7 +1603,7 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
   width: calc(100% - var(--space-10));
   max-width: 380px;
   /* A sheet, not a toast: the panel ground (--toast-bg is an inverse pill on
-     Cloud / Graphite now; in every other theme the two were the same value). */
+     Cloud). */
   background: var(--bg-panel, #1a1a1a);
   border: 1px solid var(--border-subtle, #2a2a2a);
   border-radius: var(--radius-3xl);
@@ -2301,8 +2274,8 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
 .rebook-hint-btn:active { transform: scale(0.96); }
 
 /* ── Your usual week (weekly template) — sits right under the rebook hint.
-   Lines up with .upcoming-panel below it; theme tokens only, so every theme
-   (light, terminal, gameboy…) colours it. Buttons reuse .week-template-btn. ── */
+   Lines up with .upcoming-panel below it; theme tokens only, so the theme
+   colours it. Buttons reuse .week-template-btn. ── */
 .usual-week {
   margin: var(--space-7) var(--space-9) 0;
 }
@@ -2538,10 +2511,7 @@ label.usual-week-pick { cursor: pointer; }
 .onboard-overlay {
   position: fixed;
   inset: 0;
-  /* Over every sheet and dialog (1100 at most) but UNDER the flavour themes'
-     page texture (theme.css body::after, 9999, pointer-events: none), so
-     Terminal's scanlines and Blueprint's grid cross the welcome as they do
-     the app. */
+  /* Over every sheet and dialog (1100 at most). */
   z-index: 9000;
   display: flex;
   justify-content: center;

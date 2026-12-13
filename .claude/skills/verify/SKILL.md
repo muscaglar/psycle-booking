@@ -86,7 +86,7 @@ as "late": bookings render with the last known places and the list re-merges whe
 - Playwright's HTTP cache can serve a stale stylesheet after an edit: swap the `<link>` for one with a `?v=` query, or re-fetch with `{cache:'reload'}`.
 - Navigating the browser to a `.md` / `.json` URL downloads it into `.playwright-mcp/` (git-ignored) instead of showing it.
 - Native (Swift / asset catalogue) changes: build a scratch copy outside the repo (rsync without `.git`, keep `ios-app/node_modules` and `Pods`, copy `ios-app/www` into `ios/App/App/public`, `pod install`) and run `xcodebuild -workspace App.xcworkspace -scheme App -sdk iphonesimulator … CODE_SIGNING_ALLOWED=NO build` with the sandbox off; then `xcrun simctl boot / install / launch` and screenshot. The first launch after a simulator boot lands behind SpringBoard — launch, terminate, launch again.
-- Known pre-existing console noise on psycle-finder.html: theme.js `injectThemeToggle` insertBefore NotFoundError, favicon 404, CSP frame-ancestors meta warning.
+- Known pre-existing console noise on psycle-finder.html: favicon 404, CSP frame-ancestors meta warning.
 - Playwright `browser_evaluate` results can be huge (page snapshot attached) — keep returned objects small; results over the cap land in a file you must head/grep.
 
 ## login.html

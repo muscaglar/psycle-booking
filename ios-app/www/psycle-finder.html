@@ -20,27 +20,25 @@ catch (e) { document.documentElement.style.display = 'none'; }
 </script>
 <meta name="theme-color" content="#e6e9ee">
 <script id="themeBoot">
-// First paint in the member's own theme. <html data-theme="cloud"> above is
-// only corrected by the deferred theme.js, so everyone not on Cloud got a
-// Cloud flash at every launch (and a Cloud-coloured status area). Same rule as
-// theme.js _resolveTheme(): a saved id from the registry wins; anything else
-// (nothing saved, or a legacy "dark" / "light") follows the system. The map
-// mirrors APP_THEMES (id → bg) in theme.js, and RETIRED its RETIRED_THEMES (a
-// saved id of a theme that was withdrawn reads as the one that replaced it;
-// theme.js rewrites the stored value) — tests compare both — and theme.js
-// still runs afterwards and has the last word. The theme-color meta
-// sits above this script so it exists when the script looks for it.
-// login.html carries the same script.
+// First paint in the member's theme, before any stylesheet or script file.
+// Same rule as theme.js _resolveTheme(): a saved id from the registry wins;
+// anything else (nothing saved, a legacy "dark" / "light", an unknown id) is
+// Cloud — the phone's colour scheme is never followed. The map mirrors
+// APP_THEMES (id → bg) in theme.js, and RETIRED its RETIRED_THEMES (a saved id
+// of a theme that was withdrawn reads as the one that replaced it; theme.js
+// rewrites the stored value) — tests compare both — and theme.js still runs
+// afterwards and has the last word. With Cloud the one theme this paints what
+// the markup already says; it stays so that a new theme needs no new
+// mechanism. The theme-color meta sits above this script so it exists when
+// the script looks for it. login.html carries the same script.
 (function () {
   try {
-    var BG = { cloud: '#e6e9ee', graphite: '#12161f', terminal: '#060906', gameboy: '#0f380f', blueprint: '#0a1c30' };
-    var RETIRED = { linen: 'cloud', synthwave: 'graphite' };
+    var BG = { cloud: '#e6e9ee' };
+    var RETIRED = { linen: 'cloud', synthwave: 'cloud', graphite: 'cloud', terminal: 'cloud', gameboy: 'cloud', blueprint: 'cloud' };
     var id = null;
     try { id = localStorage.getItem('psycle_theme'); } catch (e) {}
     if (id && Object.prototype.hasOwnProperty.call(RETIRED, id)) id = RETIRED[id];
-    if (!id || !Object.prototype.hasOwnProperty.call(BG, id)) {
-      id = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'graphite' : 'cloud';
-    }
+    if (!id || !Object.prototype.hasOwnProperty.call(BG, id)) id = 'cloud';
     document.documentElement.setAttribute('data-theme', id);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', BG[id]);
@@ -166,12 +164,6 @@ catch (e) { document.documentElement.style.display = 'none'; }
   <div class="auth-pill" id="authPill">
     <a href="#" onclick="event.preventDefault();if(typeof openLoginPopup==='function')openLoginPopup();else location.href='./login.html'" class="signin-pill">Sign in</a>
   </div>
-  <button id="settingsGear" class="settings-gear header-avatar" aria-label="Account & membership" title="Account & membership" hidden onclick="if(typeof switchTab==='function')switchTab('membership')">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="3"></circle>
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-    </svg>
-  </button>
   </div>
 </header>
 
@@ -203,7 +195,7 @@ catch (e) { document.documentElement.style.display = 'none'; }
         <div class="modal-title" id="modalTitle">Choose your spot</div>
         <div class="modal-subtitle" id="modalSubtitle"></div>
       </div>
-      <button class="modal-close" onclick="closeBikePicker()" aria-label="Close">×</button>
+      <button class="modal-close" onclick="closeBikePicker()" aria-label="Close"><svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10"/><path d="M17 7L7 17"/></svg></button>
     </div>
     <div class="bike-legend">
       <span><i class="seat-key is-available"></i> Available</span>
@@ -216,6 +208,9 @@ catch (e) { document.documentElement.style.display = 'none'; }
       <svg id="bikeSvg" width="600" height="300" role="group" aria-label="Studio map"></svg>
     </div>
     <div class="modal-hint" id="modalHint" aria-live="polite">Choose a spot</div>
+    <!-- Whose account the booking goes on: showBikePicker fills it (#modalPolicy
+         is inserted above it, after the hint). -->
+    <div class="modal-account" id="modalAccount" hidden></div>
     <div class="modal-actions">
       <button class="btn btn-ghost pill-btn pill-quiet" onclick="closeBikePicker()">Cancel</button>
       <button class="btn pill-btn pill-primary is-lg" id="confirmBookBtn" disabled onclick="confirmBikeBooking()">Book</button>
@@ -241,7 +236,7 @@ catch (e) { document.documentElement.style.display = 'none'; }
       <!-- Crisp Colour: the five ranges share ONE segmented track beside the
            round calendar button. A plain wrapper — the pills are still found by
            .date-quick-btn, and the row (.date-presets) still scrolls when the
-           track cannot fit (320px, the mono themes). -->
+           track cannot fit (320px). -->
       <span class="date-track">
       <button class="date-quick-btn" aria-pressed="false" onclick="setDateQuick('today')">Today</button>
       <button class="date-quick-btn" aria-pressed="false" onclick="setDateQuick('tomorrow')">Tomorrow</button>

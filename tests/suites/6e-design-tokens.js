@@ -46,7 +46,7 @@ module.exports = function (t) {
   }
   const themeIds = [];
   t.readSource('js/theme.js').replace(/\{\s*id:\s*'([a-z]+)'/g, (m, id) => { themeIds.push(id); return m; });
-  t.ok(themeIds.length >= 5, 'theme ids parsed from APP_THEMES (' + themeIds.join(', ') + ')');
+  t.ok(themeIds.length >= 1 && themeIds.indexOf('cloud') !== -1, 'theme ids parsed from APP_THEMES (' + themeIds.join(', ') + ')');
 
   function rules(css) {
     const out = [];
@@ -83,8 +83,8 @@ module.exports = function (t) {
   const toastSrc = (/function toast\([^)]*\)\s*\{[\s\S]*?\n\}/.exec(appJs) || [appJs])[0];
   t.ok(/class(?:Name|List)[^;\n]*\btype\b/.test(toastSrc), 'toast() still sets its type as a class on #toast');
   // Wave 9: the two inks are the toast's OWN tokens. Their :root defaults are
-  // still the Full-chip red and the accent (so five themes paint what they
-  // always did); Cloud and Graphite wear an inverse toast and tune them.
+  // still the Full-chip red and the accent (so every theme paints what it
+  // always did); Cloud wears an inverse toast and tunes them.
   t.eq([root['--toast-err'], root['--toast-ok'], root['--toast-ink']], ['var(--badge-full-text)', 'var(--accent)', 'var(--text)'],
     ':root: --toast-err / --toast-ok / --toast-ink default to the Full-chip red, the accent and the body ink');
   [['error', '--toast-err', "'!'"], ['success', '--toast-ok', "'\\2713\\FE0E'"]].forEach((row) => {
@@ -187,7 +187,7 @@ module.exports = function (t) {
     t.eq(tokenOf(decls(styleRules, row[0], row[1])[0]), row[2], row[0] + ' { ' + row[1] + ' } reads ' + row[2]);
   });
   // The light patches outranked the source rules and kept your own seat pink on Cloud / Linen.
-  const patches = themeRules.filter((r) => /\.bike-slot\.(available|taken|mine)\b(?!\.pref-)/.test(r.selector) && !/\[data-theme="gameboy"\]/.test(r.selector));
+  const patches = themeRules.filter((r) => /\.bike-slot\.(available|taken|mine)\b(?!\.pref-)/.test(r.selector));
   t.eq(patches.map((r) => r.selector), [], 'theme.css no longer re-colours the seat states for the light themes');
   t.ok(!/233,\s*69,\s*96|#e94560/i.test(noComments(themeCss).split('\n').filter((l) => /\.bike-slot|\.up-seat-chip/.test(l)).join('\n')),
     'no old-brand pink on a seat or a seat chip in theme.css');

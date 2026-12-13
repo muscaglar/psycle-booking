@@ -231,16 +231,18 @@ module.exports = function (t) {
   }
 
   // ── Header + tab bar ─────────────────────────────────────────────────────
-  t.section('Header and tab bar: the wordmark, soft round controls, the boards\' four marks');
+  t.section('Header and tab bar: the wordmark alone, the boards\' four marks');
   {
     const header = page.slice(page.indexOf('<header>'), page.indexOf('</header>'));
     ok(/<div class="brand-mark" aria-hidden="true"><svg viewBox="136 136 752 752" aria-hidden="true" focusable="false">[\s\S]*?<\/svg><\/div>\s*<h1>Psync<\/h1>/.test(header), 'the mark (the app icon\'s two engraved halves, decorative) beside the <h1>');
     ok(!/header-subtitle|Psycle Companion/.test(header), 'no subtitle under the wordmark');
     ok(!/<span/.test(header.slice(header.indexOf('brand-mark'), header.indexOf('<h1>'))), 'the mark uses no <span> (older sheets style every `header span`)');
     ok(/font-family:\s*var\(--font-display\)/.test(rule(mine, 'header h1')) && /font-weight:\s*var\(--weight-black\)/.test(rule(mine, 'header h1')) && /text-transform:\s*none/.test(rule(mine, 'header h1')), 'the wordmark: display face, black weight, as written');
-    const ctl = rule(mine, '.header-avatar,\nheader .theme-toggle');
-    ok(/width:\s*var\(--tap-min\)/.test(ctl) && /height:\s*var\(--tap-min\)/.test(ctl) && /border-radius:\s*var\(--radius-full\)/.test(ctl) && /box-shadow:\s*var\(--shadow-soft\)/.test(ctl),
-      'theme toggle and avatar: soft round surface controls, a fingertip across');
+    // The wordmark alone (2026-12-13): no theme toggle (Cloud is the one theme) and no initials avatar (the
+    // account is the Membership tab, one tap away, and its plan card names the member).
+    ok(!/<button/.test(header) && !/settingsGear|header-avatar|theme-toggle|themeToggle/.test(header), 'the header holds no button: no theme toggle, no avatar');
+    eq((header.match(/<a [^>]*>/g) || []).map((a) => (/class="([^"]+)"/.exec(a) || [])[1]), ['signin-pill'], '…its one control is the signed-out Sign in pill');
+    eq([rule(mine, '.header-avatar'), rule(mine, 'header .theme-toggle')], ['', ''], 'css/crisp.css styles neither any more');
     // Only padding-block on the bars themselves: discover-layout-fix.css insets them to the content column on desktop.
     const bare = mine.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
     ok(!/(^|\})\s*header \{[^}]*padding(-inline)?:/.test(bare) && !/(^|\})\s*\.tab-bar \{[^}]*padding(-inline)?:/.test(bare), 'outside a media query, header and tab bar set padding-BLOCK only (the desktop inset keeps winning)');
@@ -295,8 +297,8 @@ module.exports = function (t) {
     });
     // The pill is styled from its state classes.
     ok(/\.class-card\[data-ct\] \.book-btn \{[^}]*background:\s*var\(--cc-pill\);[^}]*color:\s*var\(--ct-deep\);/.test(mine) && /--cc-pill:\s*var\(--surface\);/.test(cardRule), 'Book: the quiet surface pill in the class deep ink');
-    ok(/html\[data-ct-intensity="off"\] \.class-card\[data-ct\],\s*html\[data-theme="gameboy"\] \.class-card\[data-ct\] \{ --cc-pill: var\(--surface-2\); \}/.test(mine),
-      'where the card IS the surface ("off"; Handheld, which has no shadows) the pill steps one shade down — a property, so the state rules below still win');
+    ok(/html\[data-ct-intensity="off"\] \.class-card\[data-ct\] \{ --cc-pill: var\(--surface-2\); \}/.test(mine),
+      'where the card IS the surface ("off") the pill steps one shade down — a property, so the state rules below still win');
     ok(/\.class-card\[data-ct\] \.book-btn\.booked \{[^}]*background:\s*var\(--ct-base\);[^}]*color:\s*var\(--ct-on-base\);/.test(mine) &&
       /\.class-card\[data-ct\] \.book-btn\.waitlist \{[^}]*background:\s*transparent;[^}]*inset 0 0 0 var\(--hairline\) var\(--ct-base\)/.test(mine) &&
       /\.class-card\[data-ct\]\.is-waitlisted \.book-btn\.booked \{[^}]*dashed var\(--ct-base\)/.test(mine),
@@ -319,11 +321,9 @@ module.exports = function (t) {
     ok(/width:\s*calc\(\(100% - 6 \* var\(--space-2\)\) \/ 7\)/.test(pill) && /gap:\s*var\(--space-2\)/.test(rule(mine, '.day-strip')), 'seven days fit a phone\'s width exactly (six gaps of --space-2); a longer range scrolls');
     ok(/\.day-pill\.is-empty \{[^}]*dashed/.test(mine), 'a day with nothing on is a quiet dashed outline');
     ok(mine.indexOf('.day-pill.is-empty {') < mine.indexOf('.day-pill.active {'), '…and the chosen-day rule comes after it: a chosen EMPTY day is still the graphite pill');
-    // Terminal / Handheld below Bold map every class base onto --accent, the chosen pill's fill: the
-    // held dot there was its ring alone, a hollow mark (how a waitlist place is drawn).
-    ok(/\nhtml:is\(\[data-theme="terminal"\], \[data-theme="gameboy"\]\):not\(\[data-ct-intensity="bold"\]\) \.day-pill\.active \.day-pill-dot \{ background: var\(--accent-ink\); \}/.test(mine) &&
-      /\.day-pill\.active \.day-pill-count \{[^}]*background: var\(--accent-ink\);/.test(mine),
-      'mono themes below Bold: the held dot on the chosen day is filled --accent-ink, inverted like the count chip, so it stays solid');
+    // (Terminal / Handheld below Bold filled the held dot --accent-ink; they are retired.)
+    ok(!/data-theme/.test(mine.slice(mine.indexOf('.day-pill.active .day-pill-dot'), mine.indexOf('.day-pill.active .day-pill-dot') + 400)) && /\.day-pill\.active \.day-pill-count \{[^}]*background: var\(--accent-ink\);/.test(mine),
+      'the chosen day\'s held dot and count chip need no theme exception any more');
     // Focus + motion + engine support.
     const focusRules = mine.match(/:focus-visible[^{]*\{[^}]*\}/g) || [];
     const rings = focusRules.filter((r) => /outline:/.test(r));
@@ -337,7 +337,7 @@ module.exports = function (t) {
   // ── The title row keeps its tile ─────────────────────────────────────────
   t.section('Class card: the action drops to a row of its own before the tile is left alone on the title row');
   {
-    // Beside a wide action ("Full" + the notify bell is 114px; any pill in Terminal / Handheld) the
+    // Beside a wide action ("Full" + the notify bell is 114px) the
     // info column was ~116px at 390px — still over the pre-tile 100px wrap basis. "STRENGTH:" no
     // longer fitted after the 28px tile, so the tile sat alone on line one, the whole name under it.
     const info = rule(mine, '.class-card[data-ct] .cc-info');
@@ -352,9 +352,10 @@ module.exports = function (t) {
     (/\n:root \{([^}]*)\}/.exec(noComments(themeCss)) || ['', ''])[1].replace(/(--[\w-]+)\s*:\s*([\d.]+)px;/g, (m, k, v) => { rootTok[k] = Number(v); return m; });
     const tile = rootTok['--tile-md'], gap = rootTok['--space-2'], title = rootTok['--type-title'];
     const basis = tile + gap + 5.4 * title;
-    // A mono face advances 0.6em a character (Terminal and Handheld set the body in one); Sofia Sans bold
-    // sets "REFORMER:" — the longest class family — in 87px at 17px (measured), under the same allowance.
-    ok(basis >= tile + gap + 9 * 0.6 * title - 1e-9 && basis >= tile + gap + 87, 'nine characters fit after the tile in the mono themes\' face too (' + basis.toFixed(1) + 'px)');
+    // The allowance is nine characters at 0.6em (a monospace advance — the retired Terminal and Handheld
+    // set the body in one); Sofia Sans bold sets "REFORMER:" — the longest class family — in 87px at 17px
+    // (measured), under it.
+    ok(basis >= tile + gap + 9 * 0.6 * title - 1e-9 && basis >= tile + gap + 87, 'nine characters fit after the tile (' + basis.toFixed(1) + 'px)');
     // The flex line of a 390px phone: page gutters (--space-7), the card's padding, the time column (2.4em of
     // --type-time), two column gaps (--space-4). An item wraps when the hypothetical sizes no longer fit.
     const card = rule(mine, '.class-card[data-ct]');
@@ -362,7 +363,7 @@ module.exports = function (t) {
       /min-width:\s*2\.4em;/.test(rule(mine, '.class-card[data-ct] .cc-time')) && /#tab-discover \{ padding: var\(--space-1\) var\(--space-7\) /.test(mine), 'the card is still the wrapping flex row this arithmetic is about');
     const line = (vw) => vw - 2 * rootTok['--space-7'] - rootTok['--space-5'] - rootTok['--space-6'];
     const inline = (vw, action) => 2.4 * rootTok['--type-time'] + basis + action + 2 * rootTok['--space-4'] <= line(vw);
-    eq([inline(390, 114), inline(390, 126)], [false, false], 'at 390px "Full" + the bell (114px) and a mono "Join waitlist" (126px) take a row of their own — the text gets the card\'s width');
+    eq([inline(390, 114), inline(390, 126)], [false, false], 'at 390px "Full" + the bell (114px), or a 126px action, take a row of their own — the text gets the card\'s width');
     eq([inline(390, 64), inline(390, 78), inline(390, 91), inline(375, 64)], [true, true, true, true], '"Book" (64px), "Bike 7 ✓" (78px) and "Join waitlist" (91px) stay beside the text at 390px; "Book" at 375px too');
     ok(100 + 114 + 2.4 * rootTok['--type-time'] + 2 * rootTok['--space-4'] <= line(390), '…where the old 100px basis kept "Full" + the bell inline, in a 116px column');
   }
@@ -405,7 +406,7 @@ module.exports = function (t) {
     };
     const ids = [];
     themeJs.replace(/\{\s*id:\s*'([a-z]+)'[^}]*?base:\s*'(light|dark)'/g, (m, id) => { ids.push(id); return m; });
-    eq(ids.length, 5, 'five themes read from the registry (' + ids.join(', ') + ')');
+    eq(ids, ['cloud'], 'the themes are read from the registry (' + ids.join(', ') + ')');
     // [ink token, ground token, what it is, minimum]
     const PAIRS = [
       ['--text', '--bg-deep', 'count chip / lit neutral pill / summary chip: ink on the sunken well', 4.5],
@@ -429,27 +430,23 @@ module.exports = function (t) {
       // The chosen day, the lit segment, the lit Filters bar, the current tab: the accent pair, either way round.
       const a = contrast(tk['--accent-ink'], tk['--accent']);
       checked++;
-      // The repo's own standard for this pair (tests/suites/1f-contrast-tokens.js): AA everywhere, except
-      // Terminal, which keeps its white-on-neon look at large-text AA.
-      if (!(a >= (id === 'terminal' ? 3 : 4.5))) ok(false, id + ': --accent-ink on --accent is ' + a.toFixed(2) + ':1');
+      // The repo's own standard for this pair (tests/suites/1f-contrast-tokens.js): AA.
+      if (!(a >= 4.5)) ok(false, id + ': --accent-ink on --accent is ' + a.toFixed(2) + ':1');
     });
     ok(checked === ids.length * (PAIRS.length + 1), checked + ' chrome pairs checked; the tightest is ' + worst.what + ' at ' + worst.v.toFixed(2) + ':1');
 
-    // The class deep ink on the one-shade-down pill ("off", Handheld): every swatch, every non-mono theme.
+    // The class deep ink on the one-shade-down pill ("off"): every swatch, every theme.
     const cc = t.loadPure('js/theme.js', 'class-colours');
     const PALETTE = cc.CLASS_COLOUR_PALETTE;
     const bases = {};
-    themeJs.replace(/\{\s*id:\s*'([a-z]+)'[^}]*?base:\s*'(light|dark)'([^}]*)\}/g, (m, id, base, rest) => { bases[id] = { base, mono: /mono:\s*true/.test(rest) }; return m; });
+    themeJs.replace(/\{\s*id:\s*'([a-z]+)'[^}]*?base:\s*'(light|dark)'([^}]*)\}/g, (m, id, base) => { bases[id] = { base }; return m; });
     let deepPairs = 0;
-    Object.keys(PALETTE).forEach((n) => ids.filter((id) => !bases[id].mono).forEach((id) => {
+    Object.keys(PALETTE).forEach((n) => ids.forEach((id) => {
       const sw = PALETTE[n][bases[id].base], tk = themeTokens(id);
       const r = contrast(sw.deep, tk['--bg-input']);
       deepPairs++;
       if (!(r >= 4.5)) ok(false, n + ' · ' + id + ': deep ' + sw.deep + ' on --bg-input (the Book pill at "off") is ' + r.toFixed(2) + ':1');
     }));
-    ok(deepPairs === Object.keys(PALETTE).length * 3, deepPairs + ' swatch × theme pairs (every swatch × Cloud, Graphite, Blueprint): the Book pill\'s deep ink holds on the one-shade-down fill');
-    // Handheld as it ships (mono): its deep ink is the heading lime.
-    const gb = themeTokens('gameboy');
-    ok(contrast(gb['--text-heading'], gb['--bg-input']) >= 4.5, 'Handheld: the pill\'s ink on its --bg-input fill is ' + contrast(gb['--text-heading'], gb['--bg-input']).toFixed(2) + ':1');
+    ok(deepPairs === Object.keys(PALETTE).length * ids.length, deepPairs + ' swatch × theme pairs (every swatch × Cloud): the Book pill\'s deep ink holds on the one-shade-down fill');
   }
 };

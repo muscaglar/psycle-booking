@@ -17,18 +17,16 @@
 <meta name="theme-color" content="#e6e9ee">
 <script id="themeBoot">
 // First paint in the reader's own theme: the same script as the head of login.html
-// (tests/suites/22-play-release.js compares the two). A visitor who has never opened the app
-// gets Cloud or Graphite, by the system's light / dark setting.
+// (tests/suites/22-play-release.js compares the two). Every visitor gets Cloud, the app's one
+// theme: the system's light / dark setting is not followed.
 (function () {
   try {
-    var BG = { cloud: '#e6e9ee', graphite: '#12161f', terminal: '#060906', gameboy: '#0f380f', blueprint: '#0a1c30' };
-    var RETIRED = { linen: 'cloud', synthwave: 'graphite' };
+    var BG = { cloud: '#e6e9ee' };
+    var RETIRED = { linen: 'cloud', synthwave: 'cloud', graphite: 'cloud', terminal: 'cloud', gameboy: 'cloud', blueprint: 'cloud' };
     var id = null;
     try { id = localStorage.getItem('psycle_theme'); } catch (e) {}
     if (id && Object.prototype.hasOwnProperty.call(RETIRED, id)) id = RETIRED[id];
-    if (!id || !Object.prototype.hasOwnProperty.call(BG, id)) {
-      id = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'graphite' : 'cloud';
-    }
+    if (!id || !Object.prototype.hasOwnProperty.call(BG, id)) id = 'cloud';
     document.documentElement.setAttribute('data-theme', id);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', BG[id]);
@@ -41,17 +39,13 @@
   @font-face { font-family:'Sofia Sans'; font-style:normal; font-weight:400 800; font-display:swap; src:url('fonts/sofia-sans.woff2') format('woff2'); }
   @font-face { font-family:'Sofia Sans Condensed'; font-style:normal; font-weight:600 900; font-display:swap; src:url('fonts/sofia-sans-condensed.woff2') format('woff2'); }
   /* The few tokens this page needs, copied value for value from login.html, theme by theme
-     (22-play-release.js compares them). <html data-theme> is always one of these ids. */
+     (22-play-release.js compares them). <html data-theme> is always "cloud". */
   :root {
     --radius-8xl: 28px; --hairline: 1.5px;
     --font-display: 'Sofia Sans Condensed', 'Avenir Next Condensed', 'Helvetica Neue', sans-serif;
     --font-body: 'Sofia Sans', 'Helvetica Neue', Helvetica, sans-serif;
   }
   [data-theme="cloud"] { --bg: #e6e9ee; --bg-panel: #fcfdfe; --border: #d3d9e1; --text: #1b2130; --text-heading: #1b2130; --text-muted: #3a4252; --text-ghost: #566073; --badge-full-bg: #fbe1e2; --badge-full-text: #a81f28; --badge-full-border: #f2b8bc; }
-  [data-theme="graphite"] { --bg: #12161f; --bg-panel: #1b2130; --border: #2b3345; --text: #eef1f5; --text-heading: #ffffff; --text-muted: #b7bfcc; --text-ghost: #8d97a9; --badge-full-bg: #3a1b20; --badge-full-text: #ff9aa2; --badge-full-border: #5e2b33; }
-  [data-theme="terminal"] { --bg: #060906; --bg-panel: #0a120a; --border: #16341a; --text: #b8e6b8; --text-heading: #e4ffe4; --text-muted: #8cc78c; --text-ghost: #518a51; --badge-full-bg: #271010; --badge-full-text: #f87171; --badge-full-border: #4a1d1d; --font-body: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace; }
-  [data-theme="gameboy"] { --bg: #0f380f; --bg-panel: #133f13; --border: #306230; --text: #9bbc0f; --text-heading: #c6e034; --text-muted: #8bac0f; --text-ghost: #8bac0f; --badge-full-bg: #2a572a; --badge-full-text: #c6e034; --badge-full-border: #3f7a3f; --radius-8xl: 0; --font-body: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace; }
-  [data-theme="blueprint"] { --bg: #0a1c30; --bg-panel: #0e2440; --border: #1c3d61; --text: #d8e9f9; --text-heading: #ffffff; --text-muted: #a4c4e0; --text-ghost: #6e90ad; --badge-full-bg: #3a1525; --badge-full-text: #ff8097; --badge-full-border: #66293f; }
   body {
     font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh;
     padding: 24px 16px; padding-bottom: calc(32px + env(safe-area-inset-bottom)); -webkit-font-smoothing: antialiased;

@@ -375,8 +375,8 @@
 .bike-slot.taken.pref-prefer text { fill: #2a5a2a !important; }
 .bike-slot.taken.pref-avoid text { fill: #5a1a2a !important; }
 /* Selected or mine: the state's own label ink always wins. A selected slot
-   is accent-filled, so its ink is --accent-ink (white is ~2:1 on the pale
-   Graphite/Handheld/Blueprint accents); "mine" is the booked-card tile
+   is accent-filled, so its ink is --accent-ink (white was ~2:1 on the pale
+   accents of the retired dark themes); "mine" is the booked-card tile
    (--booked-bg), whose number is the accent. */
 .bike-slot.selected.pref-prefer text, .bike-slot.selected.pref-avoid text { fill: var(--accent-ink, #fff) !important; }
 .bike-slot.mine.pref-prefer text, .bike-slot.mine.pref-avoid text { fill: var(--accent) !important; }

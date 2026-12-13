@@ -26,7 +26,7 @@ psycle-booking/
 ├── js/                     # All JavaScript modules (load order matters!)
 │   ├── state.js            # PsycleState (reactive), PsycleEvents (emitter)
 │   ├── security.js         # Auth token store (AES-GCM), XSS protection, framebust, quota-aware setter
-│   ├── theme.js            # Theme registry (APP_THEMES), class-type colour engine (window.PsycleClassColours), header light/dark toggle, skeleton loading, haptics
+│   ├── theme.js            # Theme registry (APP_THEMES: Cloud alone; RETIRED_THEMES), class-type colour engine (window.PsycleClassColours), skeleton loading, haptics
 │   ├── facets.js           # window.PsycleFacets — client-side faceted filtering with cascading counts
 │   ├── app.js              # Core: API, session, search + window cache, Filters bar, day pager, booking, waitlist, My Bookings, class detail sheet, first-run welcome
 │   ├── reliability.js      # Retry logic, optimistic booking UI, offline queue, error/action logging
@@ -43,7 +43,7 @@ psycle-booking/
 │
 ├── css/                    # All stylesheets — tokenised design system (link order = this order)
 │   ├── styles.css          # Core layout, class cards, booking UI, desktop layout, the first-run welcome (.onboard-*)
-│   ├── theme.css           # @font-face, design tokens (:root), every theme block, component overrides
+│   ├── theme.css           # @font-face, design tokens (:root), Cloud's token block, component overrides
 │   ├── features.css        # History modal, instructor modal, notifications
 │   ├── tabs.css            # Tab bar, insights sections, heatmap, cost tracker, My Bookings queue line / empty state / history button,
 │   │                       #   Stats switcher + sub-pages (last block)
@@ -106,7 +106,7 @@ psycle-booking/
     ├── ANDROID.md · PLAY_STORE_LISTING.md  # The owner's guide to the Android app (install, release, its on-device checklist) · Play Store copy
     ├── PLAY_STORE_DEPLOY.md  # The owner's runbook to Google Play: preconditions, account, upload key, the manual release workflow
     │                         #   (.github/workflows/android-release.yml: workflow_dispatch, main only, four secrets, uploads nothing to a store), every form, a checklist
-    ├── playstore-assets/   # Google Play graphics: icon-512.png + feature-graphic-1024x500.png (assets/render-play-assets.sh); the six screenshots once `--play` has run
+    ├── playstore-assets/   # Google Play graphics: icon-512.png + feature-graphic-1024x500.png (assets/render-play-assets.sh); the screenshots once `--play` has run (five since 2026-12-13; an older 06-light-and-dark.png is withdrawn)
     ├── UPGRADE-CAPACITOR-8.md  # Step-by-step Capacitor 6 → 8 upgrade (not run yet; it has to be run where the lockfile is generated)
     └── appstore-assets/    # App Store screenshots (rebuilt by tests/tools/appstore-shots.mjs) and icon sizes (assets/render-icons.sh)
 ```
@@ -128,8 +128,8 @@ if tests/smoke.html's list drifts from the page's.
 
 | I want to...                          | Edit this file           |
 |---------------------------------------|--------------------------|
-| Change the entire visual feel         | css/theme.css (the theme's `[data-theme]` block; scales in `:root`) |
-| Add or change a theme                 | css/theme.css + `APP_THEMES` in js/theme.js + both `themeBoot` scripts |
+| Change the entire visual feel         | css/theme.css (Cloud's `[data-theme="cloud"]` block; scales in `:root`) |
+| Add a theme (ask first: Cloud is the one theme) | css/theme.css + `APP_THEMES` in js/theme.js + both `themeBoot` scripts (agents/playbooks.md P4) |
 | Change a class-type swatch / default  | js/theme.js (`pure:class-colours`) + the `--ct-*` default blocks at the end of css/theme.css (tests compare them) |
 | Change a class pictogram              | js/app.js (`pure:class-type`, `CLASS_PICTOGRAMS`) |
 | Change a shared Crisp primitive       | css/crisp.css (`crisp:9a-foundation`: mapping block, intensity, `.ct-tile` / `.ct-card` / `.pill-btn` / `.chip` / `.seg` / `.ct-badge` / glow / toast) |
@@ -160,7 +160,7 @@ if tests/smoke.html's list drifts from the page's.
 | Change settings / the favourites list / bike prefs | js/settings.js + css/settings.css |
 | Change settings export / import       | js/settings.js (`pure:settings-export`, `pure:import-validate`) |
 | Change retry rules / the offline queue | js/reliability.js (`pure:retry-auth`, `pure:offline-queue`) |
-| Change colours only                   | css/theme.css (colour vars in the theme block) |
+| Change colours only                   | css/theme.css (colour vars in Cloud's block) |
 | Change spacing scale                  | css/theme.css (--space-N vars) |
 | Change typography scale               | css/theme.css (--text-N vars) |
 | Change border radius scale            | css/theme.css (--radius-N vars) |

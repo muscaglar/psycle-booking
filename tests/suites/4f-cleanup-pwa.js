@@ -34,39 +34,16 @@ module.exports = async function (t) {
   t.ok(/window\.shareClass = function\s*\(/.test(appJs) && /;shareClass\(\$\{/.test(appJs), 'app.js: shareClass is defined and called from a booking card');
   const lightBlocks = themeCss.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*\[data-theme="light"\]\s*\{/g) || [];
   t.eq(lightBlocks.length, 0, 'theme.css: no standalone [data-theme="light"] token block (no such theme id)');
-  // (":is(light, cloud, linen)" until Linen was retired in wave 10 — tests/suites/10b-themes.js.)
-  t.ok(/:is\(\[data-theme="light"\], \[data-theme="cloud"\]\) \.book-btn\.booked/.test(themeCss),
-    '…the shared :is(light, cloud) component rules are untouched');
+  // (":is(light, cloud, linen)" until Linen was retired in wave 10, ":is(light, cloud)" until
+  // Cloud became the one theme on 2026-12-13 — tests/suites/10b-themes.js.)
+  t.ok(/\[data-theme="cloud"\] \.book-btn\.booked/.test(themeCss),
+    '…the light-base component rules name Cloud');
 
   t.section('Clean-up: the action log records what the dead wrappers claimed to');
-  t.ok(/var _origToggleTheme = window\.toggleTheme;/.test(relJs) && /pushAction\('settings:theme_toggle'\)/.test(relJs),
-    'reliability.js: the toggleTheme wrapper is there (theme.js loads first, so it attaches)');
-  {
-    // Attaching is not enough: the header button has to GO THROUGH it. It was
-    // bound to the original function object at theme.js load, so every tap on
-    // the sun/moon flipped the theme and logged nothing. The real
-    // injectThemeToggle, then a wrapper installed the way reliability.js does.
-    const from = themeJs.indexOf('function injectThemeToggle() {');
-    const to = themeJs.indexOf('\n}\n', from);
-    t.ok(from !== -1 && to > from, 'injectThemeToggle can be sliced');
-    const log = [];
-    let btn = null;
-    const ctx = t.vm.createContext({
-      document: {
-        querySelector: () => ({ appendChild: (el) => { btn = el; } }),
-        getElementById: () => null,
-        createElement: () => ({ setAttribute() {} }),
-      },
-    });
-    ctx.window = ctx;
-    t.vm.runInContext('function toggleTheme() { __flip(); }\n' + themeJs.slice(from, to + 2), ctx);
-    ctx.__flip = () => log.push('flip');
-    ctx.injectThemeToggle();
-    t.vm.runInContext("var _orig = window.toggleTheme; window.toggleTheme = function () { __log(); return _orig.apply(this, arguments); };", ctx);
-    ctx.__log = () => log.push('settings:theme_toggle');
-    btn.onclick();
-    t.eq(log, ['settings:theme_toggle', 'flip'], 'a tap on #themeToggleBtn runs whatever window.toggleTheme is AT TAP TIME — the logging wrapper, then the flip');
-  }
+  // The header's theme toggle went on 2026-12-13 (Cloud is the one theme, the
+  // header is the wordmark), and its action-log wrapper with it.
+  t.ok(!/toggleTheme|theme_toggle/.test(relJs) && !/function (toggleTheme|injectThemeToggle)\(/.test(themeJs),
+    'reliability.js: no toggleTheme wrapper — the function it wrapped is gone');
   t.ok(/window\.pushAction = pushAction;/.test(relJs), 'pushAction is still exported for later modules');
   const stStart = tabsJs.indexOf('window.switchTab = function (tab, noHash) {');
   const stEnd = tabsJs.indexOf('// Deep links and back/forward', stStart);
@@ -238,17 +215,16 @@ module.exports = async function (t) {
 
     const themes = [];
     themeJs.replace(/\{\s*id:\s*'([a-z]+)'[^}]*?bg:\s*'(#[0-9a-f]{6})'/g, (m, id, bg) => { themes.push([id, bg]); return m; });
-    t.ok(themes.length >= 5, 'APP_THEMES parsed (' + themes.map((x) => x[0]).join(', ') + ')');
+    t.ok(themes.length >= 1, 'APP_THEMES parsed (' + themes.map((x) => x[0]).join(', ') + ')');
     const map = [];
     ((/var BG = \{([^}]*)\}/.exec(finderBoot) || [])[1] || '').replace(/([a-z]+):\s*'(#[0-9a-f]{6})'/g, (m, id, bg) => { map.push([id, bg]); return m; });
     t.eq(map, themes, 'its id → background map is APP_THEMES, entry for entry');
 
-    // Cloud's and Graphite's grounds come from the registry (wave 9 re-valued
-    // both); what is pinned here is the RULE, and that the pages' <meta> starts
-    // as Cloud's.
+    // Cloud's ground comes from the registry; what is pinned here is the RULE,
+    // and that the pages' <meta> starts as Cloud's.
     const bgOf = (id) => (themes.filter((x) => x[0] === id)[0] || [])[1];
-    const CLOUD_BG = bgOf('cloud'), GRAPHITE_BG = bgOf('graphite');
-    t.ok(/^#[0-9a-f]{6}$/.test(CLOUD_BG || '') && /^#[0-9a-f]{6}$/.test(GRAPHITE_BG || '') && CLOUD_BG !== GRAPHITE_BG, 'Cloud and Graphite are in the registry with their own grounds');
+    const CLOUD_BG = bgOf('cloud');
+    t.ok(/^#[0-9a-f]{6}$/.test(CLOUD_BG || ''), 'Cloud is in the registry with its own ground');
     [['psycle-finder.html', finder], ['login.html', login]].forEach((pg) => {
       t.eq((/<meta name="theme-color" content="(#[0-9a-f]{6})">/.exec(pg[1]) || [])[1], CLOUD_BG, pg[0] + ': the theme-color meta starts as Cloud\'s ground (what <html data-theme="cloud"> paints if the script cannot run)');
     });
@@ -268,21 +244,20 @@ module.exports = async function (t) {
       return [out.attr, out.meta];
     };
     themes.forEach((th) => {
-      t.eq(run(th[0], th[0] === 'cloud'), [th[0], th[1]], 'saved "' + th[0] + '" wins over the system scheme, with its own status-area colour');
+      t.eq(run(th[0], true), [th[0], th[1]], 'saved "' + th[0] + '" is worn, with its own status-area colour');
     });
-    t.eq(run(null, true), ['graphite', GRAPHITE_BG], 'nothing saved + dark system → Graphite');
-    t.eq(run(null, false), ['cloud', CLOUD_BG], 'nothing saved + light system → Cloud');
-    t.eq([run('dark', false), run('light', true)], [['cloud', CLOUD_BG], ['graphite', GRAPHITE_BG]], 'a legacy "dark" / "light" value follows the system, exactly like theme.js');
-    t.eq([run('constructor', true)[0], run('__proto__', false)[0], run('', true)[0]], ['graphite', 'cloud', 'graphite'], 'only an OWN key of the map counts as a saved theme');
-    t.eq(run('terminal', true, { noStorage: true }), ['graphite', GRAPHITE_BG], 'localStorage denied → the system scheme, no throw');
-    t.eq(run(null, true, { noMatchMedia: true }), ['cloud', CLOUD_BG], 'no matchMedia → Cloud');
-    t.eq(run('blueprint', false, { noMeta: true })[0], 'blueprint', 'no theme-color meta → the attribute is still set');
-    // A retired theme's id reads as the theme that replaced it — whatever the
-    // system scheme says (it was the member's own light / dark choice).
-    t.eq([run('linen', true), run('synthwave', false)], [['cloud', CLOUD_BG], ['graphite', GRAPHITE_BG]], 'a saved "linen" paints Cloud and "synthwave" Graphite, against the system scheme');
+    t.eq([run(null, true), run(null, false)], [['cloud', CLOUD_BG], ['cloud', CLOUD_BG]], 'nothing saved → Cloud, whatever the system scheme says (there is no dark mode)');
+    t.eq([run('dark', false), run('light', true)], [['cloud', CLOUD_BG], ['cloud', CLOUD_BG]], 'a legacy "dark" / "light" value → Cloud, exactly like theme.js');
+    t.eq([run('constructor', true)[0], run('__proto__', false)[0], run('', true)[0]], ['cloud', 'cloud', 'cloud'], 'only an OWN key of the map counts as a saved theme');
+    t.eq(run('terminal', true, { noStorage: true }), ['cloud', CLOUD_BG], 'localStorage denied → Cloud, no throw');
+    t.eq(run(null, true, { noMatchMedia: true }), ['cloud', CLOUD_BG], 'no matchMedia → Cloud (it is never asked)');
+    t.eq(run('blueprint', false, { noMeta: true })[0], 'cloud', 'no theme-color meta → the attribute is still set');
+    // Every retired theme's id reads as Cloud — whatever the system scheme says.
+    t.eq(['linen', 'synthwave', 'graphite', 'terminal', 'gameboy', 'blueprint'].map((id) => run(id, true)), Array(6).fill(['cloud', CLOUD_BG]),
+      'a saved "linen", "synthwave", "graphite", "terminal", "gameboy" or "blueprint" paints Cloud on a dark-mode phone');
     // …and theme.js agrees on the rule it mirrors.
-    t.ok(/const saved = _savedThemeId\(\);\n  if \(_themeById\(saved\)\) return saved;/.test(themeJs) && /\(prefers-color-scheme: dark\)'\)\.matches\) return 'graphite';/.test(themeJs) && /const DEFAULT_THEME = 'cloud';/.test(themeJs),
-      'theme.js _resolveTheme still reads: saved registry id → else dark system → graphite → else cloud');
+    t.ok(/const saved = _savedThemeId\(\);\n  if \(_themeById\(saved\)\) return saved;\n  return DEFAULT_THEME;/.test(themeJs) && /const DEFAULT_THEME = 'cloud';/.test(themeJs),
+      'theme.js _resolveTheme still reads: saved registry id → else Cloud');
   }
 
   // ── login.html tokens ───────────────────────────────────────────────────
@@ -362,7 +337,10 @@ module.exports = async function (t) {
     // value flashes for half the members (a dark one for Cloud, the default
     // theme's off-white behind Graphite on a Dark Mode phone). With the key
     // absent Capacitor paints UIColor.systemBackground, which follows Dark Mode
-    // exactly as the launch screen (systemBackgroundColor) does.
+    // exactly as the launch screen (systemBackgroundColor) does. (Since
+    // 2026-12-13 the app is Cloud at night too, so on a Dark Mode phone that
+    // is a dark frame before Cloud: a native follow-up, the owner's call —
+    // agents/backlog.md. When it changes, these two lines change with it.)
     const capConfig = JSON.parse(t.readSource('ios-app/capacitor.config.json'));
     t.eq(['backgroundColor' in capConfig.ios, 'backgroundColor' in capConfig], [false, false], 'capacitor.config.json sets no fixed WebView background (→ systemBackground, light AND dark)');
     t.ok(/systemColor="systemBackgroundColor"/.test(t.readSource('ios-app/ios/App/App/Base.lproj/LaunchScreen.storyboard')), '…matching the launch screen, which is the system background too');

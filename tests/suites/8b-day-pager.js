@@ -426,39 +426,10 @@ module.exports = async function (t) {
     w2.switchTab('bookings'); w2.switchTab('discover');
     eq(calls.length, 1, '…once: later visits do not drag a row the member has scrolled since');
 
-    // A theme change re-measures the pills WITHOUT a rebuild: Handheld / Terminal
-    // swap in a mono body face, every pill widens and scrollLeft stays put. The
-    // shipped listener + the shipped _revealDayPill over a fake strip.
-    const themed = (o) => {
-      const writes = [], date = [];
-      const pill = { getBoundingClientRect: () => ({ left: o.pillLeft - strip.scrollLeft, width: o.pillW }) };
-      const strip = {
-        clientWidth: o.clientWidth, scrollWidth: 900, _left: o.left,
-        get scrollLeft() { return this._left; }, set scrollLeft(v) { writes.push(v); if (this.clientWidth > 0) this._left = v; },
-        querySelector: (sel) => (sel === '.day-pill.active' ? pill : null), getBoundingClientRect: () => ({ left: 0 }),
-      };
-      const ctx = t.loadPure('js/app.js', 'filters', { document: { getElementById: (id) => (id === 'dayStrip' && !o.noStrip ? strip : null) }, getComputedStyle: () => ({ columnGap: '8px' }) });
-      ctx.window = ctx;
-      ctx._revealActiveDatePill = () => date.push('date');
-      t.vm.runInContext('var _pagerStripLeft = ' + o.left + ';\n' + fnSrc(app, 'function _revealDayPill(strip) {') + '\n' + fnSrc(app, 'function _revealPillsAfterThemeChange() {'), ctx, { filename: 'js/app.js[_revealPillsAfterThemeChange]' });
-      ctx._revealPillsAfterThemeChange();
-      return { left: strip.scrollLeft, writes, owed: ctx._dayStripRevealOwed, date, kept: t.vm.runInContext('_pagerStripLeft', ctx) };
-    };
-    // 390px phone, Tue 22 lit and fully in view; Handheld widens it to 105px at content-left 360 — 19px past the strip's 346px.
-    eq(themed({ clientWidth: 0, pillLeft: 360, pillW: 105, left: 100 }), { left: 100, writes: [], owed: true, date: ['date'], kept: 100 },
-      'Handheld picked in Membership → Appearance: the strip has no layout box, so the reveal is OWED (switchTab pays it, above) — it stayed false, and the lit pill came back 19px cut off');
-    eq(themed({ clientWidth: 346, pillLeft: 360, pillW: 105, left: 100 }), { left: 127, writes: [127], owed: undefined, date: ['date'], kept: 127 },
-      'changed with Discover up: the widened pill is brought fully in at once — its own scrollLeft, one gap to spare, the offset remembered');
-    eq(themed({ clientWidth: 346, pillLeft: 40, pillW: 80, left: 100 }), { left: 32, writes: [32], owed: undefined, date: ['date'], kept: 32 },
-      '…and out of a mono theme the pills NARROW: a lit pill left behind the left edge is brought back as well');
-    eq(themed({ clientWidth: 346, pillLeft: 200, pillW: 105, left: 100 }).writes, [], 'a lit pill still fully in view moves nothing');
-    eq(themed({ noStrip: true, clientWidth: 346, pillLeft: 0, pillW: 80, left: 0 }), { left: 0, writes: [], owed: undefined, date: ['date'], kept: 0 },
-      'no strip (a single day): nothing owed — the date row\'s lit pill is still looked at (it owes itself when its row cannot be measured)');
-    ok(/\nPsycleEvents\.on\('theme:changed', _revealPillsAfterThemeChange\);\n/.test(app), 'app.js listens for theme:changed');
-    const themeJs = t.readSource('js/theme.js');
-    ok(/window\.setAppTheme = function \(id\) \{[\s\S]*?\n  if \(typeof PsycleEvents !== 'undefined'\) PsycleEvents\.emit\('theme:changed', id\);\n\};/.test(themeJs) &&
-      /function toggleTheme\(\) \{[\s\S]*?window\.setAppTheme\(next\);\n\}/.test(themeJs),
-    '…which every explicit choice emits: the Appearance chips call setAppTheme, and so does the header toggle');
+    // (A theme change re-measured the pills without a rebuild — Handheld / Terminal
+    // swapped in a mono body face. Cloud is the one theme since 2026-12-13: no
+    // theme changes, so the reveal and its listener went with the picker.)
+    ok(!/_revealPillsAfterThemeChange|theme:changed/.test(app), 'app.js no longer re-measures the pills on a theme change: there is none');
   }
 
   // ── A search made FOR the member ─────────────────────────────────────────

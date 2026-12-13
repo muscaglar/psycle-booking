@@ -99,7 +99,7 @@ module.exports = function (t) {
     eq(m.rows.map((r) => r.label), CATS.map((x) => x.label), '…named as the Discover pills name them');
     eq(m.rows.map((r) => r.swatch), engine.CLASS_COLOUR_KEYS.map((k) => engine.CLASS_COLOUR_DEFAULTS[k]), 'nothing stored → every type wears its default');
     eq([m.intensity, m.intensities.map((i) => i.label + (i.checked ? '*' : ''))], ['soft', ['Off', 'Soft*', 'Bold']], 'Off · Soft · Bold, Soft chosen');
-    eq([m.canReset, m.muted, m.preview.key, m.rows.some((r) => r.open)], [false, false, 'ride', false], 'at the defaults there is nothing to reset; the preview shows the first type; every row is closed');
+    eq([m.canReset, 'muted' in m, m.preview.key, m.rows.some((r) => r.open)], [false, false, 'ride', false], 'at the defaults there is nothing to reset; the preview shows the first type; every row is closed (and no "muted" state is left: no theme hides the colours)');
     ok(m.rows.every((r) => r.swatches.length === swatchIds.length && r.swatches.map((s) => s.id).join() === swatchIds.join()), 'every row offers the ONE curated palette, in its own order');
     ok(m.rows.every((r) => r.swatches.filter((s) => s.checked).length === 1 && r.swatches.filter((s) => s.checked)[0].id === r.swatch), 'exactly one swatch is checked per row: the one in effect');
     ok(m.rows.every((r) => r.swatchName && r.swatchColour === r.swatches.filter((s) => s.checked)[0].colour), 'the row names its swatch ("Cobalt") and carries its colour for the dot');
@@ -107,13 +107,13 @@ module.exports = function (t) {
   }
   {
     const stored = { v: 1, intensity: 'bold', map: { ride: 'rose', yoga: 'constructor', lagree: 'nope' } };
-    const m = plain(ctl._ccControlModel(apiWith(stored), CATS, { base: 'dark', mono: true }, 'yoga'));
+    const m = plain(ctl._ccControlModel(apiWith(stored), CATS, { base: 'dark' }, 'yoga'));
     eq([m.rows[0].swatch, m.rows[0].swatchName, m.rows[2].swatch, m.rows[5].swatch], ['rose', 'Rose', 'jade', 'teal'], 'a stored choice shows; a swatch the palette does not own ("constructor", "nope") falls back to the default');
-    eq(m.rows[0].swatchColour, engine.CLASS_COLOUR_PALETTE.rose.dark.base, 'on a dark theme the swatches show the palette\'s dark side');
-    eq([m.canReset, m.muted, m.preview.key, m.preview.name, m.rows.filter((r) => r.open).map((r) => r.key)], [true, false, 'yoga', 'Yoga Flow', ['yoga']],
-      'something to reset; Bold shows the colours even on a mono theme; the open row is the one previewed');
-    const soft = plain(ctl._ccControlModel(apiWith({ v: 1, intensity: 'soft', map: {} }), CATS, { base: 'dark', mono: true }, '__proto__'));
-    eq([soft.muted, soft.rows.some((r) => r.open), soft.preview.key], [true, false, 'ride'], 'a mono theme below Bold: the control says the colours are not showing — and an unknown row key opens nothing');
+    eq(m.rows[0].swatchColour, engine.CLASS_COLOUR_PALETTE.rose.dark.base, 'given a dark base the swatches show the palette\'s dark side (no theme is dark now; the model still follows the base it is handed)');
+    eq([m.canReset, m.preview.key, m.preview.name, m.rows.filter((r) => r.open).map((r) => r.key)], [true, 'yoga', 'Yoga Flow', ['yoga']],
+      'something to reset; the open row is the one previewed');
+    const soft = plain(ctl._ccControlModel(apiWith({ v: 1, intensity: 'soft', map: {} }), CATS, { base: 'light' }, '__proto__'));
+    eq([soft.rows.some((r) => r.open), soft.preview.key], [false, 'ride'], 'an unknown row key opens nothing');
     eq(ctl._ccControlModel(null, CATS, {}, ''), null, 'no engine (theme.js missing) → no control, nothing thrown');
     const odd = { KEYS: ['ride'], INTENSITIES: ['soft'], DEFAULT_INTENSITY: 'soft', DEFAULTS: { ride: 'x' }, PALETTE: { x: { name: 'X', light: { base: 'url(javascript:1)' }, dark: {} } }, get: () => ({ intensity: 'soft', map: {} }) };
     eq(plain(ctl._ccControlModel(odd, [], { base: 'light' }, '')).rows[0].swatches[0].colour, '', 'only a plain hex colour may reach a style attribute');
@@ -163,9 +163,8 @@ module.exports = function (t) {
       withTime._ccControlHtml(withTime._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''))), '…the very block a Discover card prints: "18:30" over "45 min"');
     ok(/<button type="button" class="pill-btn pill-quiet cc-reset" data-cc-reset="1" data-cc-focus="reset">Reset colours<\/button>/.test(html), '"Reset colours" is offered while something differs from the defaults');
     const atDefault = ctx._ccControlHtml(ctx._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''));
-    ok(/data-cc-focus="reset" disabled>Reset colours/.test(atDefault) && !/cc-note/.test(atDefault), '…and disabled at the defaults; no note on an ordinary theme');
-    ok(/<p class="cc-note">Shown at Bold only in this theme\.<\/p>/.test(ctx._ccControlHtml(ctx._ccControlModel(apiWith(null), CATS, { base: 'dark', mono: true }, ''))),
-      'Terminal / Handheld below Bold: one short line says why nothing changes');
+    ok(/data-cc-focus="reset" disabled>Reset colours/.test(atDefault) && !/cc-note/.test(atDefault), '…and disabled at the defaults');
+    ok(!/cc-note|Shown at Bold only/.test(tabsSrc), 'no "Shown at Bold only in this theme" note is left (it was for Terminal / Handheld)');
   }
   {
     const wiring = tabsSrc.slice(tabsSrc.indexOf('  function _ccSet('), tabsSrc.indexOf('  // The engine changed something'));
@@ -173,10 +172,10 @@ module.exports = function (t) {
     ok(!/psycle_class_colours|localStorage/.test(tabsSrc.slice(tabsSrc.indexOf('  // ── Class colours (Membership'), tabsSrc.indexOf('  // ── Weekly reminder row'))),
       'the control keeps no copy of the choices and never touches storage itself');
     ok(/radios\[to\]\.focus\(\);\s*radios\[to\]\.click\(\);/.test(wiring), 'arrow keys move AND choose (selection follows focus), through the same click path');
-    ok(/PsycleEvents\.on\('classcolours:changed'/.test(tabsSrc) && /PsycleEvents\.on\('theme:changed', function \(\) \{ if \(_currentTab === 'membership'\) renderThemePicker\(\); \}\);/.test(tabsSrc),
-      'it follows the engine (an import, the iOS restore) and the theme (the swatches show the palette side of its base)');
+    ok(/PsycleEvents\.on\('classcolours:changed'/.test(tabsSrc) && !/theme:changed/.test(tabsSrc),
+      'it follows the engine (an import, the iOS restore); there is no theme change to follow');
     ok(/id="classColours" class="cc-control" role="group" aria-labelledby="classColoursTitle"/.test(tabsSrc) &&
-      tabsSrc.indexOf('<div id="themePicker"></div>') < tabsSrc.indexOf('id="classColours"'), 'it sits in Membership → Appearance, under the theme picker, as a named group');
+      !/themePicker/.test(tabsSrc), 'it sits in Membership → Appearance as a named group — the theme picker above it is gone (Cloud is the one theme)');
   }
 
   // ── 3. Colour means class type ───────────────────────────────────────────
@@ -187,17 +186,12 @@ module.exports = function (t) {
       'the class-type bar and its legend say which type (data-ct); css/crisp.css colours them');
     const card = grab(exploreSrc, '  function instrCard(profile, whyLabel) {', '  }');
     ok(/class="explore-type-tag" data-ct="' \+ ct \+ '"/.test(card) && !/style="color|cat\.color|#888/.test(card), 'instructor-card tags the same way (the base colour as text was ~2.5:1 on dark panels)');
-    const picker = grab(tabsSrc, '  function renderThemePicker() {', '  }');
-    ok(/class="theme-swatch" data-theme="' \+ t\.id \+ '"/.test(picker) && !/style="background/.test(picker), 'a theme chip is drawn from that theme\'s OWN tokens (data-theme on the swatch) — no colour is copied into the markup');
-    // …which only works while a theme's token block is a bare attribute selector
-    // (it then also matches the swatch <span data-theme>), and while the swatch
-    // reads the PRIMARY tokens: aliases such as --surface resolve on <html>.
+    // A theme's token block is a bare attribute selector (the theme picker's
+    // swatches relied on it until the picker went; the suites still find a block that way).
     const ids = [];
     themeJs.replace(/\{\s*id:\s*'([a-z]+)'/g, (m, id) => { ids.push(id); return m; });
     eq(ids.filter((id) => themeCss.indexOf('\n[data-theme="' + id + '"] {') === -1), [], 'every theme\'s token block is a bare [data-theme="id"] selector');
-    const swatchRules = (noComments(crispCss).match(/[^{}]*\.theme-swatch[^{}]*\{[^}]*\}/g) || []).join('\n');
-    ok(/background: var\(--bg\);/.test(swatchRules) && /background: var\(--bg-panel\);/.test(swatchRules) && /background: var\(--accent\);/.test(swatchRules) && !/var\(--(surface|sunken|ground|line|ink)\b/.test(swatchRules),
-      'the miniature is painted with primary tokens only (ground, surface card, ink line, accent pill)');
+    ok(!/\.theme-swatch|\.theme-chip/.test(noComments(crispCss)), 'the theme picker\'s miniatures and chips have no rules left');
     const heat = grab(tabsSrc, '  function renderHeatmap() {', '  }');
     ok(/hm-level-/.test(heat) && !/data-ct|--ct-/.test(heat), 'the heatmap stays on the theme\'s neutral ramp: colour keeps ONE meaning');
     const section = noComments(crispCss.slice(crispCss.indexOf('/* == crisp:9e-stats-membership == */')));
@@ -226,12 +220,12 @@ module.exports = function (t) {
     const root = tokensOf(':root');
     const ids = [];
     themeJs.replace(/\{\s*id:\s*'([a-z]+)'/g, (m, id) => { ids.push(id); return m; });
-    eq(ids.length, 5, 'five themes in the registry');
+    eq(ids, ['cloud'], 'the themes in the registry (Cloud alone since 2026-12-13)');
     // [ink, ground, what it is, the floor] — every pair the 9e rules put together.
     const PAIRS = [
       ['--bg-panel', '--text', 'a reached milestone: the surface on the ink', 4.5],
-      ['--text', '--bg-panel', 'the chosen theme chip, the main cost figure', 4.5],
-      ['--text-heading', '--border', 'the heading ink on the hairline fill (a class-type tag on Terminal)', 4.5],
+      ['--text', '--bg-panel', 'the main cost figure', 4.5],
+      ['--text-heading', '--border', 'the heading ink on the hairline fill', 4.5],
       ['--text-muted', '--bg-deep', 'a later milestone, captions in a sunken well (cost tiles, forecast, Settings rows)', 4.5],
       ['--text-muted', '--bg', 'muted text on the ground', 4.5],
       ['--text-muted', '--bg-panel', 'captions on a card', 4.5],
@@ -249,18 +243,17 @@ module.exports = function (t) {
         const r = contrast(ink, ground);
         ok(r >= p[3], id + ': ' + p[0] + ' on ' + p[1] + ' is ' + r.toFixed(2) + ':1 (≥' + p[3] + ') — ' + p[2]);
       });
-      // The chosen Stats page / the intensity segment: the accent pair, held to
-      // the app's existing floor (tests/suites/1f: 3:1 on Terminal).
-      const need = id === 'terminal' ? 3 : 4.5;
+      // The chosen Stats page / the intensity segment: the accent pair, AA.
+      const need = 4.5;
       const a = contrast(get('--accent-ink'), get('--accent'));
       ok(a >= need, id + ': --accent-ink on --accent is ' + a.toFixed(2) + ':1 (≥' + need + ') — the chosen segment');
     });
     const section = noComments(crispCss.slice(crispCss.indexOf('/* == crisp:9e-stats-membership == */')));
     const body = (sel) => { const at = section.indexOf('\n' + sel + ' {'); return at === -1 ? '' : section.slice(section.indexOf('{', at) + 1, section.indexOf('}', at)); };
     ok(/background: var\(--text\);/.test(body('.milestone-badge.earned')) && /color: var\(--bg-panel\);/.test(body('.milestone-badge.earned .milestone-num')),
-      'a small number on a fill uses the ink / surface pair (an accent fill is only 3.3:1 on Terminal)');
+      'a small number on a fill uses the ink / surface pair');
     ok(/background: var\(--accent\);\s*color: var\(--accent-ink\);/.test(body('.stats-switcher-tab[aria-selected="true"]')), 'the chosen Stats page is the graphite segment of the board: accent + its own label ink');
-    ok(/background: var\(--sunken\)/.test(body('#tab-membership .cost-card')) && /background: var\(--sunken\)/.test(body('.settings-panel .app-row')), 'wells inside a card are the sunken ground (muted captions fail on --bg-input in Handheld)');
+    ok(/background: var\(--sunken\)/.test(body('#tab-membership .cost-card')) && /background: var\(--sunken\)/.test(body('.settings-panel .app-row')), 'wells inside a card are the sunken ground');
   }
 
   t.section('css/crisp.css (9e): fingertips, focus, motion, no glass');
@@ -271,15 +264,19 @@ module.exports = function (t) {
     ok(/min-height: var\(--tap-lg\)/.test(body('.cc-row-btn')) && /min-height: var\(--tap-lg\)/.test(body('.ms-signout')) && /min-height: var\(--tap-min\)/.test(body('.explore-sync-btn')) &&
       /min-height: var\(--tap-min\)/.test(body('.habit-card .habit-find-btn')) && /min-height: var\(--tap-min\)/.test(body('.explore-card-action')) && /min-height: var\(--tap-min\)/.test(body('.share-insights-btn')),
       'rows, Sign out and every pill are at least a fingertip tall');
-    ['.cc-swatch', '.cc-row-btn', '.year-review-btn', '.share-insights-btn', '.explore-sync-btn', '#tab-membership .theme-chip', '.stats-switcher-tab'].forEach((sel) => {
+    ['.cc-swatch', '.cc-row-btn', '.year-review-btn', '.share-insights-btn', '.explore-sync-btn', '.stats-switcher-tab'].forEach((sel) => {
       ok(new RegExp(sel.replace(/[.#[\]]/g, '\\$&') + ':focus-visible \\{ outline: var\\(--focus-ring\\)').test(section), sel + ' shows the body-ink focus ring');
     });
     ok(/\.cc-swatches\[hidden\] \{ display: none; \}/.test(section), 'a closed swatch panel stays closed (a display rule would beat the attribute)');
+    // Settings' × is the quiet icon button of the sheets (2026-12-13): a 44px target, the sunken disc drawn
+    // inside it by background-clip, the line × at --tile-sm.
+    ok(/width: var\(--tap-min\);\s*height: var\(--tap-min\);\s*padding: calc\(var\(--space-3\) \/ 2\);[\s\S]*?background: var\(--sunken\);\s*background-clip: content-box;\s*box-shadow: none;/.test(body('.settings-panel .settings-close')) &&
+      /\.settings-panel \.settings-close svg \{[^}]*width: var\(--tile-sm\);/.test(section),
+      'Settings\' ×: a fingertip target with a smaller sunken disc inside it, and the line ×');
     ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.cc-swatch::before \{ transition: none; \}/.test(section), 'reduced motion is respected');
     ok(/\.year-review-modal \{[^}]*backdrop-filter: none;/.test(section) && /\.settings-overlay \{[^}]*backdrop-filter: none;/.test(section), 'no glass behind the wrap or the Settings panel: a plain scrim');
     ok(/\.streak-card\.streak-main,\s*\.streak-card\.streak-main\.streak-live \{[^}]*box-shadow: var\(--shadow-soft\);[^}]*\}/.test(section) && !/streak[^{}]*\{[^}]*glow/.test(section),
       'the live streak has no glow — the glow is for what is selected or yours');
-    ok(!/glow/.test(body('#tab-membership .theme-chip.active')), '…and neither has the chosen theme chip: an ink ring');
   }
 
   t.section('css/crisp.css: Stats, the usual-week card and an instructor\'s classes on a 320pt phone');

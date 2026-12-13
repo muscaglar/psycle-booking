@@ -77,10 +77,10 @@ function harness(t) {
     };
   }
 
-  // The real registry's id → base pairs when they can be read out of theme.js,
-  // so a new light theme is covered without touching this file. (`bg`, the
-  // theme's ground, rides along when the entry has one: the Android status bar
-  // wears it — 18-android.js.)
+  // The real registry's id → base pairs when they can be read out of theme.js
+  // (Cloud alone since 2026-12-13), so a theme added later is covered without
+  // touching this file. (`bg`, the theme's ground, rides along when the entry
+  // has one: the Android status bar wears it — 18-android.js.)
   function themeRegistry() {
     const found = [];
     const re = /\{\s*id:\s*'([\w-]+)'[^}]*?base:\s*'(light|dark)'(?:[^}]*?bg:\s*'(#[0-9a-fA-F]{6})')?/g;
@@ -89,11 +89,7 @@ function harness(t) {
       const src = t.readSource('js/theme.js');
       while ((m = re.exec(src))) found.push(m[3] ? { id: m[1], base: m[2], bg: m[3] } : { id: m[1], base: m[2] });
     } catch (e) { /* fall through to the literal registry */ }
-    const usable = found.some((x) => x.base === 'light') && found.some((x) => x.base === 'dark');
-    return usable ? found : [
-      { id: 'cloud', base: 'light' }, { id: 'linen', base: 'light' },
-      { id: 'graphite', base: 'dark' }, { id: 'terminal', base: 'dark' },
-    ];
+    return found.some((x) => x.base === 'light') ? found : [{ id: 'cloud', base: 'light', bg: '#e6e9ee' }];
   }
 
   /**

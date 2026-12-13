@@ -796,8 +796,7 @@ Nothing below sends Psycle a write unless it says so. Tick in order; stop at the
 - [ ] **In-app browser** — My Bookings → the calendar export row → Google Calendar (or a booking's More → Map).
       The bridge routes every `window.open('https://…')` through `Browser.open`. The browser slides up *inside*
       the app and Done returns to it. This is the check that replaces the deleted `presentVC` patch.
-- [ ] **Status bar** — dark glyphs on Cloud, light glyphs on Graphite, straight after a theme switch and again
-      after a cold launch.
+- [ ] **Status bar** — dark glyphs on Cloud (the one theme), at launch and again after a cold launch.
 - [ ] **Widget tap, warm** — app in the background, tap the widget: My Bookings, then that class's sheet.
 - [ ] **Widget tap, cold** — swipe the app away, tap the widget: the same, **once**. Twice means the old
       forwarding was left beside the proxy (step 5).

@@ -185,7 +185,7 @@ with `node tests/tools/appstore-shots.mjs` (the repository served on port 8080; 
 | 3 | `03-bookings.png` | Everything you hold — Seats, waitlists and free-cancel times in one place. |
 | 4 | `04-stats.png` | Your training at a glance — Streaks, habits and the instructors you book most. |
 | 5 | `05-class-colours.png` | Colour by class type — Choose the colours, and how strong they are. |
-| 6 | `06-light-and-dark.png` | Light and dark — Follows your phone, or pick your own. |
+| — | `06-light-and-dark.png` | **Withdrawn 2026-12-13**: the app has one theme (Cloud) and no longer follows the phone's dark mode. Remove it from the listing at the next submission; the generator no longer makes it, and the old file stays in appstore-assets/ until then. |
 
 The app is iPhone-only, so no iPad screenshots are needed.
 

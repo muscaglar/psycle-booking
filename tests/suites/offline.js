@@ -680,7 +680,7 @@ module.exports = async function (t) {
     t.ok(/color:\s*var\(--text-muted/.test(rule('.mb-saved-note')) && !/background/.test(rule('.mb-saved-note')), '.mb-saved-note: --text-muted copy straight on the bookings panel (no fill of its own)');
     const ids = [];
     t.readSource('js/theme.js').replace(/\{\s*id:\s*'([a-z]+)'/g, (m, id) => { ids.push(id); return m; });
-    t.ok(ids.length >= 5, 'theme ids parsed (' + ids.join(', ') + ')');
+    t.ok(ids.length >= 1 && ids.indexOf('cloud') !== -1, 'theme ids parsed (' + ids.join(', ') + ')');
     ids.forEach((id) => {
       const tk = Object.assign({}, tokensOf(':root'), tokensOf('[data-theme="' + id + '"]'));
       const note = contrast(tk['--text-muted'], tk['--upcoming-bg']);

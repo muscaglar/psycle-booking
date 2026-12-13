@@ -18,7 +18,7 @@ Small decisions live in `pure:sheets` (js/app.js, two regions; tests/suites/9c-s
 
   The map's height is never less than the x scale needs (`svgH` takes the larger of the old aspect height and the height that gives rows the columns' scale), so a wide, shallow room — two rows of six benches — no longer draws its rows into each other; a deep room keeps exactly its old size.
 
-  Seats are circles (`rx` ← `--radius-full`; Handheld zeroes it → squares) numbered in the display face: available = surface + hairline (at "bold" the boards' tint), taken = sunken + `--text-dim`, your pick / your seat = class base + glow (a wide under-fill stroke + `drop-shadow`, since SVG takes no box-shadow).
+  Seats are circles (`rx` ← `--radius-full`) numbered in the display face: available = surface + hairline (at "bold" the boards' tint), taken = sunken + `--text-dim`, your pick / your seat = class base + glow (a wide under-fill stroke + `drop-shadow`, since SVG takes no box-shadow).
 
   Two marks are drawn once and shown by CSS from the seat's classes: a ring on `usual`, a tick on `mine`; settings.js adds prefer = dot / avoid = bar at the top-LEFT (legend: "Prefer" / "Avoid", the Settings legend's words) (shapes, not a green / red pair — and the number keeps its state's ink: crisp.css answers settings.css's `!important` fills with the one `!important` of its own, under `#bikeSvg`). The legend's `.seat-key` marks read the same `--seat-*` tokens as the map.
 

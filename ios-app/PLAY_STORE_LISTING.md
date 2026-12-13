@@ -85,7 +85,6 @@ YOUR TRAINING AT A GLANCE
 PRIVATE BY DESIGN
 • No analytics, no ads, no tracking
 • Your sign-in goes to Psycle and nowhere else. Everything else stays on your phone
-• Five themes, light and dark
 ```
 
 ---
@@ -96,7 +95,7 @@ PRIVATE BY DESIGN
 |---|---|---|
 | App icon | 512 × 512 PNG, full square (Play rounds the corners itself) | `playstore-assets/icon-512.png` — `assets/psync-logo.svg`, the same drawing as `appstore-assets/AppIcon-1024.png` |
 | Feature graphic | 1024 × 500 PNG or JPEG, no alpha channel, required | `playstore-assets/feature-graphic-1024x500.png` — the mark and the wordmark on the Graphite ground (`#12161F`), as the launch screen wears them; no device, no Psycle mark, no text near the edges. Source: `assets/psync-play-feature.svg` (the wordmark is outlines: no font is needed) |
-| Phone screenshots | 2 to 8, PNG or JPEG, no alpha channel, each side 320 to 3,840 px, and the long side at most TWICE the short side | `playstore-assets/01-discover.png` … `06-light-and-dark.png`, 1080 × 1920 — **to build**, see below |
+| Phone screenshots | 2 to 8, PNG or JPEG, no alpha channel, each side 320 to 3,840 px, and the long side at most TWICE the short side | `playstore-assets/01-discover.png` … `05-class-colours.png`, 1080 × 1920 — **to build**, see below |
 
 `sh assets/render-play-assets.sh` rebuilds the icon and the feature graphic (it needs `rsvg-convert` only); both
 are committed. `tests/suites/22-play-release.js` holds their sizes, and the feature graphic's mark to the icon's.
@@ -114,7 +113,7 @@ every name in them is the fake server's.
 | 3 | `03-bookings.png` | Everything you hold — Seats, waitlists and free-cancel times in one place. |
 | 4 | `04-stats.png` | Your training at a glance — Streaks, habits and the instructors you book most. |
 | 5 | `05-class-colours.png` | Colour by class type — Choose the colours, and how strong they are. |
-| 6 | `06-light-and-dark.png` | Light and dark — Follows your phone, or pick your own. |
+| — | `06-light-and-dark.png` | **Withdrawn 2026-12-13**: the app has one theme (Cloud) and no longer follows the phone's dark mode. Do not upload it; the generator no longer makes it, and the old file stays in playstore-assets/ until the owner removes it. |
 
 **The files themselves cannot be uploaded as they are**: they are 1290 × 2796, which is 2.17 to 1, and Play refuses
 anything longer than 2 to 1. Do not crop or squash them by hand. `tests/tools/appstore-shots.mjs` has a second

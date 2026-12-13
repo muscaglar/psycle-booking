@@ -316,7 +316,7 @@ The sizes Play asked for when this was written — check them on the upload boxe
 |---|---|---|
 | App icon | 512 × 512 PNG, up to 1 MB, a full square (Play rounds the corners and adds the shadow) | `ios-app/playstore-assets/icon-512.png` |
 | Feature graphic | 1024 × 500, JPEG or 24-bit PNG with **no alpha channel** | `ios-app/playstore-assets/feature-graphic-1024x500.png` |
-| Phone screenshots | 2 to 8; JPEG or 24-bit PNG, no alpha; each side from 320 to 3,840 px; the long side **at most twice** the short side. Play asks for at least four at 1080 px or more on the short side before it will feature an app | `ios-app/playstore-assets/01-discover.png` … `06-light-and-dark.png`, 1080 × 1920 — **to build**, below |
+| Phone screenshots | 2 to 8; JPEG or 24-bit PNG, no alpha; each side from 320 to 3,840 px; the long side **at most twice** the short side. Play asks for at least four at 1080 px or more on the short side before it will feature an app | `ios-app/playstore-assets/01-discover.png` … `05-class-colours.png`, 1080 × 1920 — **to build**, below |
 | Tablet screenshots | optional; Play only warns without them | none: the app is a phone app, portrait only |
 
 - The icon and the feature graphic are built and committed: `sh assets/render-play-assets.sh` rebuilds both

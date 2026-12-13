@@ -534,7 +534,7 @@
       '<div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">' +
         '<div class="settings-header">' +
           '<span class="settings-title" id="settingsTitle">Settings</span>' +
-          '<button class="settings-close" onclick="closeSettings()" aria-label="Close">×</button>' +
+          '<button class="settings-close" onclick="closeSettings()" aria-label="Close">' + (typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;') + '</button>' +
         '</div>' +
         '<div class="settings-body">' +
           // App-focused settings only — favourite instructors
@@ -587,7 +587,6 @@
       '</div>';
 
     document.body.appendChild(overlay);
-    if (typeof window.renderThemePicker === 'function') window.renderThemePicker();
     if (typeof window.renderReminderRow === 'function') window.renderReminderRow();
     populateStudioSelect();
     // Only the Calendar sync row may raise the system calendar prompt: opened
@@ -2111,7 +2110,7 @@
       '<div class="settings-panel diag-panel" role="dialog" aria-modal="true" aria-labelledby="diagTitle" tabindex="-1">' +
         '<div class="settings-header">' +
           '<span class="settings-title" id="diagTitle">Diagnostics</span>' +
-          '<button class="settings-close diag-close" onclick="closeDiagnostics()" aria-label="Close">×</button>' +
+          '<button class="settings-close diag-close" onclick="closeDiagnostics()" aria-label="Close">' + (typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;') + '</button>' +
         '</div>' +
         '<div class="settings-body">' +
           '<div class="settings-section">' +

@@ -235,16 +235,15 @@ module.exports = function (t) {
     "every row redesign.css forces to nowrap is re-listed with the same selector (a shorter one would lose to its !important)");
 
   // ── Radius tokens ─────────────────────────────────────────────────────────
-  t.section('Radius: redesign.css reads the tokens, Handheld zeroes them all');
+  t.section('Radius: redesign.css reads the tokens');
   const literal = (noComments(redesign).match(/border-radius:\s*[^;]+;/g) || [])
     .filter((d) => !/var\(--radius-/.test(d) && !/:\s*(0|50%);/.test(d));
   t.eq(literal, ['border-radius: 9px;'], 'only the 9px calendar nav keeps a literal radius');
   t.ok(/\.ms-account-avatar \{[^}]*border-radius: var\(--radius-full\);/.test(noComments(redesign)),
-    'the Membership avatar is a circle through the token, so it is square on Handheld like the header avatar beside it (a literal 50% kept it round)');
+    'the Membership avatar is a circle through the token (a literal 50% would dodge the radius scale)');
   t.eq([root['--radius-4xl'], root['--radius-5xl']], ['16px', '18px'], '--radius-4xl / --radius-5xl continue the scale');
-  const gb = tokensOf('[data-theme="gameboy"]');
   const radii = Object.keys(root).filter((k) => k.indexOf('--radius-') === 0);
-  t.ok(radii.length >= 10 && radii.every((k) => gb[k] === '0'), 'Handheld zeroes every --radius-* token that :root defines');
+  t.ok(radii.length >= 10 && !/--radius-[\w-]+\s*:/.test(noComments(theme.slice(theme.indexOf('\n[data-theme="cloud"] {')))), 'the --radius-* scale is :root\'s alone: no theme block re-declares it (Handheld, which zeroed them all, is retired)');
   (noComments(redesign).match(/var\(--radius-[\w-]+\)/g) || []).forEach((ref, i, all) => {
     if (all.indexOf(ref) === i) t.ok(ref.slice(4, -1) in root, ref + ' resolves to a :root token');
   });
@@ -265,7 +264,7 @@ module.exports = function (t) {
   // Press feedback: a card is :active while ANYTHING inside it is pressed. On a
   // ~1000px desktop card the scale slid the Book pill ~6px from under the
   // pointer mid-click, and the click landed on the card (detail sheet).
-  const press = (live.match(/\/?\s*([^{}]*\.theme-swatch:active) \{ transform: scale\(0\.985\); \}/) || [])[1] || '';
+  const press = (live.match(/\/?\s*([^{}]*\.discover-quick-btn:active) \{ transform: scale\(0\.985\); \}/) || [])[1] || '';
   t.ok(press !== '' && !/\.class-card/.test(press), 'the shared press rule no longer lists .class-card');
   t.ok(live.indexOf('.class-card:active:not(:has(:is(button, a, [role="button"]:not(.cc-name), [onclick]):active)) { transform: scale(0.985); }') !== -1,
     'the card presses only when the press is on the card itself — not on a button, link or instructor name inside it — in a rule of its own (no :has() → only this rule is dropped); the class name, a role=button with the card\'s own action, still presses it');
@@ -290,14 +289,15 @@ module.exports = function (t) {
   t.ok(/width:\s*var\(--tap-min\)/.test(favRule) && /margin-left:\s*calc\(var\(--space-4\) \* -1\)/.test(favRule), 'the star is a --tap-min box pulled back by the row gap (its glyph lines up with the text above)');
 
   // ── The one colour exception ──────────────────────────────────────────────
-  t.section('Light bases: "Cancel booking" label contrast');
+  t.section('Cloud: "Cancel booking" label contrast');
   function lum(hex) {
     const c = [0, 2, 4].map((i) => parseInt(hex.replace('#', '').slice(i, i + 2), 16) / 255)
       .map((s) => (s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
-  // (The light-base list was "light, cloud, linen" until Linen was retired in wave 10.)
-  const booked = ruleBody(theme, ':is([data-theme="light"], [data-theme="cloud"]) .book-btn.booked') || '';
+  // (The light-base list was "light, cloud, linen" until Linen was retired in wave 10,
+  // then "light, cloud" until Cloud became the one theme on 2026-12-13.)
+  const booked = ruleBody(theme, '[data-theme="cloud"] .book-btn.booked') || '';
   const ink = (booked.match(/[^-]color:\s*(#[0-9a-f]{6})/i) || [])[1];
   const bg = (booked.match(/background:\s*(#[0-9a-f]{6})/i) || [])[1];
   const ratio = ink && bg ? (Math.max(lum(ink), lum(bg)) + 0.05) / (Math.min(lum(ink), lum(bg)) + 0.05) : 0;

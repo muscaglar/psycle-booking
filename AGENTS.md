@@ -39,7 +39,7 @@ git grep -n "<name>"           # not grep -r: untracked folders at the root (a t
 | psycle-finder.html · login.html · index.html | The app shell (CSP, first-paint `themeBoot`, SW-update script) · the sign-in page · a redirect |
 | privacy.html · support.html | The privacy policy of both apps and the web app, and the support page the store listings point to, served with the web app. NOT part of the app shell: ios-app/build.js does not copy it and sw.js does not precache it, so an edit needs no rebuild (tests/suites/22-play-release.js) |
 | js/ | 15 modules, no bundler; the load order is fixed |
-| css/ | 9 stylesheets; tokens and themes in theme.css; crisp.css is linked LAST and is tokens only |
+| css/ | 9 stylesheets; tokens and Cloud, the one theme, in theme.css; crisp.css is linked LAST and is tokens only |
 | tests/ | unit.js + suites/ (Node, no dependencies), smoke.html, tools/ (fake-psycle.js, App Store capture) |
 | ios-app/ | Capacitor wrapper for BOTH platforms: build.js, patch-plugins.js, www/ (GENERATED), ios/ (the Xcode project, committed), android/ (the Gradle project, committed), native-checks/; ANDROID.md is the owner's guide to the Android app |
 | assets/ · icons/ · fonts/ · types/ | Logo sources + render-icons.sh · web / PWA icons · self-hosted woff2 · globals.d.ts for the advisory typecheck |
@@ -93,7 +93,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | parsing, comparing or printing a class time | time.md | 1,500 |
 | class history, its sync, the notify bell | history-and-notify.md | 350 |
 | any CSS: tokens, the Crisp Colour layer's rules, the z-index ladder and overlay frames | design-system.md | 2,850 |
-| a theme, `themeBoot`, a rule that "does not take" on Cloud | theming.md | 1,100 |
+| the theme (Cloud, the only one), `themeBoot`, retired theme ids, a rule that "does not take" on Cloud | theming.md | 1,150 |
 | class-type colours, `data-ct`, pictograms, the Class colours control | class-type-colours.md | 900 |
 | the class card (Discover and My Bookings wear the same one) | class-card.md | 1,100 |
 | an overlay (checklist: playbooks P5), a toast, focus, a control that is not a `<button>` | accessibility.md | 1,150 |

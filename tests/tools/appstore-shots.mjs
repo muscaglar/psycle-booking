@@ -31,7 +31,7 @@ const SHOTS = [
   ['03-bookings', 'bookings', 'cloud', 'Everything you hold', 'Seats, waitlists and free-cancel times in one place.'],
   ['04-stats', 'stats', 'cloud', 'Your training at a glance', 'Streaks, habits and the instructors you book most.'],
   ['05-class-colours', 'colours', 'cloud', 'Colour by class type', 'Choose the colours, and how strong they are.'],
-  ['06-light-and-dark', 'discover', 'graphite', 'Light and dark', 'Follows your phone, or pick your own.'],
+  // (06-light-and-dark, Discover on Graphite, went on 2026-12-13: Cloud is the app's one theme.)
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

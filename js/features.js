@@ -325,7 +325,7 @@
             <div class="modal-title" id="historyModalTitle">Class history</div>
             <div class="modal-subtitle">${history.length} booking${history.length !== 1 ? 's' : ''} recorded</div>
           </div>
-          <button class="modal-close" onclick="document.getElementById('historyModalOverlay').remove()" aria-label="Close">&times;</button>
+          <button class="modal-close" onclick="document.getElementById('historyModalOverlay').remove()" aria-label="Close">${(typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;')}</button>
         </div>
         <div>${bodyHtml}</div>
       </div>`;
@@ -564,7 +564,7 @@
     overlay.innerHTML = `
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="instructorModalName" tabindex="-1">
         <div class="modal-header" style="justify-content:flex-end">
-          <button class="modal-close" onclick="document.getElementById('instructorModalOverlay').remove()" aria-label="Close">&times;</button>
+          <button class="modal-close" onclick="document.getElementById('instructorModalOverlay').remove()" aria-label="Close">${(typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;')}</button>
         </div>
         ${profileHtml}
         ${bioHtml}

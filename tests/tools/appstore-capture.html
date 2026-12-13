@@ -3,7 +3,7 @@
 <body>
 <script>
 // App Store capture harness: the REAL app on the fake Psycle server (nothing leaves this machine, the stub
-// refuses nothing but records every write; no live host is ever contacted). ?view=discover|picker|bookings|stats|colours&theme=cloud|graphite
+// refuses nothing but records every write; no live host is ever contacted). ?view=discover|picker|bookings|stats|colours&theme=cloud
 (async function () {
   const q = new URLSearchParams(location.search); const view = q.get('view') || 'discover'; const theme = q.get('theme') || 'cloud';
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

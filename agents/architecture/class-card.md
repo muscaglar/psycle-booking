@@ -35,7 +35,7 @@ The "·" between instructor and studio is NOT in the markup: css draws it in the
 
 The pill is styled from its STATE classes only — never put a primitive class on it: the booking code assigns `className = 'book-btn[ booked| waitlist]'` wholesale, reliability.js compares it as a string, the ✓ label contract is read off its plain-text label, and features.js's bell regex needs `<button class="book-btn"…>Full</button>`.
 
-Its quiet fill is the custom property `--cc-pill` (surface; one shade down where the card IS the surface — intensity `off`, and Handheld, which has no shadows).
+Its quiet fill is the custom property `--cc-pill` (surface; one shade down where the card IS the surface — intensity `off`).
 
 ### Text on a tinted card
 

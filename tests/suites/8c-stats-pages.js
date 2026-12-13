@@ -436,7 +436,7 @@ module.exports = function (t) {
     };
     const ids = [];
     t.readSource('js/theme.js').replace(/\{\s*id:\s*'([a-z]+)'/g, (m, id) => { ids.push(id); return m; });
-    ok(ids.length >= 5, 'theme ids parsed from APP_THEMES (' + ids.join(', ') + ')');
+    ok(ids.length >= 1 && ids.indexOf('cloud') !== -1, 'theme ids parsed from APP_THEMES (' + ids.join(', ') + ')');
     ids.forEach((id) => {
       const tk = Object.assign({}, tokensOf(':root'), tokensOf('[data-theme="' + id + '"]'));
       const rest = contrast(tk['--text-muted'], tk['--bg-deep']), on = contrast(tk['--text-heading'], tk['--bg-panel']);

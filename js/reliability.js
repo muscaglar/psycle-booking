@@ -129,15 +129,6 @@
   // settings.js): those files load AFTER this one, so wrappers installed here
   // found nothing to wrap and never attached.
 
-  // Hook into theme toggle (theme.js loads before this file, so this one does attach)
-  var _origToggleTheme = window.toggleTheme;
-  if (_origToggleTheme) {
-    window.toggleTheme = function () {
-      pushAction('settings:theme_toggle');
-      return _origToggleTheme.apply(this, arguments);
-    };
-  }
-
 
   // ═══════════════════════════════════════════════════════════════════
   // A. Retry with Exponential Backoff

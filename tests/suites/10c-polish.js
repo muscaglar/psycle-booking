@@ -210,7 +210,7 @@ module.exports = function (t) {
     const rootTk = tokensOf(':root') || {};
     const themes = [];
     themeJs.replace(/\{\s*id:\s*'([a-z]+)',\s*name:\s*'[^']+',\s*base:\s*'(light|dark)'[^}]*\}/g, (m, id, base) => { themes.push({ id, base, mono: /mono:\s*true/.test(m) }); return m; });
-    ok(themes.length >= 3 && themes.some((x) => x.id === 'cloud') && themes.some((x) => x.id === 'graphite'), 'the themes are read from the registry (' + themes.map((x) => x.id).join(', ') + ')');
+    ok(themes.length >= 1 && themes.some((x) => x.id === 'cloud'), 'the themes are read from the registry (' + themes.map((x) => x.id).join(', ') + ')');
     // The palette's card tints, per base (the picker's header is a class tint).
     const tints = { light: [], dark: [] };
     themeJs.replace(/(light|dark):\s*\{ tintSoft: '(#[0-9A-Fa-f]{6})', tintBold: '(#[0-9A-Fa-f]{6})'/g, (m, side, soft, bold) => { tints[side].push(soft, bold); return m; });
@@ -563,11 +563,8 @@ module.exports = function (t) {
     eq((/grid-row: 1 \/ span (\d+);/.exec(col) || [])[1], String(((/grid-template-rows: ([^;]+);/.exec(grid) || [])[1] || '').split(/\s+/).length), '…and the column spans exactly the rows that are named');
     ok(/max-width: none;/.test(col) && /margin: 0 calc\(var\(--space-2\) \* -1\);/.test(col), 'the scroll box keeps room for the pills\' shadows and focus rings, and the margin gives it back');
     ok(/#tab-discover \.instr-dropdown \{ top: auto; bottom: 100%;/.test(block), 'a scroll box would cut off a list opening below its LAST control: the instructor matches open upward here');
-    // The mono themes.
-    ok(/html:is\(\[data-theme="terminal"\], \[data-theme="gameboy"\]\) #tab-discover\.active \{ --disc-rail: ([^;]+); \}/.test(block), 'Terminal and Handheld (a monospace body face) get a wider column…');
-    const monoRail = px((/html:is\(\[data-theme="terminal"\], \[data-theme="gameboy"\]\) #tab-discover\.active \{ --disc-rail: ([^;]+); \}/.exec(block) || [])[1]);
-    ok(monoRail > rail && monoRail <= 400, '…' + monoRail + 'px, and the phone\'s tight segments, so their date row is one line too');
-    ok(/html:is\(\[data-theme="terminal"\], \[data-theme="gameboy"\]\) #tab-discover \.date-track \.date-quick-btn \{ padding: 0 calc\(var\(--space-1\) \/ 2\); \}/.test(block), '(the roomy mono padding of 9b.4 is for a row that scrolls; here it would wrap)');
+    // The mono themes went with Cloud-only (2026-12-13): one column width for everyone.
+    ok(!/data-theme/.test(block), 'no theme widens the column any more (Terminal\'s and Handheld\'s monospace rail went with them)');
     // Results: a readable measure at the panel's 1080 and at the narrowest desktop.
     const gap = px((/column-gap: ([^;]+);/.exec(grid) || [])[1]);
     const inset = px('var(--space-9)') * 2;

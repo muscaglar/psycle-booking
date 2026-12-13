@@ -155,6 +155,7 @@ module.exports = function (t) {
       classTypeKey: classType.classTypeKey, classPictogram: classType.classPictogram, _pickerConfirmLabel: p._pickerConfirmLabel,
       _clock24: classType._clock24, // pure:clock rides with pure:class-type: the header's 24-hour time
     });
+    if (o.user !== undefined) { ctx.currentUser = o.user; ctx._accountName = p._accountName; ctx._uiIcon = p._uiIcon; }
     t.vm.runInContext('var _bookingContext = null, _selectedSlots = [], _usualPreselected = null, MAX_SEATS = 2;\n' +
       grab('function pluralizeSlotLabel(') + '\n' + grab('function showBikePicker(') + '\n' + grab('function _syncPickerConfirmLabel('), ctx);
     const layout = o.layout || { slots: [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, x: n, y: 0 })), objects: [{ x: 3, y: 1 }] };
@@ -255,6 +256,7 @@ module.exports = function (t) {
       _activeSubscription: o.sub === undefined ? { status: 'active', max_bookings: 12, bookings_made: 8, period_start: '2030-09-01 00:00:00', period_end: '2030-10-01 00:00:00' } : o.sub,
       currentUser: o.user || { stats: {} },
     });
+    if (o.named) clashCtx._accountName = p._accountName;
     t.vm.runInContext(grab('function _clashFor(') + '\n' + grab('window.openClassDetail = function (eventId) {', '};'), clashCtx);
     clashCtx.window.openClassDetail(77);
     return sheet ? sheet.innerHTML : '';
@@ -312,6 +314,55 @@ module.exports = function (t) {
     ok(/\.cds-type \{[^}]*overflow-wrap: anywhere;/.test(section) && !/\.cds-type \{[^}]*white-space: nowrap/.test(section), '…and a long class name wraps instead of being clipped');
     html = sheetWorld({ evt: { _instrName: '', _locName: '', _studioName: '' } });
     ok(!/cds-who/.test(html), 'nobody and nowhere known: no empty line');
+  }
+
+  // ── Whose account: the header no longer says (2026-12-13) ────────────────
+  t.section('Whose account a booking goes on: the class sheet and the seat picker name the member');
+  {
+    eq([p._accountName({ first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com' }), p._accountName({ first_name: ' Ada ', last_name: null }), p._accountName({ first_name: '', last_name: '', email: 'ada@example.com' }),
+      p._accountName({}), p._accountName(null), p._accountName('Ada'), p._accountName({ first_name: 7 })],
+    ['Ada Lovelace', 'Ada', 'ada@example.com', '', '', '', '7'], '_accountName: "First Last", else the email, else nothing — never a throw on junk');
+    let html = sheetWorld({ named: true, user: { first_name: 'Ada', last_name: 'Lovelace', stats: {} } });
+    ok(/<div class="cds-note"><span class="cds-note-main">1 class<\/span><span class="cds-note-sub">4 left this month<\/span><span class="cds-note-sub cds-note-acct"><svg class="ui-icon"[^>]*>[\s\S]*?<\/svg><span class="sr-only">Signed in as <\/span><span>Ada Lovelace<\/span><\/span><\/div>/.test(html),
+      'the class sheet: beside Book, under what it uses, a person mark and "Ada Lovelace" — spoken "Signed in as Ada Lovelace"');
+    html = sheetWorld({ named: true, user: { first_name: '<img src=x onerror=1>', stats: {} } });
+    ok(!/<img/.test(html) && /&lt;img src=x onerror=1&gt;/.test(html), '…the name is API text: escaped');
+    html = sheetWorld({ named: true, sub: null, user: { first_name: 'Ada', stats: {} } });
+    ok(!/cds-note|Ada/.test(html), '…and only where the note is: no plan and no credits known, nothing is printed (a seat you hold, a place, Full: no note, no name)');
+    ok(/\.cds-note-acct \{[^}]*display: inline-flex;/.test(section) && /\.cds-note-acct \.ui-icon, \.modal-account \.ui-icon \{[^}]*width: var\(--space-7\);/.test(section) && /\.cds-note-acct span:last-child \{[^}]*text-overflow: ellipsis;/.test(section),
+      'css/crisp.css 9c: the mark sized by a token, a long name ends in an ellipsis');
+
+    const page = t.readSource('psycle-finder.html');
+    ok(/<div class="modal-hint" id="modalHint" aria-live="polite">Choose a spot<\/div>[\s\S]*?<div class="modal-account" id="modalAccount" hidden><\/div>\s*<div class="modal-actions">/.test(page), 'the seat picker: #modalAccount, hidden, above the actions (#modalPolicy is inserted above it, after the hint)');
+    let w = pickerWorld({ user: { first_name: 'Ada', last_name: 'Lovelace' } });
+    ok(/^<svg class="ui-icon"[^>]*>[\s\S]*?<\/svg><span class="sr-only">Signed in as <\/span><span>Ada Lovelace<\/span>$/.test(w.els.modalAccount.innerHTML) && w.els.modalAccount.hidden === false,
+      'the picker names the member above Book');
+    w = pickerWorld({ user: null });
+    eq([w.els.modalAccount.innerHTML, w.els.modalAccount.hidden], ['', true], '…signed out (no current user): empty and hidden');
+    ok(/const _acct = \(!_choose && typeof _accountName === 'function'\)/.test(grab('function showBikePicker(')), '…and when the picker only CHOOSES a spot (the usual week), it books nothing on anyone: no name');
+    w = pickerWorld({});
+    eq(w.els.modalAccount.hidden, true, 'run on its own (no _accountName, no currentUser) it says nothing and does not throw');
+    ok(/\.modal-account \{[^}]*justify-content: center;[^}]*color: var\(--text-muted\);/.test(section) && /\.modal-account\[hidden\] \{ display: none; \}/.test(section), '…quiet, centred, and hidden really hides it (the display rule would beat the attribute)');
+  }
+
+  // ── The × of every sheet and panel ───────────────────────────────────────
+  t.section('Close buttons: the line ×, labelled "Close", a quiet icon button');
+  {
+    eq(p._uiIcon('close', 24), '<svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10"/><path d="M17 7L7 17"/></svg>',
+      '_uiIcon("close"): two crossing strokes in the marks\' family — decorative, the button carries the name');
+    const sources = { 'js/app.js': appSrc, 'js/features.js': t.readSource('js/features.js'), 'js/settings.js': t.readSource('js/settings.js'), 'js/tabs.js': t.readSource('js/tabs.js'), 'psycle-finder.html': t.readSource('psycle-finder.html') };
+    const closers = [];
+    Object.keys(sources).forEach((f) => {
+      (sources[f].match(/<button [^>]*class="[^"]*(?:modal-close|settings-close|cds-close)[^"]*"[^>]*>[\s\S]{0,420}?<\/button>/g) || []).forEach((b) => closers.push([f, b]));
+    });
+    eq(closers.length, 8, 'eight close buttons: the seat picker, the sync prompt, the class sheet, class history, the instructor, the year review, Settings, Diagnostics');
+    eq(closers.filter((c) => !/aria-label="Close"/.test(c[1])).map((c) => c[0]), [], 'every one is still named "Close"');
+    eq(closers.filter((c) => /&times;|×/.test(c[1].replace(/: '&times;'\)/g, ''))).map((c) => c[0]), [], 'none draws the Arial × any more (a script keeps &times; only as the fallback when _uiIcon is missing)');
+    eq(closers.filter((c) => !(/_uiIcon\('close', 24\)/.test(c[1]) || /<path d="M7 7l10 10"\/><path d="M17 7L7 17"\/>/.test(c[1]))).map((c) => c[0]), [], '…each draws the line ×: _uiIcon("close", 24), or the same paths inline in the page');
+    const close = (/\n\.modal-close \{([^}]*)\}/.exec(section) || [])[1] || '';
+    ok(/width: calc\(var\(--tap-min\) - var\(--space-3\)\);/.test(close) && /height: calc\(var\(--tap-min\) - var\(--space-3\)\);/.test(close) && /background: var\(--sunken\);/.test(close) && /border-radius: var\(--radius-full\);/.test(close),
+      'the quiet icon button: a sunken disc, a fingertip less one step (the header toggle\'s look, which the × now carries alone)');
+    ok(/\.modal-close svg \{[^}]*width: var\(--tile-sm\);[^}]*height: var\(--tile-sm\);/.test(section), '…its glyph a --tile-sm line mark');
   }
 
   // ── The Booked sheet ─────────────────────────────────────────────────────
@@ -381,17 +432,8 @@ module.exports = function (t) {
     ok(/html\[data-ct-intensity="off"\] \.instructor-class-item \{ background: var\(--sunken\); \}/.test(section), '"off": the rows step down to the sunken well instead of vanishing into the panel (tests/suites/9a-foundation.js holds their inks on it)');
     const off = section.indexOf('html[data-ct-intensity="off"] .instructor-class-item {'), pressed = section.indexOf('.instructor-class-item[data-event-id]:active {');
     ok(off !== -1 && pressed > off, '…and a press still shows: the :active rule (0,3,0) outranks it');
-    // Handheld below Bold: --ct-mono-tint is --bg-panel, so --ct-card IS the panel there too.
-    const GB = 'html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) ';
-    const gbRow = section.indexOf(GB + '.instructor-class-item { background: var(--sunken); }');
-    const gbPress = section.indexOf(GB + '.instructor-class-item[data-event-id]:active { background: var(--ct-wash, var(--sunken)); }');
-    ok(gbRow !== -1 && gbPress > gbRow, 'Handheld below Bold: the rows take the same sunken well, and (that rule being (0,3,1)) the press is given back after it');
     const flatAll = crispAll.replace(/\/\*[\s\S]*?\*\//g, '');
-    ok(new RegExp(GB.replace(/[[\]().*+?^$|\\]/g, '\\$&') + '#bikeModal \\.modal-header \\.modal-close \\{ background: var\\(--sunken\\); \\}').test(flatAll) &&
-      flatAll.indexOf(GB + '.ct-card .modal-close,') !== -1,
-      'Handheld below Bold: the class sheet and seat picker × keep a box of their own (a surface box on a surface sheet was a bare glyph)');
-    ok(new RegExp(GB.replace(/[[\]().*+?^$|\\]/g, '\\$&') + '\\.habit-card \\.habit-find-btn \\{ background: var\\(--surface-2\\); \\}').test(flatAll),
-      'Handheld below Bold: "Find this week" steps one shade up, as at "off" (no shadows there, so a surface button had no shape)');
+    ok(!/data-theme="gameboy"|data-theme="terminal"/.test(flatAll), 'no Handheld / Terminal exceptions are left (the rows, the × and "Find this week" had theirs; both themes are retired)');
   }
 
   // ── css/crisp.css, section 9c ────────────────────────────────────────────
@@ -399,11 +441,9 @@ module.exports = function (t) {
   {
     ok(section.length > 4000, 'the section is there');
     ok(/\.modal, \.confirm-dialog \{[^}]*border-radius: var\(--radius-sheet\);[^}]*box-shadow: var\(--shadow-float\);/.test(section) && /\.class-detail-sheet \{[^}]*border-radius: var\(--radius-sheet\) var\(--radius-sheet\) 0 0;/.test(section) &&
-      /\.booking-confirmation \{[^}]*border-radius: var\(--radius-sheet\);/.test(section), 'panels, dialogs and sheets take the sheet radius (28; Handheld zeroes it) and the one floating shadow');
+      /\.booking-confirmation \{[^}]*border-radius: var\(--radius-sheet\);/.test(section), 'panels, dialogs and sheets take the sheet radius (28) and the one floating shadow');
     ok(/backdrop-filter: none;/.test(section), 'no glass on the scrim');
-    ok(/#bikeSvg \.bike-slot rect \{[^}]*rx: var\(--radius-full\);[^}]*ry: var\(--radius-full\);/.test(section), 'seats take their corner from --radius-full: circles…');
-    const gb = themeCss.slice(themeCss.indexOf('[data-theme="gameboy"] {'));
-    ok(/--radius-full: 0;/.test(gb.slice(0, gb.indexOf('}'))), '…and squares on Handheld, which zeroes it');
+    ok(/#bikeSvg \.bike-slot rect \{[^}]*rx: var\(--radius-full\);[^}]*ry: var\(--radius-full\);/.test(section), 'seats take their corner from --radius-full: circles');
     ok(/#bikeSvg \.bike-slot text \{[^}]*fill: var\(--seat-ink\) !important;[^}]*font-family: var\(--font-display\);/.test(section), 'seat numbers: the display face, in the seat state\'s own ink (the !important answers settings.css\'s fav / avoid inks)');
     ok(/#bikeSvg \.bike-slot:focus-visible rect \{ stroke: var\(--text\);[^}]*paint-order: normal; \}/.test(section), 'keyboard focus is still a ring drawn on the seat, over any state');
     ok(/@media \(hover: hover\) \{[^}]*#bikeSvg \.bike-slot\.available:hover/.test(section), 'hovers only where there is a hover (one sticks after a tap on iOS)');
@@ -448,7 +488,7 @@ module.exports = function (t) {
     };
     const ids = [];
     themeJs.replace(/\{\s*id:\s*'([a-z]+)'/g, (m, id) => { ids.push(id); return m; });
-    eq(ids.length, 5, 'five themes read from the registry');
+    eq(ids, ['cloud'], 'the themes are read from the registry (Cloud alone since 2026-12-13)');
     // [what, ink token, ground token] — each pair is one this section paints.
     const PAIRS = [
       ['an available seat number (soft / off)', '--text', '--surface'],

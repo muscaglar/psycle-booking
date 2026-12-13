@@ -57,10 +57,11 @@ module.exports = async function (t) {
 
   function makeWorld(token) {
     const w = {
-      token, fetches: [], apiFetches: [], events: [], toasts: [], expired: 0, renders: 0, searches: 0, bookingFetches: 0,
+      token, fetches: [], apiFetches: [], events: [], toasts: [], expired: 0, renders: 0, searches: 0, bookingFetches: 0, askedIds: [],
       els: {
         authPill: { innerHTML: 'SIGNIN' },
-        settingsGear: { innerHTML: '<svg/>', hidden: true },
+        // The header avatar (#settingsGear) went on 2026-12-13: the code must not
+        // look for it. A getElementById spy records every id asked for.
         sessionBanner: { style: { display: 'flex' } },
       },
       now: 1000000,
@@ -69,7 +70,7 @@ module.exports = async function (t) {
     const ctx = t.vm.createContext({
       console, AbortController,
       window: { _windowEvents: null },
-      document: { getElementById: (id) => w.els[id] || null },
+      document: { getElementById: (id) => { w.askedIds.push(id); return w.els[id] || null; } },
       PsycleEvents: {
         on: (e, fn) => { (handlers[e] = handlers[e] || []).push(fn); },
         emit: (e, arg) => { w.events.push([e, arg]); (handlers[e] || []).forEach((fn) => fn(arg)); },
@@ -109,7 +110,7 @@ module.exports = async function (t) {
   await Promise.all([p1, p2]);
   t.eq(w.ctx.currentUser && w.ctx.currentUser.id, 7, 'signed in: currentUser applied');
   t.eq(w.ctx._activeSubscription && w.ctx._activeSubscription.id, 1, 'signed in: active subscription picked');
-  t.eq(w.els.settingsGear.innerHTML, '<span>AL</span>', 'signed in: avatar shows initials');
+  t.eq(w.askedIds.filter((id) => id === 'settingsGear'), [], 'signed in: no header avatar is looked for (the header is the wordmark; Membership names the member)');
   t.eq(w.els.sessionBanner.style.display, 'none', 'signed in: the "session expired" banner is hidden');
   t.eq(w.events.map((e) => e[0]), ['profile:updated', 'auth:changed'], 'signed in: profile:updated then auth:changed');
   t.eq(w.authEvents()[0], { signedIn: true, initial: true, unverified: false }, 'first outcome of the page load is initial:true');
@@ -132,7 +133,7 @@ module.exports = async function (t) {
   t.eq(w.expired, 0, 'network failure never expires the session');
   t.eq(w.token, 'tok-A', 'network failure keeps the token');
   t.eq(w.els.authPill.innerHTML, '', 'network failure shows no Sign-in pill');
-  t.eq(w.els.settingsGear.hidden, false, 'network failure keeps the header avatar');
+  t.eq(w.askedIds.filter((id) => id === 'settingsGear'), [], 'network failure: no header avatar is looked for either');
   t.eq(w.authEvents()[0], { signedIn: false, initial: true, unverified: true }, 'network failure emits unverified, not signed out');
   t.ok(w.renders >= 1, 'network failure repaints My Bookings (Retry hero)');
   t.ok(/retryAuth\(this\)/.test(w.ctx.authGateHTML()) && !/openLoginPopup/.test(w.ctx.authGateHTML()), 'gate hero offers Retry, not Sign in');
@@ -312,7 +313,7 @@ module.exports = async function (t) {
   t.eq(sw.resyncs, [true], 'sign-out: Discover "Booked" buttons are released');
   t.eq(sw.events.map((e) => e[0]), ['auth:changed'], 'sign-out: announces auth:changed — and never bookings:loaded');
   t.eq(sw.events[0][1], { signedIn: false, initial: false, unverified: false }, 'sign-out: signedIn:false');
-  t.ok(sw.els.authPill.innerHTML.indexOf('Sign in') !== -1 && sw.els.settingsGear.hidden === true, 'sign-out: Sign-in pill back, avatar hidden');
+  t.ok(sw.els.authPill.innerHTML.indexOf('Sign in') !== -1, 'sign-out: Sign-in pill back');
   t.ok(sw.removedKeys.indexOf('psycle_waitlist_places') !== -1, 'sign-out: waitlist memory still cleared');
 
   sw = await signedInWorld();

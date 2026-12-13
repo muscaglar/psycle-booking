@@ -367,9 +367,10 @@ module.exports = async function (t) {
     const themeSrc = t.readSource('js/theme.js');
     ok(/_psycleNativeRestoreReady\.then\(function \(\) \{\s*var id = _resolveTheme\(\);\s*if \(document\.documentElement\.getAttribute\('data-theme'\) === id\) return;/.test(themeSrc),
       'theme.js re-applies the restored theme after the same handshake — only when it differs');
-    const setTheme = themeSrc.slice(themeSrc.indexOf('window.setAppTheme = function (id) {'), themeSrc.indexOf('function initTheme() {'));
-    ok(setTheme.indexOf('_applyTheme(id);') < setTheme.indexOf('setItem(THEME_KEY, id)') && /try \{[\s\S]*setItem\(THEME_KEY, id\)[\s\S]*\} catch/.test(setTheme),
-      'setAppTheme applies first and saves inside try/catch (a full localStorage used to make the tap do nothing)');
+    // (setAppTheme — the picker's and the toggle's tap — went with them on 2026-12-13.) The one write
+    // left, the rewrite of a retired id, still cannot throw: the member gets Cloud either way.
+    ok(/try \{ localStorage\.setItem\(THEME_KEY, id\); _themeRewrittenTo = id; \} catch \(e\) \{\}/.test(themeSrc) && !/setAppTheme/.test(themeSrc),
+      'theme.js writes the theme only inside try/catch (a full localStorage changes nothing about the answer)');
   }
 
   t.section('Timetable cache: never the tenant that fills the bucket');

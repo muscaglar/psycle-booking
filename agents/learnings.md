@@ -134,21 +134,21 @@ Purpose: the mistakes this repository has already paid for, most expensive first
 ## D. CSS
 
 **D1. The last stylesheet wins a tie, not a higher specificity.**
-- Why: css/crisp.css is linked last and overrides the older sheets. Their light-base fixes are written `:is([data-theme="light"], [data-theme="cloud"]) …` — one class more — and Cloud is the DEFAULT theme. Four such rules beat the new look on the light base only (booked cards lost their tint; a chosen rank's letter fell to 1.6:1).
-- Avoid: when a crisp.css rule "does not take" on Cloud, look in css/theme.css for that prefix first. Delete the old rule if it is dead, else match its specificity. Look at every change in Cloud AND Graphite.
+- Why: css/crisp.css is linked last and overrides the older sheets. Their light-base fixes were written `:is([data-theme="light"], [data-theme="cloud"]) …` (now `[data-theme="cloud"] …`, the same weight) — one class more — and Cloud is the ONE theme. Four such rules beat the new look on the light base only (booked cards lost their tint; a chosen rank's letter fell to 1.6:1).
+- Avoid: when a crisp.css rule "does not take" on Cloud, look in css/theme.css for that prefix first. Delete the old rule if it is dead, else match its specificity.
 - Guard: 9f-one-card.js (the class card's root).
 
 **D2. An id-scoped rule outranks the older sheets' STATE rules.** A desktop grid on `#tab-bookings .mb-period-body` beat `.collapsed … { display: none }`. Give any rule that sets `display` on a collapsible part its collapsed twin. Guard: 9d-bookings.js (the billing-period fold), 14b-usual-week-card.js (the usual-week card's fold).
 
 **D3. A shorthand in the last stylesheet can drop a safe-area inset.** crisp.css set the Settings header's `padding`, replacing the older `padding-top: calc(… + env(safe-area-inset-top))`; on a phone the title sat under the status bar. Guard: 13-safe-area.js (every selector + property an older sheet gives an inset; a deliberate move is listed in the test).
 
-**D4. css/crisp.css is tokens only, and text on a class tint has three legal inks.** No hex, no `rgb()`, no px; every `var()` defined (a new step goes in css/theme.css `:root`, zeroed for Handheld if it is a radius); a `:has()` selector sits in a rule of its own; text on a tint is `--ct-ink`, `--ct-ink-2` or `--ct-deep` only — the three the contrast matrix holds for every swatch × intensity × theme. Guard: 9a-foundation.js, 9b-discover.js, 1f-contrast-tokens.js.
+**D4. css/crisp.css is tokens only, and text on a class tint has three legal inks.** No hex, no `rgb()`, no px; every `var()` defined (a new step goes in css/theme.css `:root`); a `:has()` selector sits in a rule of its own; text on a tint is `--ct-ink`, `--ct-ink-2` or `--ct-deep` only — the three the contrast matrix holds for every swatch × intensity. Guard: 9a-foundation.js, 9b-discover.js, 1f-contrast-tokens.js.
 
-**D5. The focus ring is the body ink — invisible on an accent fill in Cloud and Handheld,** where `--accent` IS `--text`. A control that draws its ring inside itself switches to `--accent-ink` when accent-filled. Guard: 9a-foundation.js.
+**D5. The focus ring is the body ink — invisible on an accent fill in Cloud,** where `--accent` IS `--text`. A control that draws its ring inside itself switches to `--accent-ink` when accent-filled. Guard: 9a-foundation.js.
 
 **D6. One prefix, two meanings.** `.cc-` is the class CARD's parts and also the class-COLOURS control; `.usual-week-seats` is the card's label and the sheet's control. The sets are kept disjoint (9f-one-card.js) or rooted at their own id. Never reuse a name across them.
 
-**D7. Two themes change the metrics.** Terminal and Handheld use a wider monospace body face; Handheld zeroes every radius token and has no shadows. Check a layout change at 375 × 667 in both. Sticky action bars (`.cds-actions`, `#bikeModal .modal-actions`) are what keep the primary on screen there. Guard: 10b-themes.js (the mono date row), 9c-sheets.js (the sticky bars).
+**D7. Two themes changed the metrics — until they were retired (2026-12-13).** Terminal and Handheld used a wider monospace body face; Handheld zeroed every radius token and had no shadows. Cloud is the one theme now, but a short phone still tests a layout: check a change at 375 × 667. Sticky action bars (`.cds-actions`, `#bikeModal .modal-actions`) are what keep the primary on screen there. Guard: 9c-sheets.js (the sticky bars); 10b-themes.js holds the retired themes gone.
 
 ## E. DOM and UI plumbing
 

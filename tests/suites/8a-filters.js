@@ -470,7 +470,7 @@ module.exports = function (t) {
     const root = tokensOf(':root');
     const ids = [];
     t.readSource('js/theme.js').replace(/\{\s*id:\s*'([a-z]+)'/g, (m, id) => { ids.push(id); return m; });
-    ok(ids.length >= 5, 'theme ids parsed from APP_THEMES (' + ids.join(', ') + ')');
+    ok(ids.length >= 1 && ids.indexOf('cloud') !== -1, 'theme ids parsed from APP_THEMES (' + ids.join(', ') + ')');
     const labelToken = (/(?:^|[;\s])color:\s*var\((--[a-z-]+)/.exec(chip) || [])[1];
     const fillToken = (/background:\s*var\((--[a-z-]+)/.exec(chip) || [])[1];
     eq([labelToken, fillToken], ['--text-heading', '--accent-soft'], 'the chip: the top of the ink ladder on the soft accent tint');

@@ -38,7 +38,7 @@ When the hide takes the button that holds the focus (Enter on it), the focus is 
 
 ### Desktop Discover
 
-**Desktop Discover** (css/crisp.css 9b.9, all inside `@media (min-width: 1024px)`): `#tab-discover.active` is a two-column grid — `#controlsPanel` a 352px filter column (392px on the mono themes, whose date row needs it) pinned under the sticky tab bar, scrolling by itself when taller than the window (so the instructor matches open UPWARD there; NO `overscroll-behavior: contain` — at the top of the page the column sits below its pinned place with its foot under the window's edge, and only the chained page scroll brings its last control up), and `.disc-header` / `#travelNotice` / `#results` (day strip + cards, ~590–650px) on the right.
+**Desktop Discover** (css/crisp.css 9b.9, all inside `@media (min-width: 1024px)`): `#tab-discover.active` is a two-column grid — `#controlsPanel` a 352px filter column pinned under the sticky tab bar, scrolling by itself when taller than the window (so the instructor matches open UPWARD there; NO `overscroll-behavior: contain` — at the top of the page the column sits below its pinned place with its foot under the window's edge, and only the chained page scroll brings its last control up), and `.disc-header` / `#travelNotice` / `#results` (day strip + cards, ~590–650px) on the right.
 
 The rows are explicit — `grid-template-rows: auto auto 1fr`, the column spanning all three: left to `auto`, three OCCUPIED rows share the taller filter column's height equally (blank bands under the freshness line and the travel notice over a short list); only a flexible track takes a spanning item's space alone.
 
@@ -54,7 +54,7 @@ Crisp Colour (css/crisp.css `crisp:9b-discover`): the bar carries NO chevron —
 
 ### Date track and pill rows
 
-The five date ranges share one segmented track (`.date-track`, a plain wrapper inside `.date-presets`, which still scrolls when the track cannot fit; Terminal and Handheld lay it out in two rows on a phone instead — see Theming → Mono themes on a phone).
+The five date ranges share one segmented track (`.date-track`, a plain wrapper inside `.date-presets`, which still scrolls when the track cannot fit).
 
 The calendar (`renderCalendar`, behind `#pickDateBtn`) dots a day only inside the loaded window (`_calDotSpan`: `window._windowKey` from today on, cut at `window._windowHeldEnd` while an adopted cache is provisional), and its legend names that span ("Days with classes, 23–29 Sept"); a one-day window, or nothing loaded, draws no dots and no legend, so a day never fetched never reads as empty.
 

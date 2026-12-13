@@ -617,14 +617,16 @@ module.exports = function (t) {
     flat.replace(/([^{}]+)\{[^{}]*\}/g, (m, sel) => { sel.split(',').forEach((s) => { s = s.trim(); if (s) selectors.push(s); }); return m; });
     ok(selectors.length > 120, 'rules were found (' + selectors.length + ' selectors)');
     // (A theme or intensity prefix narrows a rule; it cannot widen what the rule reaches.)
-    const scoped = /^(html\[data-ct-intensity="off"\] |html\[data-theme="gameboy"\] )?(#tab-bookings|#usualWeekCard|#usualWeekSheet|\.next-class-pill)\b|^body\.has-next-pill #tab-bookings\b/;
+    const scoped = /^(html\[data-ct-intensity="off"\] )?(#tab-bookings|#usualWeekCard|#usualWeekSheet|\.next-class-pill)\b|^body\.has-next-pill #tab-bookings\b/;
     eq(selectors.filter((s) => !scoped.test(s)), [], 'every selector starts at #tab-bookings / #usualWeekCard / #usualWeekSheet / .next-class-pill — nothing here can restyle a Discover card or a sheet');
-    // Handheld: no soft shadow, and its cards ARE the surface — at rest over a card the pill had the card's
-    // fill and no edge, and read as that card's last row. A ring (its box does not grow), over the float shadow.
-    ok(/html\[data-theme="gameboy"\] \.next-class-pill \{ box-shadow: 0 0 0 var\(--hairline\) var\(--border-light\), var\(--shadow-float\); \}/.test(css), 'Handheld: the pill wears a hairline ring, so it no longer merges with the card under it');
-    ok(/@media \(max-width: 1023px\) \{\s*html\[data-theme="gameboy"\] #tab-bookings \.my-booking-card \.mb-more-btn\[aria-expanded="true"\],\s*html\[data-theme="gameboy"\] #tab-bookings \.my-booking-card \.mb-more-menu \{ box-shadow: 0 0 0 var\(--hairline\) var\(--border-light\), var\(--shadow-float\); \}\s*\}/.test(css) &&
-      /html\[data-theme="gameboy"\] \.find-similar-popup \{ box-shadow: 0 0 0 var\(--hairline\) var\(--border-light\), var\(--shadow-float\); \}/.test(crispCss),
-      '…and so do the open More menu, its button and the Find similar popup (they had the card\'s own fill and read as a hole cut in it); the menu\'s ring on phones only, where it floats');
+    // (Handheld's hairline rings — the pill, the open More menu, the Find similar popup — went with it.)
+    ok(!/data-theme/.test(css) && !/data-theme="gameboy"/.test(crispCss), 'no theme-scoped rule is left here (Handheld\'s rings went with Handheld)');
+    // The More button is a quiet icon button (2026-12-13, the header's P5 look): open, it is a hairline ring
+    // inside its fingertip box in the card's ink — never a filled disc on the card.
+    ok(/#tab-bookings \.my-booking-card \.mb-more-btn\[aria-expanded="true"\] \{ background: transparent; color: var\(--ct-ink\); box-shadow: none; \}/.test(css) &&
+      /#tab-bookings \.my-booking-card \.mb-more-btn\[aria-expanded="true"\]::before \{[^}]*position: absolute;[^}]*inset: calc\(var\(--space-3\) \/ 2\);[^}]*box-shadow: inset 0 0 0 var\(--hairline\) currentColor;/.test(css) &&
+      /#tab-bookings \.my-booking-card \.mb-more-btn \{[^}]*position: relative;/.test(css),
+      'the open More button: a hairline ring in the card ink, drawn inside its own box (position: relative) — no fill, no shadow');
     ok(!/\.class-card(?![\w-])/.test(css) && !/\.book-btn(?![\w-])/.test(css), '…and none names the shared .class-card / .book-btn at all (9b\'s to style)');
 
     const rule = (sel) => { const i = css.indexOf(sel + ' {'); return i === -1 ? '' : css.slice(i, css.indexOf('}', i)); };
@@ -679,14 +681,13 @@ module.exports = function (t) {
       'red appears ONLY in the late-cancel window: the Cancel outline and the one badge');
     // "Leave waitlist" has no line of its own, so on a card that IS the surface it
     // vanished. It takes the SHARED card's --cc-pill (crisp 9b.7), which steps down
-    // at "off" AND on Handheld (no shadow to lift it either — there it was invisible:
-    // the pill and the card were the same rgb). No prefixed rule of its own is left.
+    // at "off". No prefixed rule of its own is left.
     ok(/--pill-fill: var\(--cc-pill\);/.test(rule('#tab-bookings .my-booking-card.is-waitlisted .mb-primary-btn.booked')) &&
-      /html\[data-ct-intensity="off"\] \.class-card\[data-ct\],\s*html\[data-theme="gameboy"\] \.class-card\[data-ct\] \{ --cc-pill: var\(--surface-2\); \}/.test(crispCss) &&
+      /html\[data-ct-intensity="off"\] \.class-card\[data-ct\] \{ --cc-pill: var\(--surface-2\); \}/.test(crispCss) &&
       !/html\[[^\]]*\] #tab-bookings [^{]*\.mb-primary-btn/.test(css),
-      '"Off" and Handheld: the line-less surface pill takes the shared card\'s --cc-pill (one shade down) instead of vanishing');
+      '"Off": the line-less surface pill takes the shared card\'s --cc-pill (one shade down) instead of vanishing');
     ok(/html\[data-ct-intensity="off"\] #usualWeekCard \.usual-week-entry \{ background: var\(--sunken\); \}/.test(css),
-      '"Off": a usual-week row on the surface card steps down to the sunken well (NOT --surface-2: Handheld\'s --text-muted is 3.8:1 there — tests/suites/9a-foundation.js holds the inks on it)');
+      '"Off": a usual-week row on the surface card steps down to the sunken well (tests/suites/9a-foundation.js holds the inks on it)');
     // ONE component: what the shared card says is not said again here.
     const mbRoot = rule('#tab-bookings .my-booking-card');
     ok(/display: grid;/.test(mbRoot) && !/background:|border-radius:|box-shadow:|(?:^|[\s;])color:|(?:^|[\s;])border:/.test(mbRoot),

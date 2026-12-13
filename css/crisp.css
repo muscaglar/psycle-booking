@@ -313,8 +313,8 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
 }
 .seg-btn:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -1); }
 /* The ring is the body ink, drawn INSIDE the segment — and the chosen segment is
-   the accent fill, which in Cloud and Handheld IS the body ink. On a fill the
-   ring takes the one ink every theme holds on --accent. (A radiogroup's only
+   the accent fill, which in Cloud IS the body ink. On a fill the ring takes
+   the one ink the theme holds on --accent. (A radiogroup's only
    tab stop is its checked segment, so without this the ring was never seen.) */
 .seg-btn[aria-selected="true"]:focus-visible,
 .seg-btn[aria-checked="true"]:focus-visible,
@@ -381,9 +381,8 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
    told apart by shape, not colour alone). Never class-coloured. Long lines
    wrap: the radius is the track radius, which is a full pill at one line.
    Its edge is an inset hairline in --toast-border (inset, so the box does not
-   grow): on Terminal, Handheld and Blueprint --toast-bg IS the sheet's own
-   colour and the black float shadow does not show, so without it the pill
-   vanished over a sheet. On Cloud and Graphite the two tokens are equal. */
+   grow): a theme whose --toast-bg is a sheet's own colour needs it, or the
+   pill vanishes over a sheet. On Cloud the two tokens are equal. */
 .toast {
   display: flex;
   align-items: center;
@@ -472,32 +471,6 @@ header h1 {
   color: var(--ink);
 }
 
-/* The two header controls: soft round surface buttons, a fingertip across. */
-.header-right { gap: var(--space-3); }
-.header-avatar,
-header .theme-toggle {
-  flex: none;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-soft);
-}
-.header-avatar {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-extrabold);
-  line-height: 1;
-  letter-spacing: 0.02em;
-}
-/* (styles.css styles every `header span`: the initials are one.) */
-.header-avatar span { color: inherit; font-size: inherit; letter-spacing: inherit; }
-.header-avatar:hover, .header-avatar:focus-visible,
-header .theme-toggle:hover { background: var(--surface); color: var(--ink); }
-.header-avatar:focus-visible,
-header .theme-toggle:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .auth-pill a.signin-pill {
   display: inline-flex;
   align-items: center;
@@ -659,8 +632,8 @@ header .theme-toggle:focus-visible { outline: var(--focus-ring); outline-offset:
 /* ── 9b.4 Date row ────────────────────────────────────────────────
    A round calendar button beside ONE segmented track (.date-track) holding the
    five ranges; the chosen range is the graphite segment. The row itself still
-   scrolls sideways when the track cannot fit (320px, the mono themes): the
-   block padding is room for the soft shadow inside that scroll box. */
+   scrolls sideways when the track cannot fit (320px): the block padding is
+   room for the soft shadow inside that scroll box. */
 #tab-discover .date-presets {
   align-items: center;
   gap: var(--space-3);
@@ -720,35 +693,6 @@ header .theme-toggle:focus-visible { outline: var(--focus-ring); outline-offset:
   font-weight: var(--weight-bold);
 }
 .date-track .date-quick-btn.active { padding: 0 var(--space-3); }
-/* Terminal and Handheld swap in a monospace body face, and five ranges in it
-   are wider than a phone whatever the padding: the last one ("14 days") sat
-   clipped at the row's right edge. There — and only there — the track is TWO
-   rows on a phone (the app's 640px line; one mono row needs about 450px of
-   window): Today · Tomorrow · 7 days over Next week · 14 days, on a six-column
-   grid (three spans of two, then two of three), so nothing is clipped at rest
-   and the row has nothing to scroll. The corner is one row's pill radius plus
-   the track's padding — a full radius on a box two rows tall would cut into
-   the corner segments; Handheld zeroes it like every radius. */
-@media (max-width: 640px) {
-  html:is([data-theme="terminal"], [data-theme="gameboy"]) .date-track {
-    flex: 1 1 0;
-    min-width: 0;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    border-radius: var(--radius-7xl);
-  }
-  html:is([data-theme="terminal"], [data-theme="gameboy"]) .date-track .date-quick-btn {
-    grid-column: span 2;
-    min-width: 0;
-    padding: 0 var(--space-1);
-  }
-  html:is([data-theme="terminal"], [data-theme="gameboy"]) .date-track .date-quick-btn:nth-child(n+4) { grid-column: span 3; }
-}
-/* Wider than that the one row fits them, and its segments may breathe (at the
-   tight padding the mono labels ran into each other). */
-@media (min-width: 641px) {
-  html:is([data-theme="terminal"], [data-theme="gameboy"]) .date-track .date-quick-btn { padding: 0 var(--space-3); }
-}
 /* (Wide screens: the row sits in the filter column — 9b.9 — and the track
    spans it, as on a phone. It used to hug its ranges across a 1032px page.) */
 .date-quick-btn.date-pick:focus-visible,
@@ -1043,15 +987,11 @@ header .theme-toggle:focus-visible { outline: var(--focus-ring); outline-offset:
   height: calc(var(--dot) * 0.75);
 }
 .day-pill.active .day-pill-dot { box-shadow: 0 0 0 var(--hairline) var(--accent-ink); }
-/* Terminal / Handheld below Bold: every class base IS --accent, the chosen
-   pill's own fill, so the dot vanished to its ring, and hollow is how a
-   waitlist place is drawn. Inverted instead, like the count chip. */
-html:is([data-theme="terminal"], [data-theme="gameboy"]):not([data-ct-intensity="bold"]) .day-pill.active .day-pill-dot { background: var(--accent-ink); }
 .day-pill:focus-visible,
 .day-hint:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 /* "Thursday 24 September · 14 classes": one left-aligned line in the display
-   face, the count quiet beside it (it wraps under on a narrow mono screen). No
+   face, the count quiet beside it (it wraps under on a narrow screen). No
    previous / next buttons — the pills and the swipe move days. */
 .day-group { margin-bottom: var(--space-9); }
 .day-header,
@@ -1139,10 +1079,8 @@ html:is([data-theme="terminal"], [data-theme="gameboy"]):not([data-ct-intensity=
   --cc-pill: var(--surface);
 }
 /* Where the card IS the surface, a surface pill would vanish into it: "off"
-   (neutral cards), and Handheld (its class tint is the panel, and the theme has
-   no shadows). The pill steps one shade down instead. */
-html[data-ct-intensity="off"] .class-card[data-ct],
-html[data-theme="gameboy"] .class-card[data-ct] { --cc-pill: var(--surface-2); }
+   (neutral cards). The pill steps one shade down instead. */
+html[data-ct-intensity="off"] .class-card[data-ct] { --cc-pill: var(--surface-2); }
 .class-card[data-ct].is-waitlisted { border: var(--hairline) dashed var(--ct-base); }
 /* Yours glows: ONE recipe, two triggers. Discover — the card you hold
    (.is-booked follows the in-place sync, which cannot add a primitive class).
@@ -1193,11 +1131,11 @@ html[data-theme="gameboy"] .class-card[data-ct] { --cc-pill: var(--surface-2); }
 /* Info: title row, meta line, availability. The basis is the width below which
    the action drops to a row of its own instead of crushing the text: what the
    title row's FIRST line needs — the tile, its gap and nine characters of the
-   title (the longest class family, "REFORMER:", at the 0.6em advance of
-   Terminal's and Handheld's mono body face). It was the pre-tile 100px: beside
-   a wide action ("Full" + the bell is 114px; any pill in the mono themes) the
-   column was ~116px at 390px, "STRENGTH:" no longer fitted after the tile, and
-   the tile sat alone on the first line with the whole name under it. */
+   title (the longest class family, "REFORMER:", with room to spare at a 0.6em
+   advance). It was the pre-tile 100px: beside a wide action ("Full" + the bell
+   is 114px) the column was ~116px at 390px, "STRENGTH:" no longer fitted after
+   the tile, and the tile sat alone on the first line with the whole name under
+   it. */
 .class-card[data-ct] .cc-info {
   flex: 1 1 calc(var(--tile-md) + var(--space-2) + 5.4 * var(--type-title));
   min-width: 0;
@@ -1520,14 +1458,6 @@ html[data-theme="gameboy"] .class-card[data-ct] { --cc-pill: var(--surface-2); }
   /* The column is a scroll box, so a list opening BELOW its last control would
      be cut off at the column's foot: the instructor matches open upward here. */
   #tab-discover .instr-dropdown { top: auto; bottom: 100%; margin: 0 0 var(--space-1); }
-  /* Terminal and Handheld set the body in a monospace face: the five ranges are
-     274 wide before any padding. A wider column (392) and the phone's tight
-     segments keep the date row on ONE line there too — at those themes' roomy
-     padding (9b.4) the track alone was 358 and dropped under the calendar
-     button, past the column's edge. (A still wider fallback face wraps it.) */
-  html:is([data-theme="terminal"], [data-theme="gameboy"]) #tab-discover.active { --disc-rail: calc(var(--tap-lg) * 7); }
-  html:is([data-theme="terminal"], [data-theme="gameboy"]) #tab-discover .date-track .date-quick-btn { padding: 0 calc(var(--space-1) / 2); }
-  html:is([data-theme="terminal"], [data-theme="gameboy"]) #tab-discover .date-track .date-quick-btn.active { padding: 0 var(--space-3); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1569,29 +1499,31 @@ html[data-theme="gameboy"] .class-card[data-ct] { --cc-pill: var(--surface-2); }
   letter-spacing: 0;
 }
 .modal-subtitle { font-size: var(--type-caption); color: var(--text-muted); }
-/* × — a round, quiet control. (Its fingertip area is the ::after of
-   styles.css "Tap targets", which sizes itself from this box.) */
+/* × — the one quiet icon button of the sheets, the Settings panel and My
+   Bookings' ••• (2026-12-13): a line glyph (js/app.js _uiIcon 'close', drawn at
+   --tile-sm) in a 36px disc, --sunken on a surface and bare on a class tint,
+   with no shadow. Its spoken name stays "Close". (Its fingertip area is the
+   ::after of styles.css "Tap targets", which sizes itself from this box.) */
 .modal-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: var(--tile-lg);
-  height: var(--tile-lg);
+  width: calc(var(--tap-min) - var(--space-3));
+  height: calc(var(--tap-min) - var(--space-3));
   border-radius: var(--radius-full);
   background: var(--sunken);
   color: var(--text);
   font-size: var(--text-3xl);
   line-height: 1;
 }
+.modal-close svg { display: block; flex: none; width: var(--tile-sm); height: var(--tile-sm); }
 .modal-close:hover { color: var(--text-heading); }
 .modal-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-/* On a class tint the × sits on the surface instead. */
-.ct-card .modal-close, #bikeModal .modal-header .modal-close { background: var(--surface); }
-/* …except at "off", and on Handheld below Bold (its class tint is the panel:
-   --ct-mono-tint), where the class block IS the surface. */
-html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off"] #bikeModal .modal-header .modal-close,
-html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .ct-card .modal-close, html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) #bikeModal .modal-header .modal-close { background: var(--sunken); }
+/* On a class tint the × is bare on the tint. */
+.ct-card .modal-close, #bikeModal .modal-header .modal-close { background: transparent; }
+/* …except at "off", where the class block IS the surface. */
+html[data-ct-intensity="off"] .ct-card .modal-close, html[data-ct-intensity="off"] #bikeModal .modal-header .modal-close { background: var(--sunken); }
 
 /* .pill-neutral — local to the sheets: the calm second button of a pair
    ("Keep it", "View my bookings"), a sunken fill in the body ink. */
@@ -1749,6 +1681,12 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .ct-card .modal-close
 .cds-note { display: flex; flex: none; flex-direction: column; line-height: 1.35; }
 .cds-note-main { font-size: var(--type-body); font-weight: var(--weight-bold); color: var(--text); }
 .cds-note-sub { font-size: var(--type-caption); font-weight: var(--weight-medium); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* Whose account the booking goes on: a person mark and the name, quiet — the
+   header no longer shows the member's initials (js/app.js _accountName). The
+   seat picker carries the same line above Book (.modal-account). */
+.cds-note-acct { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.cds-note-acct .ui-icon, .modal-account .ui-icon { flex: none; width: var(--space-7); height: var(--space-7); }
+.cds-note-acct span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* styles.css still paints .cds-book-btn on :hover / :disabled / .booked /
    .waitlist at (0,2,0)–(0,3,0): the pill's own fill and ink win here. */
 .cds-book-btn.pill-btn { border: 0; }
@@ -1775,8 +1713,8 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .ct-card .modal-close
 }
 
 /* ── 3. The seat picker (js/app.js showBikePicker, #bikeModal) ─────
-   data-ct on #bikeModal. Seats are full circles (rx ← --radius-full, which
-   Handheld zeroes: square there), numbered in the display face.
+   data-ct on #bikeModal. Seats are full circles (rx ← --radius-full),
+   numbered in the display face.
      available   surface + hairline (at "bold": the boards' tint + class ink)
      taken       sunken, muted numeral (--text-dim holds 4.5:1 on --sunken)
      your pick   the class base + the glow
@@ -1826,7 +1764,7 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   line-height: 1.4;
 }
 .modal-clash .ui-icon { flex: none; margin-top: calc(var(--space-1) / 4); color: var(--badge-waitlist-text); }
-#bikeModal .bike-legend, #bikeModal .bike-map-wrap, #bikeModal .modal-hint, #bikeModal .modal-policy {
+#bikeModal .bike-legend, #bikeModal .bike-map-wrap, #bikeModal .modal-hint, #bikeModal .modal-policy, #bikeModal .modal-account {
   margin-left: var(--space-7);
   margin-right: var(--space-7);
 }
@@ -1953,6 +1891,17 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
 
 .modal-hint { margin-bottom: var(--space-5); font-size: var(--type-meta); font-weight: var(--weight-medium); line-height: 1.4; color: var(--text-muted); }
 .modal-policy { margin: calc(var(--space-2) - var(--space-5)) 0 var(--space-5); font-size: var(--type-caption); color: var(--text-muted); }
+.modal-account {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: calc(var(--space-2) - var(--space-5)) 0 var(--space-5);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+.modal-account[hidden] { display: none; }
 .modal-policy.is-late { border: 0; border-radius: var(--radius-chip); padding: var(--space-3) var(--space-5); font-weight: var(--weight-semibold); }
 /* The actions ride the sheet's bottom edge, as the class sheet's do (.cds-actions):
    on a short phone (375 x 667) the header, the legend and the map pushed Book —
@@ -2028,7 +1977,7 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
 /* The mark is in the markup now (js/app.js _uiIcon 'caution': a drawn, ringed
    "!" — never the warning-sign glyph, which iOS draws as an emoji), so the old
    generated one goes. (.confirm-dialog for weight: styles.css draws it at
-   (0,1,1) and Handheld re-inks it at (0,2,1).) */
+   (0,1,1).) */
 .confirm-dialog .confirm-warn::before { content: none; }
 .confirm-warn .ui-icon { flex: none; margin-top: calc(var(--space-1) / 4); color: var(--badge-waitlist-text); }
 /* The ONE warning that keeps a ground: a cancel inside the 12-hour window costs
@@ -2108,10 +2057,6 @@ html[data-ct-intensity="bold"] #bikeModal[data-ct] {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-float);
 }
-/* Handheld: --bg-panel is the card's own fill and the float shadow only a hard
-   drop, so the edgeless popup merged with the card under it. The next-class
-   pill's hairline ring (9d). */
-html[data-theme="gameboy"] .find-similar-popup { box-shadow: 0 0 0 var(--hairline) var(--border-light), var(--shadow-float); }
 .find-similar-title {
   padding: var(--space-2) var(--space-4) var(--space-1);
   font-size: var(--type-label);
@@ -2175,12 +2120,7 @@ html[data-theme="gameboy"] .find-similar-popup { box-shadow: 0 0 0 var(--hairlin
    they would lose their shape entirely. The same step down the usual-week rows
    take (and for the same reason not --surface-2: the rows carry --ct-ink-2). */
 html[data-ct-intensity="off"] .instructor-class-item { background: var(--sunken); }
-/* Handheld below Bold: its class tint IS the panel too (--ct-mono-tint:
-   --bg-panel). At Bold the member's swatches paint a real tint, so it stays. */
-html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .instructor-class-item { background: var(--sunken); }
 .instructor-class-item[data-event-id]:active { background: var(--ct-wash, var(--sunken)); }
-/* The Handheld rule above is (0,3,1), over the press's (0,3,0): give it back. */
-html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .instructor-class-item[data-event-id]:active { background: var(--ct-wash, var(--sunken)); }
 .instructor-class-item[data-event-id]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* Day over time, the day in the class's deep ink: the compact order the
    usual-week rows and My Bookings use. */
@@ -2660,8 +2600,7 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .instructor-class-ite
 #tab-bookings .my-booking-card.is-late .mb-primary-btn.booked { --pill-ink: var(--danger); --pill-line: var(--danger); }
 /* Leave waitlist: the quiet fill on a tinted card (.pill-secondary). It has no
    line of its own, so its fill is the shared card's --cc-pill (9b.7): the
-   surface, stepping one shade down wherever the card IS the surface — "off",
-   and Handheld, which has no shadow to lift it either (there it was invisible). */
+   surface, stepping one shade down wherever the card IS the surface ("off"). */
 #tab-bookings .my-booking-card.is-waitlisted .mb-primary-btn.booked {
   --pill-fill: var(--cc-pill);
   --pill-ink: var(--ct-deep);
@@ -2720,9 +2659,19 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .instructor-class-ite
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background var(--transition-base), box-shadow var(--transition-base);
+  position: relative;
 }
 #tab-bookings .my-booking-card .mb-more-btn:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -1); }
-#tab-bookings .my-booking-card .mb-more-btn[aria-expanded="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-soft); }
+/* Open: the sheets' quiet icon button (9c .modal-close) — no raised disc, no
+   shadow: a hairline ring in the card's ink, 36px inside the 44px box. */
+#tab-bookings .my-booking-card .mb-more-btn[aria-expanded="true"] { background: transparent; color: var(--ct-ink); box-shadow: none; }
+#tab-bookings .my-booking-card .mb-more-btn[aria-expanded="true"]::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--space-3) / 2);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 var(--hairline) currentColor;
+}
 #tab-bookings .my-booking-card .mb-more-menu {
   position: absolute;
   top: calc(100% + var(--space-1));
@@ -2739,16 +2688,6 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .instructor-class-ite
   box-shadow: var(--shadow-float);
 }
 #tab-bookings .my-booking-card .mb-more-btn[aria-expanded="true"] + .mb-more-menu { display: grid; }
-/* Handheld has no soft shadow and its cards ARE the surface: the open menu (and
-   the open button) had the card's own fill and no edge, and read as a hole cut
-   in the card, its text sliced off under it. The pill's hairline ring (below,
-   .next-class-pill) tells them apart. Phones only: at 1024px and up the menu is
-   the inline row, whose box-shadow: none this selector would outrank. (After
-   the base menu rule: 9d-bookings.js finds that rule by its selector text.) */
-@media (max-width: 1023px) {
-  html[data-theme="gameboy"] #tab-bookings .my-booking-card .mb-more-btn[aria-expanded="true"],
-  html[data-theme="gameboy"] #tab-bookings .my-booking-card .mb-more-menu { box-shadow: 0 0 0 var(--hairline) var(--border-light), var(--shadow-float); }
-}
 #tab-bookings .my-booking-card .mb-more-menu .booking-action-btn {
   --pill-ink: var(--text);
   justify-content: flex-start;
@@ -2982,9 +2921,8 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .instructor-class-ite
   font-size: var(--type-meta);
 }
 /* "Off": a surface row on the surface card would vanish — so it steps down to
-   the sunken well. NOT --surface-2: the row carries --ct-ink-2 copy (studio,
-   am/pm, the ×), and Handheld's --text-muted is 3.8:1 there; on --sunken every
-   theme holds both inks and every swatch's deep ink (tests/suites/9a-foundation.js). */
+   the sunken well (the same step down as the class card's pill), where both
+   inks and every swatch's deep ink hold (tests/suites/9a-foundation.js). */
 html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var(--sunken); }
 #usualWeekCard .usual-week-when,
 #usualWeekSheet .usual-week-row-when {
@@ -3062,14 +3000,14 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 #usualWeekSheet label.usual-week-pick { letter-spacing: 0; text-transform: none; }
 /* The dates: the batch a Monday release has just opened (when there is one) on
    a line of its own, then the next 7 days and the next three weeks — four
-   segments that fit a 375px phone. Where the labels run wider (the mono themes)
-   the track wraps onto a second line rather than hiding a week off its edge. */
+   segments that fit a 375px phone. Where the labels run wider the track wraps
+   onto a second line rather than hiding a week off its edge. */
 #usualWeekSheet .usual-week-switch { display: flex; flex-wrap: wrap; gap: 0; }
 #usualWeekSheet .usual-week-switch-btn,
 #usualWeekSheet .usual-week-switch-btn.active { flex: 1 1 auto; border: 0; white-space: nowrap; }
 #usualWeekSheet .usual-week-switch-btn.is-newest { flex-basis: 100%; }
 /* …but "Newly opened · Fri 25 Sept – Thu 1 Oct" (a batch across a month end
-   names both months) is wider than the track in the mono themes on a phone, and
+   names both months) can be wider than the track on a narrow phone, and
    a no-wrap flex item cannot shrink below its content: the lit segment stuck out
    of the sunken track into the dialog's padding. This one segment may wrap —
    between its two halves only (js/tabs.js _uwLabelHalves: "Newly opened ·" over
@@ -3127,10 +3065,10 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
    rather than leave "seats" alone on the second. */
 #usualWeekSheet .confirm-actions .confirm-btn { text-wrap: balance; }
 #usualWeekSheet .usual-week-total .ui-icon { flex: none; margin-top: calc(var(--space-1) / 2); color: var(--badge-waitlist-text); }
-/* A short phone (375 x 667 — and the mono themes, whose lines run longer). Only
+/* A short phone (375 x 667). Only
    the class list can shrink, and everything else in the sheet was pinned: the
    range line, the week switch, the plan line and the money paragraph squeezed
-   the list to a sliver (in Terminal / Handheld to nothing, the buttons pushed
+   the list to a sliver (to nothing, with longer lines, the buttons pushed
    past the dialog) while "Book 2 classes" stayed live — a spend on spots
    nobody could see. Pin only what must stay pinned:
    · the list keeps a floor — a tap row per class, up to three (a rule per step:
@@ -3203,11 +3141,6 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 .next-class-pill .ncp-class { font-size: var(--type-meta); font-weight: var(--weight-bold); line-height: 1.3; color: var(--text); }
 .next-class-pill .ncp-detail { font-size: var(--type-label); line-height: 1.3; color: var(--text-muted); }
 .next-class-pill .ncp-seat { margin: 0; border: 0; background: var(--ct-base); color: var(--ct-on-base); }
-/* Handheld has no soft shadow and its cards ARE the surface: at rest over a
-   card the pill had the card's own fill and no edge, and read as that card's
-   last row ("7 spots left" sitting on "BARRE — …"). A hairline ring in the
-   theme's lit border tells the two apart — a ring, so its box does not grow. */
-html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) var(--border-light), var(--shadow-float); }
 /* Mid-list it sat on top of a card. On the way DOWN a list it steps aside
    (js/settings.js _pillScrollStep): faded and slid down, and out of the
    pointer's reach — a tap goes to the card under it. Back on the way up, at the
@@ -3252,7 +3185,7 @@ html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) 
 
 /* A <button> does not inherit the page's face: every action of these two tabs
    (and the Settings panel) says so once. */
-.explore-sync-btn, .habit-find-btn, .year-review-btn, .share-insights-btn, .explore-card-action, .ms-row, .ms-signout, .theme-chip, .app-advanced-btn, .app-row, .tab-empty .tab-empty-btn { font-family: var(--font-body); }
+.explore-sync-btn, .habit-find-btn, .year-review-btn, .share-insights-btn, .explore-card-action, .ms-row, .ms-signout, .app-advanced-btn, .app-row, .tab-empty .tab-empty-btn { font-family: var(--font-body); }
 
 /* ── 9e.1 Stats: insets, headings, the switcher ─────────────────── */
 #tab-stats { --stats-inset: var(--space-9); }
@@ -3464,8 +3397,7 @@ html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) 
   background: var(--sunken);
   opacity: 1;
 }
-/* (The ink itself, labelled in the surface: ≥ 4.5:1 in every theme — an accent
-   fill is only 3.3:1 under a small number on Terminal.) */
+/* (The ink itself, labelled in the surface: ≥ 4.5:1.) */
 .milestone-badge.earned { background: var(--text); }
 .milestone-badge.next { background: var(--surface); box-shadow: inset 0 0 0 var(--hairline) var(--text); }
 .milestone-num,
@@ -3555,8 +3487,6 @@ html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) 
   white-space: nowrap;
 }
 .ctd-item .ct-dot { width: var(--space-4); height: var(--space-4); }
-/* The mono body face of Terminal and Handheld is wider: two columns there. */
-[data-theme="terminal"] .ctd-legend, [data-theme="gameboy"] .ctd-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Below 390px a third of the row cannot hold "Strength" beside a 3-digit count ("Stre… 14" at 320): two columns there too. */
 @media (max-width: 389px) {
   .ctd-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3683,10 +3613,9 @@ html[data-theme="gameboy"] .next-class-pill { box-shadow: 0 0 0 var(--hairline) 
   letter-spacing: 0;
   text-transform: none;
 }
-/* At "off", and on Handheld below Bold (no shadows, and its class tint is the
-   panel), a surface button on the card has no shape: one shade up. */
-html[data-ct-intensity="off"] .habit-card .habit-find-btn,
-html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .habit-card .habit-find-btn { background: var(--surface-2); }
+/* At "off" (the card IS the surface), a surface button on the card has no
+   shape: one shade up. */
+html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--surface-2); }
 .habit-card .habit-find-btn:hover { background: var(--surface); }
 .habit-card .habit-find-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .stats-page-empty-line { font-size: var(--type-body); }
@@ -3822,43 +3751,6 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .habit-card .habit-fi
 
 .ms-section-title { font-size: var(--type-caption); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
 .ms-section-title-sub { margin-top: var(--space-8); }
-
-/* Appearance: each chip is a miniature of its theme's OWN chrome — the
-   swatch carries data-theme, so that theme's token block applies inside it
-   (the primary tokens only: aliases such as --surface resolve on <html>). */
-#tab-membership .theme-chip {
-  align-items: stretch;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 0;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
-}
-#tab-membership .theme-chip.active { box-shadow: inset 0 0 0 calc(var(--space-1) / 2) var(--text); }
-#tab-membership .theme-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-#tab-membership .theme-swatch {
-  display: block;
-  width: auto;
-  height: calc(var(--space-12) + var(--space-1));
-  padding: var(--space-3);
-  border-radius: var(--radius-4xl);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 var(--hairline) var(--border);
-}
-.theme-swatch-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  height: 100%;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-xl);
-  background: var(--bg-panel);
-}
-.theme-swatch-ink { flex: 1 1 auto; max-width: var(--space-9); height: var(--space-2); border-radius: var(--radius-full); background: var(--text); }
-.theme-swatch-pill { flex: none; width: var(--space-8); height: var(--space-5); border-radius: var(--radius-full); background: var(--accent); }
-#tab-membership .theme-chip-name { padding: 0 var(--space-1) var(--space-1); font-size: var(--type-meta); }
 
 /* Class colours: strength, one row per class type, a live preview. */
 .cc-control { display: grid; gap: var(--space-4); }
@@ -4025,17 +3917,24 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .habit-card .habit-fi
   .settings-panel { border-radius: 0; }
   .settings-header { padding-top: calc(var(--space-5) + env(safe-area-inset-top)); border-radius: 0; }
 }
+/* The sheets' quiet icon button (9c .modal-close): a 36px --sunken disc —
+   the background clipped to the content box, whose corner the radius rounds
+   to a circle — inside the 44px box, no shadow. */
 .settings-panel .settings-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--tap-min);
   height: var(--tap-min);
+  padding: calc(var(--space-3) / 2);
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--sunken);
+  background-clip: content-box;
+  box-shadow: none;
   color: var(--text);
   font-size: var(--text-4xl);
 }
+.settings-panel .settings-close svg { display: block; flex: none; width: var(--tile-sm); height: var(--tile-sm); }
 .settings-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .settings-section { padding: var(--space-8) var(--space-9); border-bottom: var(--hairline) solid var(--line); }
 .settings-panel .settings-section-title { margin-bottom: var(--space-5); font-size: var(--type-title); letter-spacing: 0; text-transform: none; color: var(--text-heading); }
@@ -4072,8 +3971,8 @@ html[data-theme="gameboy"]:not([data-ct-intensity="bold"]) .habit-card .habit-fi
 .settings-panel .bike-pref-legend i { border-radius: var(--radius-full); }
 .settings-panel .bike-pref-grid { border: 0; border-radius: var(--radius-chip); background: var(--sunken); }
 /* The preference map's seats as the picker draws them (#bikeSvg .bike-slot): round, numbered in the
-   display face, so the round legend swatches match the map again. Handheld zeroes --radius-full, so
-   they are square there, as in the picker. A CSS declaration beats the rects' rx attribute. */
+   display face, so the round legend swatches match the map again. A CSS declaration beats the rects'
+   rx attribute. */
 .settings-panel .bike-pref-svg-slot rect { rx: var(--radius-full); ry: var(--radius-full); }
 .settings-panel .bike-pref-svg-slot text { font-family: var(--font-display); font-size: var(--type-caption); font-weight: var(--weight-extrabold); font-variant-numeric: tabular-nums; }
 /* Calendar sync (the native apps): the same rows, pill select and hint size as the rest of the panel.

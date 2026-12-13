@@ -7,7 +7,7 @@ Read this when you change the welcome, add a dialog that can open at launch (it 
 
 ### Overlay id, flag and controls
 
-It keeps id `onboardOverlay`, class `onboard-overlay`, one `role="dialog" aria-modal="true"`, its own keydown handler (`_ownKeysOverlayUp` stands the shared one aside) and the `psycle_onboarded_v1` flag; z-index 9000 — above every app layer, under the Terminal / Blueprint texture (9999).
+It keeps id `onboardOverlay`, class `onboard-overlay`, one `role="dialog" aria-modal="true"`, its own keydown handler (`_ownKeysOverlayUp` stands the shared one aside) and the `psycle_onboarded_v1` flag; z-index 9000 — above every app layer.
 
 Swipe, Next / Back, arrow keys; Skip always; the last page offers "Sign in with Psycle" (→ `openLoginPopup()`) + "Look around first", or a single "Done" for a signed-in replay; Skip, Escape, Look, Done and Sign in all write the flag; a double tap on Next cannot fire the finish button for 400ms after a page turn.
 

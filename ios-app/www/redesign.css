@@ -2,8 +2,7 @@
    redesign.css — "Psync Redesign" skin (Discover page + top bar).
    Loaded LAST so it wins the cascade. Colours come from the existing theme
    tokens (--surface/--ink/--line/--accent/--accent-soft/--accent-ink, aliased
-   in theme.css), so this file is layout + typography only and themes for free
-   across Cloud / Graphite and the flavour themes.
+   in theme.css), so this file is layout + typography only.
    ============================================================================ */
 
 /* ── Top bar ─────────────────────────────────────────────────────────────── */
@@ -29,27 +28,6 @@ header h1 {
 }
 header h1::after { content: none; } /* drop the old accent full-stop */
 .header-right { display: flex; align-items: center; gap: var(--space-3); }
-
-/* Avatar / account button — accent-soft circle with the rider's initials */
-.header-avatar {
-  width: 38px; height: 38px; flex: none;
-  border: none; border-radius: var(--radius-full); /* a circle — and square on Handheld, which zeroes the radius tokens */
-  background: var(--accent-soft, #e4efe9);
-  color: var(--accent, #1f6f5c);
-  font: 700 14px/1 var(--font-display);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer;
-}
-.header-avatar:active { transform: scale(0.95); }
-
-/* Keep the theme quick-toggle, but as a flat circular control matching the avatar */
-header .theme-toggle {
-  width: 38px; height: 38px;
-  border: 1px solid var(--line, #e7e5df);
-  background: var(--surface, #fff);
-  color: var(--ink-2, #5c5e63);
-  margin-left: 0;
-}
 
 /* ── Discover: header row (freshness / refresh + clear filters, top-right) ── */
 .disc-header {
@@ -156,9 +134,9 @@ header .theme-toggle {
   border-radius: var(--radius-full);
   border: 1px solid transparent;
   background: var(--accent-soft, #e2ede7);
-  /* The top of the ink ladder: on Handheld --text IS the accent, and --text on
-     its own soft tint measured 4.47:1. --text-heading holds >= 6.5:1 on
-     --accent-soft in every theme; the × takes --text (a glyph: >= 3:1). */
+  /* The top of the ink ladder: on the retired Handheld --text WAS the accent,
+     and --text on its own soft tint measured 4.47:1. --text-heading holds
+     >= 6.5:1 on --accent-soft; the × takes --text (a glyph: >= 3:1). */
   color: var(--text-heading, #0e0f12);
   font: 600 13px/1 var(--font-body);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -406,7 +384,7 @@ header .theme-toggle {
 .cc-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1px; }
 
 /* The action wraps by WIDTH, not by breakpoint: when a long label ("Join
-   Waitlist", "Bikes 12 & 15 ✓", any label in the mono themes) would squeeze
+   Waitlist", "Bikes 12 & 15 ✓") would squeeze
    .cc-info under its 100px basis, the pill drops onto its own right-aligned
    row instead of crushing the text or painting over it (320px). Discover
    cards only — My Bookings cards are a different, column-stacked layout. */
@@ -461,8 +439,8 @@ header .theme-toggle {
    the accent (red on amber in Noir, jade on amber in Cloud). */
 .stale-results-banner .refresh-link { color: inherit; }
 
-/* ── Header: the auth pill is a bare inline row (the header avatar carries
-   the initials). ───────────────────────────────────────────────────────── */
+/* ── Header: the auth pill (signed out only) is a bare inline row beside the
+   wordmark — no avatar, no theme toggle since 2026-12-13. ──────────────── */
 .header-right .auth-pill { display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; border: none; }
 
 /* ── Pick-a-date calendar ───────────────────────────────────────────────── */
@@ -522,7 +500,7 @@ header .theme-toggle {
 .ms-account-avatar {
   flex: none; width: 52px; height: 52px;
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: var(--radius-full); /* a circle — and square on Handheld, like .header-avatar */
+  border-radius: var(--radius-full); /* a circle */
   background: var(--accent-soft, #e3efe9);
   color: var(--accent, #1f6f5c);
   font: 700 16px/1 var(--font-body); letter-spacing: 0.03em;
@@ -551,47 +529,6 @@ header .theme-toggle {
   letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--ink-3, #9a9c9f);
   margin: 0 0 10px 2px;
-}
-
-/* Appearance: theme cards */
-/* minmax(0, 1fr), not 1fr: a bare 1fr track can't go below its content's
-   min-content width, so three long names pushed the grid to 374px inside a
-   346px column (390px phone) and the third column was clipped. */
-#tab-membership .theme-chips {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
-}
-/* 320px phones: a third of the row leaves ~58px for a name, which would
-   ellipsis half of them — two columns keep every name whole. */
-@media (max-width: 340px) {
-  #tab-membership .theme-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-#tab-membership .theme-chip {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
-  min-width: 0;
-  padding: 15px 12px;
-  background: var(--surface, #fff);
-  border: 1.5px solid var(--line, #e7e5df);
-  border-radius: var(--radius-4xl);
-  cursor: pointer;
-  transition: border-color var(--transition-base, .15s);
-}
-#tab-membership .theme-chip.active { border-color: var(--accent, #1f6f5c); }
-#tab-membership .theme-swatch {
-  display: inline-flex; gap: 6px; width: auto; height: auto; background: none; border: none; padding: 0;
-}
-#tab-membership .theme-swatch i {
-  width: 22px; height: 22px; border-radius: 50%; display: block;
-  border: 1px solid rgba(0,0,0,.10);
-}
-/* Sentence case, no tracking: `font:` doesn't reset the base chip name's
-   uppercase + .05em, which is what made the names too wide. The ellipsis is
-   only a backstop (mono themes on a 375px phone); line-height stays ≥1.2 so
-   overflow:hidden can't shave the descenders in Graphite / Blueprint. */
-#tab-membership .theme-chip-name {
-  font: 700 14px/1.25 var(--font-body);
-  text-transform: none; letter-spacing: 0;
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--ink, #17181c);
 }
 
 /* Settings list */
@@ -758,7 +695,7 @@ header .theme-toggle {
 .day-track.is-swapped .class-card { animation: none; }
 
 /* Saturday 20 September, with the count under the date: two short lines hold
-   at 375px in the mono themes, where one line of both did not — and the list
+   at 375px (in the retired mono themes one line of both did not) — and the list
    must not jump between a one- and a two-line heading from day to day. No
    previous / next buttons here: the strip's pills and the swipe move days. */
 #dayPager .day-header {

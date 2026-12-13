@@ -17,7 +17,7 @@ tabs.js `getFullHistory` is memoised on the raw string (and coerced once through
 
 **My Bookings card + More menu (Crisp Colour)**: the card keeps the class names the booking flows, the swipe and the suites read (`.book-btn.booked.mb-primary-btn`, `.booking-action-btn`, `.find-similar-btn`, `.up-seat-chip`, `class="mb-countdown"` + `data-start`, `.my-booking-card` LAST in the class list with `data-id` first) — a flow may rewrite a button's `className`, so css/crisp.css keys the buttons' look on WHERE they sit and on the card's state (`.is-late`, `.is-waitlisted`, `.glow-mine-card`), through the `.pill-btn` recipe's `--pill-fill / --pill-ink / --pill-line`.
 
-Its surface, glow, dashed place and meta line are the shared class card's (see The class card) — and "Leave waitlist", a pill with no line of its own, fills with that card's `--cc-pill`, so it steps a shade down at intensity `off` AND on Handheld (where, filled with the plain surface, it was invisible).
+Its surface, glow, dashed place and meta line are the shared class card's (see The class card) — and "Leave waitlist", a pill with no line of its own, fills with that card's `--cc-pill`, so it steps a shade down at intensity `off` (where, filled with the plain surface, it would be invisible).
 
 ### pure:bookings-crisp decisions
 
@@ -37,7 +37,7 @@ One capture-phase click listener closes the menu BEFORE the chosen item's handle
 
 `_bookingsListBusy` and `_bookingsRepaintSafe` treat an open menu like the Similar popup.
 
-On Handheld (no soft shadow, and the card IS the surface) the open menu, its open button and the Find similar popup wear the next-class pill's hairline ring (`0 0 0 var(--hairline) var(--border-light)` over `--shadow-float`): without it they had the card's own fill and read as a hole cut in it. The menu's ring is for phones only (`max-width: 1023px`), where it floats; at 1024px and up it is the inline row and keeps `box-shadow: none`.
+The More button is a quiet icon button (2026-12-13, with the header's P5 look): a bare glyph in the card's ink at rest, and while its menu is open a hairline ring drawn by `::before` inside its fingertip box — never a filled disc. (Handheld's hairline rings on the open menu and the Find similar popup went with Handheld.)
 
 `.mb-more` comes LAST in the card's markup (pinned to the corner by CSS on a phone) so desktop reading order = focus order, and is a `.booking-actions` block so a touch on it never starts a swipe.
 

@@ -1721,9 +1721,11 @@
   // Keep the block free of Capacitor, DOM and app globals — the two things it
   // needs from the app are handed in.
 
-  // The card ground at intensity "off": the app's own neutral surface (Cloud /
-  // Graphite, css/theme.css) — the widget's card goes neutral as a class card
-  // does, and only the small marks keep the colour.
+  // The card ground at intensity "off": the neutral surface — Cloud's
+  // (css/theme.css) in the light appearance, and in the dark one the surface
+  // of the retired Graphite theme, which the widgets still wear at night
+  // (Swift's surfaceDark holds the same value) — the widget's card goes
+  // neutral as a class card does, and only the small marks keep the colour.
   var SNAPSHOT_NEUTRAL_TINT = { light: '#FCFDFE', dark: '#1B2130' };
 
   // '#2d5fd6' → '#2D5FD6'; anything that is not six hex digits → null. Swift
@@ -2408,9 +2410,8 @@
       PsycleEvents.on('seat:cancelled', updateWidgetSnapshot);
       // The snapshot carries the member's class colours, so a change in
       // Membership → Class colours rewrites it (and with it the widgets and a
-      // Live Activity that is up). The event also fires on a light ↔ dark
-      // switch, which changes nothing the snapshot holds — both appearances
-      // are always written — so that is skipped. Arrow keys in a swatch row
+      // Live Activity that is up). An event that changes nothing the snapshot
+      // holds — both appearances are always written — is skipped. Arrow keys in a swatch row
       // choose as they move, one event per swatch: one rewrite once they stop.
       PsycleEvents.on('classcolours:changed', function () {
         clearTimeout(_colourSnapTimer);
@@ -2476,10 +2477,9 @@
   // The ground of the theme in force, for the Android status bar: the `bg` of
   // its APP_THEMES entry (js/theme.js) — the registry the glyph style is read
   // from, and the colour the web build gives <meta name="theme-color">. No such
-  // theme, or none set yet (following the system): the first theme on that
-  // base, which is what js/theme.js falls back to (Cloud / Graphite). Anything
-  // that is not #rrggbb → null, and the bar is left as it is: the plugin
-  // rejects a colour it cannot parse.
+  // theme, or none set yet: the first theme on that base (js/theme.js has one
+  // theme, Cloud, since 2026-12-13). Anything that is not #rrggbb → null, and
+  // the bar is left as it is: the plugin rejects a colour it cannot parse.
   function _themeGround(registry, themeId, base) {
     var list = Array.isArray(registry) ? registry : [];
     var hit = null, i;
@@ -2498,9 +2498,9 @@
     var StatusBar = window.Capacitor && Capacitor.Plugins.StatusBar;
     if (!StatusBar) return; // @capacitor/status-bar not installed/synced yet
     var themeId = document.documentElement.getAttribute('data-theme');
-    // Resolve the theme's light/dark BASE from the registry — theme ids are
-    // flavour names (cloud/graphite/terminal/...), never 'light'.
-    // No data-theme yet (following the system) → use the system scheme.
+    // Resolve the theme's light/dark BASE from the registry — a theme id is a
+    // name ('cloud'), never 'light'. No data-theme at all (the page always
+    // carries one; a defensive fallback) → the system scheme.
     var base = 'dark';
     if (!themeId) {
       base = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';

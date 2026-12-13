@@ -272,17 +272,15 @@ module.exports = async function (t) {
   }
 
   // ── e + f. CSS ───────────────────────────────────────────────────────────
-  t.section('Handheld seat tiles are square; Stats sections share one inset on a phone');
+  t.section('Seat tiles take the radius tokens; Stats sections share one inset on a phone');
   {
     const styles = t.readSource('css/styles.css'), settingsCss = t.readSource('css/settings.css'), theme = t.readSource('css/theme.css'), tabsCss = t.readSource('css/tabs.css');
     ok(/\.bike-slot rect \{ rx: var\(--radius-md\); ry: var\(--radius-md\); \}/.test(styles) && /\.bike-object \{ rx: var\(--radius-sm\); ry: var\(--radius-sm\); \}/.test(styles),
       'the picker\'s tiles and podium take their corner radius from the radius tokens (a CSS rx outranks the rect\'s rx attribute)');
     ok(/\.bike-pref-svg-slot rect \{ rx: var\(--radius-md\); ry: var\(--radius-md\); \}/.test(settingsCss) && /\.bike-pref-svg-object \{ rx: var\(--radius-sm\); ry: var\(--radius-sm\); \}/.test(settingsCss),
       '…as does the bike-preferences map');
-    const gb = theme.slice(theme.indexOf('[data-theme="gameboy"] {'));
-    ok(/--radius-sm: 0;/.test(gb.slice(0, gb.indexOf('}'))) && /--radius-md: 0;/.test(gb.slice(0, gb.indexOf('}'))), 'Handheld zeroes both tokens → square tiles');
     const root = theme.slice(theme.indexOf(':root'), theme.indexOf('}', theme.indexOf(':root')));
-    ok(/--radius-md: 6px;/.test(root) && /--radius-sm: 4px;/.test(root), 'every other theme keeps the 6 / 4 units the attributes (still the fallback) carry');
+    ok(/--radius-md: 6px;/.test(root) && /--radius-sm: 4px;/.test(root), 'the tokens are the 6 / 4 units the attributes (still the fallback) carry (Handheld, which zeroed them, is retired)');
 
     const phone = tabsCss.slice(tabsCss.indexOf('@media (max-width: 640px) {\n  .insights-section'));
     const block = phone.slice(0, phone.indexOf('\n}'));

@@ -337,7 +337,7 @@ module.exports = async function (t) {
       '…after getCategory\'s two equipment-first rules (Lagree, then Reformer → Pilates)');
   }
 
-  t.section('Swift parity: the neutral surface and the inks are Cloud\'s and Graphite\'s');
+  t.section('Swift parity: the neutral surface and the inks are Cloud\'s by day, the widgets\' own at night');
   {
     const css = t.readSource('css/theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const token = (theme, name) => {
@@ -345,11 +345,16 @@ module.exports = async function (t) {
       return ((new RegExp(name + ':\\s*(#[0-9a-fA-F]{6})').exec(body) || [])[1] || '').toUpperCase();
     };
     const chrome = (name) => ((new RegExp('static let ' + name + ' = PsycleRGB\\(hex: "(#[0-9A-Fa-f]{6})"\\)').exec(classTypeSwift) || [])[1] || '').toUpperCase();
-    t.eq([p.SNAPSHOT_NEUTRAL_TINT.light, p.SNAPSHOT_NEUTRAL_TINT.dark], [token('cloud', '--bg-panel'), token('graphite', '--bg-panel')], 'bridge: the neutral tint of "off" is the surface of Cloud / Graphite');
-    t.eq([chrome('surfaceLight'), chrome('surfaceDark')], [token('cloud', '--bg-panel'), token('graphite', '--bg-panel')], 'Swift: the same two surfaces');
+    // The app has one theme, Cloud (2026-12-13), but a widget still follows the
+    // phone's appearance: at night it wears the retired Graphite surface and inks,
+    // which no stylesheet holds any more — so the bridge and Swift are held to
+    // each other, and to these three values, here.
+    const NIGHT = { surface: '#1B2130', ink: '#EEF1F5', ink2: '#B7BFCC' };
+    t.eq([p.SNAPSHOT_NEUTRAL_TINT.light, p.SNAPSHOT_NEUTRAL_TINT.dark], [token('cloud', '--bg-panel'), NIGHT.surface], 'bridge: the neutral tint of "off" is Cloud\'s surface by day, the widgets\' night surface at night');
+    t.eq([chrome('surfaceLight'), chrome('surfaceDark')], [p.SNAPSHOT_NEUTRAL_TINT.light, p.SNAPSHOT_NEUTRAL_TINT.dark], 'Swift: the same two surfaces');
     t.eq([chrome('inkOnLight'), chrome('ink2OnLight'), chrome('inkOnDark'), chrome('ink2OnDark')],
-      [token('cloud', '--text'), token('cloud', '--text-muted'), token('graphite', '--text'), token('graphite', '--text-muted')],
-      'Swift: copy on a class tint is --text / --text-muted — the two inks the contrast matrix holds on every tint');
+      [token('cloud', '--text'), token('cloud', '--text-muted'), NIGHT.ink, NIGHT.ink2],
+      'Swift: copy on a light class tint is Cloud\'s --text / --text-muted; on a dark (night) tint the widgets\' own pair — the inks 9a\'s contrast matrix holds on every tint');
   }
 
   t.section('Swift parity: the eight pictograms are the web marks, number for number');

@@ -141,10 +141,10 @@ Without the @capacitor/app plugin Capacitor leaves Back to Android, which FINISH
 ## Status bar, system bars, launch
 
 ### Status bar colour
-- On Android the status bar is a band of its own colour ABOVE the web view (on the iPhone the page is drawn under it). `updateStatusBar` therefore also calls `StatusBar.setBackgroundColor` with the ground of the theme in force — `_themeGround(registry, themeId, base)` (`pure:android-bridge`): the `bg` of the theme's `APP_THEMES` entry, else the first theme on that base, else nothing. At launch and on every theme change, beside the glyph style.
+- On Android the status bar is a band of its own colour ABOVE the web view (on the iPhone the page is drawn under it). `updateStatusBar` therefore also calls `StatusBar.setBackgroundColor` with the ground of the theme in force — `_themeGround(registry, themeId, base)` (`pure:android-bridge`): the `bg` of the theme's `APP_THEMES` entry, else the first theme on that base, else nothing. At launch and on every theme change, beside the glyph style. Since 2026-12-13 the registry holds Cloud alone, so the bar is always Cloud's ground with dark glyphs (the "no data-theme" and dark-base branches cannot run: the page carries `data-theme="cloud"` from its first byte).
 
 ### Native themes before first paint
-- Before the page paints, the native side draws: res/values/styles.xml (`AppTheme.Ground` → `AppTheme.SystemBars` → `AppTheme.NoActionBar`, and the launch theme `AppTheme.NoActionBarLaunch` on `Theme.SplashScreen`), colours in values/colors.xml (Cloud, `#E6E9EE`) and values-night/ (Graphite, `#12161F`), dark-glyph flags in values-v23/ (status bar) and values-v27/ (navigation bar).
+- Before the page paints, the native side draws: res/values/styles.xml (`AppTheme.Ground` → `AppTheme.SystemBars` → `AppTheme.NoActionBar`, and the launch theme `AppTheme.NoActionBarLaunch` on `Theme.SplashScreen`), colours in values/colors.xml (Cloud, `#E6E9EE`) and values-night/ (the retired Graphite, `#12161F` — the app is Cloud at night too since 2026-12-13, so a dark-mode launch shows Graphite's ground until the page paints; changing it is the owner's call, agents/backlog.md), dark-glyph flags in values-v23/ (status bar) and values-v27/ (navigation bar).
 
   Below those API levels the bar is the ink `#1B2130`, because its glyphs are always white.
 

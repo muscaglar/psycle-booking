@@ -738,7 +738,7 @@ module.exports = async function (t) {
   t.section('Android bridge: the status bar wears the theme\'s ground');
   {
     const reg = h.themeRegistry();
-    ok(reg.length >= 2 && reg.every((x) => /^#[0-9a-f]{6}$/i.test(x.bg || '')), 'every APP_THEMES entry carries a #rrggbb ground (js/theme.js) — ' + reg.length + ' themes');
+    ok(reg.length >= 1 && reg.every((x) => /^#[0-9a-f]{6}$/i.test(x.bg || '')), 'every APP_THEMES entry carries a #rrggbb ground (js/theme.js) — ' + reg.length + ' themes');
     const bgOf = (id) => reg.find((x) => x.id === id).bg;
     const b = h.boot({ platform: 'android', theme: 'cloud' });
     await h.flush();
@@ -752,14 +752,16 @@ module.exports = async function (t) {
     eq(wrong, [], 'on every theme change: that theme\'s ground');
     eq(b.calls.setBackgroundColor.length, b.calls.setStyle.length, 'the colour and the glyph style are always set together, from the same registry entry');
 
-    const first = (base) => reg.find((x) => x.base === base).bg;
+    // No data-theme at all is a defensive branch: both shells carry
+    // data-theme="cloud" in their markup, so the bridge never meets it.
+    ok(/^<html lang="en-GB" data-theme="cloud">$/m.test(t.readSource('psycle-finder.html')), 'psycle-finder.html is Cloud from its first byte (the branches below cannot run on the phone)');
     const sysLight = h.boot({ platform: 'android', theme: null, systemLight: true });
     const sysDark = h.boot({ platform: 'android', theme: null, systemLight: false });
-    eq([sysLight.calls.setBackgroundColor[0], sysDark.calls.setBackgroundColor[0]], [first('light'), first('dark')], 'no data-theme yet (following the system) → the first theme on that base, as js/theme.js falls back');
+    eq([sysLight.calls.setBackgroundColor[0], sysDark.calls.setBackgroundColor], [bgOf('cloud'), []], 'no data-theme (following the system): light → Cloud\'s ground; dark → no theme has a dark base any more, so the bar\'s colour is left alone');
 
     const g = t.loadPure('ios-app/www/native-bridge.js', 'android-bridge');
-    eq([g._themeGround(reg, 'no-such-theme', 'dark'), g._themeGround([{ id: 'x', base: 'dark', bg: 'red' }], 'x', 'dark'), g._themeGround(null, 'x', 'dark'), g._themeGround([{ id: 'x', base: 'dark' }], 'x', 'dark')],
-      [first('dark'), null, null, null], 'an unknown theme id → the dark base\'s ground; a colour that is not #rrggbb, or no registry → null, and the bar is left alone');
+    eq([g._themeGround(reg, 'no-such-theme', 'light'), g._themeGround(reg, 'no-such-theme', 'dark'), g._themeGround([{ id: 'x', base: 'dark', bg: 'red' }], 'x', 'dark'), g._themeGround(null, 'x', 'dark'), g._themeGround([{ id: 'x', base: 'dark' }], 'x', 'dark')],
+      [bgOf('cloud'), null, null, null, null], 'an unknown theme id → the first ground on its base (Cloud\'s for light, none for dark); a colour that is not #rrggbb, or no registry → null, and the bar is left alone');
   }
 
   // The Android app has twins of AppGroupPreferences, WidgetCenter and

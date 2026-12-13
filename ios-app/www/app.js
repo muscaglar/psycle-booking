@@ -1294,7 +1294,6 @@ let _authInFlight = null;     // { token, promise } — see checkAuth
 let _lastProfileId = null;    // customer id of the last applied /profile — see _applyProfile
 let _authUnverified = false;  // token kept, last /profile check couldn't reach Psycle
 let _authSettledOnce = false; // the first auth:changed of a page load carries initial:true
-let _gearIconHTML = null;     // header avatar's default icon, restored when no profile is known
 
 function _emitAuthChanged(signedIn) {
   const initial = !_authSettledOnce;
@@ -1521,15 +1520,6 @@ function _applyProfile(data) {
   }
   currentUser = user;
   _activeSubscription = _pickActiveSubscription(user.subscriptions);
-  // Redesign: the header avatar shows the rider's initials.
-  const gear = document.getElementById('settingsGear');
-  if (gear) {
-    const name = user.first_name || user.email || 'You';
-    const _fn = (user.first_name || '').trim();
-    const _ln = (user.last_name || '').trim();
-    const inits = ((_fn[0] || name.trim()[0] || '?') + (_ln[0] || '')).toUpperCase();
-    gear.innerHTML = '<span>' + escapeHTML(inits) + '</span>';
-  }
   PsycleEvents.emit('profile:updated', currentUser);
   return true;
 }
@@ -1554,21 +1544,18 @@ async function checkAuth() {
 
 async function _checkAuthOnce(token) {
   const pill = document.getElementById('authPill');
-  const gear = document.getElementById('settingsGear');
-  if (gear && _gearIconHTML === null) _gearIconHTML = gear.innerHTML;
   if (!token) {
     currentUser = null;
     _authUnverified = false;
     pill.innerHTML = `<a href="#" onclick="event.preventDefault();openLoginPopup()" class="signin-pill">Sign in</a>`;
-    if (gear) gear.hidden = true;
     updateDiscoverEmptyState();
     _emitAuthChanged(false);
     return;
   }
-  if (gear) gear.hidden = false;
   // A stored token means signed in until Psycle says otherwise — no Sign-in
   // pill while we check (it only comes back if the session really is dead).
-  // Signed in, the top bar shows only the avatar; sign-out lives in Membership.
+  // Signed in, the top bar is the wordmark alone: the account is the
+  // Membership tab (its plan card names the member), and sign-out lives there.
   pill.innerHTML = '';
   // 15s cap: on a dead connection fetch() can hang for minutes, and everything
   // awaiting this (bookClass, Retry) would hang with it.
@@ -1617,7 +1604,6 @@ async function _checkAuthOnce(token) {
     currentUser = null;
     _activeSubscription = null;
     _authUnverified = true;
-    if (gear && _gearIconHTML !== null) gear.innerHTML = _gearIconHTML; // not a previous account's initials
     if (firstFailure && status) toast('Can\'t reach Psycle right now. You\'re still signed in.', 'info');
     updateDiscoverEmptyState();
     // As showSessionExpired: an empty tab now shows the "Can't reach Psycle"
@@ -1645,8 +1631,8 @@ let _profileRefreshTimer = null;
 function refreshProfile(force) {
   const token = getBearerToken();
   if (!token) return Promise.resolve(false);
-  // Not verified yet this session: that needs the whole sign-in path (avatar,
-  // bookings, banner), not just fresh numbers.
+  // Not verified yet this session: that needs the whole sign-in path (the
+  // header, bookings, banner), not just fresh numbers.
   if (!currentUser) return checkAuth().then(() => !!currentUser);
   if (_profileRefreshInFlight) {
     // An answer already on its way may predate the change — go again after it.
@@ -1811,7 +1797,7 @@ function showHistorySyncPrompt() {
         '<div>' +
           '<div class="modal-title" id="syncPromptTitle">Sync your booking history?</div>' +
         '</div>' +
-        '<button class="modal-close" onclick="_dismissSyncPrompt()" aria-label="Close">&times;</button>' +
+        '<button class="modal-close" onclick="_dismissSyncPrompt()" aria-label="Close">' + (typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;') + '</button>' +
       '</div>' +
       '<div style="padding:0 20px 8px;font-size:13px;color:var(--text-muted,#aaa);line-height:1.6">' +
         'Brings in your past bookings from Psycle, so your Stats and suggestions are accurate.' +
@@ -1910,8 +1896,6 @@ function showSessionExpired() {
   banner.style.display = 'flex';
   const pill = document.getElementById('authPill');
   pill.innerHTML = `<a href="#" onclick="event.preventDefault();openLoginPopup()" class="signin-pill">Sign in</a>`;
-  const gear = document.getElementById('settingsGear');
-  if (gear) gear.hidden = true;
   updateDiscoverEmptyState();
   // _myBookings is deliberately kept (the bookings still exist server-side and
   // the widget keeps serving them until re-login), so only an EMPTY tab needs
@@ -4479,6 +4463,9 @@ var UI_ICONS = {
   person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6"/>',
   again: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V8h-3.5"/>',
   tick: '<path d="M5.5 12.5l4.5 4.5 8.5-9.5"/>',
+  // The × of every sheet and panel (css/crisp.css .modal-close): a line mark,
+  // not the Arial glyph. The button keeps its spoken name, "Close".
+  close: '<path d="M7 7l10 10"/><path d="M17 7L7 17"/>',
 };
 function _uiIcon(name, size) {
   var k = String(name == null ? '' : name);
@@ -4487,6 +4474,17 @@ function _uiIcon(name, size) {
   if (!(px >= 8 && px <= 96)) px = 19;
   return '<svg class="ui-icon" width="' + px + '" height="' + px + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' +
     (k === 'tick' ? 3 : 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + UI_ICONS[k] + '</svg>';
+}
+
+// Who is signed in, as a booking names them: "First Last", else the email, else
+// '' (nothing to say). With the initials gone from the header (2026-12-13), the
+// class sheet's plan note and the seat picker name the account a booking goes
+// on — a phone two members share must not book on the wrong one. /profile
+// fields are API text: the caller escapes what it prints.
+function _accountName(user) {
+  if (!user || typeof user !== 'object') return '';
+  var name = [user.first_name, user.last_name].map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean).join(' ');
+  return name || String(user.email == null ? '' : user.email).trim();
 }
 
 // What the sheet says beside its Book button: what this booking uses, and what
@@ -4650,6 +4648,16 @@ function showBikePicker(eventId, btn, layout, availableSlotIds, mySlotIds, studi
       ? 'Inside the 12-hour late-cancel window. Cancelling is usually charged.'
       : `Cancel by ${_deadline.label} to avoid a late-cancel charge`);
   _policyEl.style.display = _deadline ? '' : 'none';
+  // Whose account the booking goes on, above Book (the header no longer shows
+  // the member's initials): a person mark and the name, quiet. Not when the
+  // picker books nothing (choose-only). #modalAccount is in the page; a cached
+  // older shell goes without. (typeof: the suites run this function on its own.)
+  const _acctEl = document.getElementById('modalAccount');
+  if (_acctEl) {
+    const _acct = (!_choose && typeof _accountName === 'function') ? _accountName(typeof currentUser !== 'undefined' ? currentUser : null) : '';
+    _acctEl.innerHTML = _acct ? (typeof _uiIcon === 'function' ? _uiIcon('person', 16) : '') + '<span class="sr-only">Signed in as </span><span>' + escapeHTML(_acct) + '</span>' : '';
+    _acctEl.hidden = !_acct;
+  }
   // Fully reset the confirm button on every open — changeSpot() overrides the
   // label and handler for swap mode, and without this reset those overrides
   // (and a stale "Swapping..." label) would leak into later normal bookings.
@@ -4722,7 +4730,7 @@ function showBikePicker(eventId, btn, layout, availableSlotIds, mySlotIds, studi
       ? (isChangeSpot ? `onclick="setChangeSpotTarget(${id})"` : `onclick="cancelBikeSlot(${id}, ${Number(eventId)})"`)
       : isAvailable ? `onclick="selectBike(${id})"` : '';
     // Crisp Colour: a seat is a full circle (rx = half the tile; css/crisp.css
-    // then sets rx from --radius-full, which Handheld zeroes — square there),
+    // then sets rx from --radius-full; the retired Handheld zeroed it),
     // its number centred by the baseline, not by a font-size-dependent nudge.
     // One small mark at the top-right tells a seat apart without colour: a ring
     // on your usual, a tick on a seat you hold. Each is drawn once, here, and
@@ -8338,25 +8346,6 @@ function _restoreDayStrip() {
   _revealDayPill(strip);
 }
 
-// A theme re-measures every pill without the strip being rebuilt: Terminal and
-// Handheld swap in a monospace body face, each pill widens, the row's
-// scrollLeft stays put — and the lit day (a picked Tue 22) sat cut off at the
-// right edge, count and all. Picked in Membership → Appearance the strip has
-// no layout box, so it is owed like a rebuild behind another tab and
-// switchTab('discover') pays it; changed with Discover up (the header toggle
-// out of a mono theme narrows the pills again) it is brought in at once. The
-// date row's lit pill is a pill in the same kind of row: _revealActiveDatePill
-// owes itself when it cannot measure. Neither moves a pill already in view.
-function _revealPillsAfterThemeChange() {
-  const strip = document.getElementById('dayStrip');
-  if (strip) {
-    if (strip.clientWidth > 0) _revealDayPill(strip);
-    else window._dayStripRevealOwed = true;
-  }
-  _revealActiveDatePill();
-}
-PsycleEvents.on('theme:changed', _revealPillsAfterThemeChange);
-
 // The pager: the tab panel of whichever day is selected. Returns the track —
 // the element a swipe moves, and the host of the day's group.
 function _ensureDayPager(container, m) {
@@ -11619,8 +11608,13 @@ window.openClassDetail = function (eventId) {
       creditsRemaining: currentUser && currentUser.stats ? currentUser.stats.credits_remaining : NaN,
     });
     if (note) {
+      // …and whose account it goes on (the header no longer says): a person
+      // mark and the name, spoken as "Signed in as …".
+      const acct = typeof _accountName === 'function' ? _accountName(typeof currentUser !== 'undefined' ? currentUser : null) : '';
       noteHtml = '<div class="cds-note"><span class="cds-note-main">' + escapeHTML(note.main) + '</span>' +
-        (note.sub ? '<span class="cds-note-sub">' + escapeHTML(note.sub) + '</span>' : '') + '</div>';
+        (note.sub ? '<span class="cds-note-sub">' + escapeHTML(note.sub) + '</span>' : '') +
+        (acct ? '<span class="cds-note-sub cds-note-acct">' + (typeof _uiIcon === 'function' ? _uiIcon('person', 16) : '') +
+          '<span class="sr-only">Signed in as </span><span>' + escapeHTML(acct) + '</span></span>' : '') + '</div>';
     }
   }
 
@@ -11662,7 +11656,7 @@ window.openClassDetail = function (eventId) {
       escapeHTML(instrName ? typeName + ' with ' + instrName : typeName) + '">' +
       '<div class="cds-hero ct-card">' +
         '<div class="cds-handle"></div>' +
-        '<button class="modal-close cds-close" onclick="document.getElementById(\'classDetailOverlay\').remove()" aria-label="Close">&times;</button>' +
+        '<button class="modal-close cds-close" onclick="document.getElementById(\'classDetailOverlay\').remove()" aria-label="Close">' + (typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;') + '</button>' +
         '<div class="cds-when">' +
           '<div class="cds-when-text">' +
             '<span class="cds-time t-time is-sheet">' + clock + '</span>' +

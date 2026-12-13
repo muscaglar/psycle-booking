@@ -8,8 +8,8 @@ Window accessors mean you can read/write `instructors`, `_myBookings`, `_eventCa
 
 **Events**: `PsycleEvents.emit('booking:complete', eventId)` — modules communicate without direct imports. In use:
 `auth:changed`, `profile:updated`, `data:owner-changed`, `bookings:loaded`, `booking:complete`, `booking:cancelled`,
-`booking:cancel_failed`, `seat:cancelled`, `waitlist:joined|left|claimed|allocated`, `queue:changed`, `theme:changed`,
-`classcolours:changed {intensity, map, base, mono}`, `history:synced`, `token:expiring-soon`, `api:drift-detected {reason}`.
+`booking:cancel_failed`, `seat:cancelled`, `waitlist:joined|left|claimed|allocated`, `queue:changed`,
+`classcolours:changed {intensity, map, base}`, `history:synced`, `token:expiring-soon`, `api:drift-detected {reason}`.
 
 **Monkey-patching**: reliability.js wraps `apiFetch` for retries and logging; performance.js wraps `apiFetch` again
 for the 24h reference-data cache. features.js wraps `eventCard` for the notify bell (the only `eventCard` wrapper).

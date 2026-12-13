@@ -198,12 +198,13 @@ The `ios` block of `ios-app/capacitor.config.json`:
 ```
 
 `ios.backgroundColor` is deliberately **not** set. Capacitor then paints the WebView with
-`UIColor.systemBackground`, which follows Dark Mode; any fixed colour flashes before first paint for whichever
-half of the members it doesn't suit. (The launch screen itself is still Capacitor's stock white splash image —
-see Launch Screen above.)
+`UIColor.systemBackground`, which follows Dark Mode. That was chosen while the app had light and dark themes;
+since 2026-12-13 the app wears Cloud (light) alone, so on a Dark Mode phone the pre-paint frame is dark before
+Cloud paints. Setting Cloud's ground there is a native change, the owner's call (agents/backlog.md). (The launch
+screen itself is still Capacitor's stock white splash image — see Launch Screen above.)
 
 The native bridge (`www/native-bridge.js`) sets the status bar glyph style from the active theme's base: dark
-glyphs on a light theme, light glyphs on a dark one.
+glyphs on Cloud, the one (light) theme.
 
 ### App Store Screenshots
 

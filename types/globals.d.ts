@@ -222,7 +222,6 @@ declare global {
   function renderInstrChips(...args: any[]): any;
   function renderInstrDropdown(...args: any[]): any;
   function renderReminderRow(...args: any[]): any;
-  function renderThemePicker(...args: any[]): any;
   function renderClassColours(...args: any[]): any;
   function renderDiscoverPresets(...args: any[]): any;
   function renderTravelNotice(...args: any[]): any;
@@ -262,10 +261,7 @@ declare global {
   function getSearchPresets(...args: any[]): any;
   function applySearchPreset(...args: any[]): any;
 
-  // Theme (theme.js)
-  function setAppTheme(...args: any[]): any;
-  function getAppTheme(...args: any[]): any;
-  function toggleTheme(...args: any[]): any;
+  // Theme (theme.js): Cloud only — APP_THEMES / RETIRED_THEMES are read off window.
   // Class-type colours (theme.js, section A2). classPictogram / classTypeKey
   // are top-level functions in app.js — already global, not redeclared.
   var PsycleClassColours: any;

@@ -73,7 +73,7 @@ NEVER a one-tap spend: `saveWeekAsTemplate` stores the real seats held over the 
 
 ### Pinned parts and the class list
 
-- *Only what must stay pinned is pinned* (css/crisp.css, the end of `crisp:9d` §7): everything but the class list is pinned, so on a short phone — and in the mono themes, whose lines run longer — the list was squeezed to nothing while "Book …" stayed live.
+- *Only what must stay pinned is pinned* (css/crisp.css, the end of `crisp:9d` §7): everything but the class list is pinned, so on a short phone the list was squeezed to nothing while "Book …" stayed live.
 
   The list keeps a floor (a tap row per class, up to three — one `:has()` rule per step); when that and the pinned parts do not fit, the DIALOG scrolls (`overflow-y: auto`; the body's overflow lands in it); `.confirm-actions` is `position: sticky; bottom: 0` on its own surface and owns the dialog's bottom inset (the `.cds-actions` recipe). The long waitlist sentence (`UW_WAITLIST_NOTE`) is on screen only WHILE a waitlist row is ticked.
 

@@ -213,9 +213,9 @@ module.exports = async function (t) {
     const booked = rule(styles, '.book-btn.booked') || '';
     ok(/background:\s*var\(--booked-bg\);\s*color:\s*var\(--accent\);\s*border:\s*1px solid var\(--booked-border\);/.test(booked) && !/#[0-9a-f]{3,8}\b/i.test(booked),
       'css/styles.css .book-btn.booked: the theme\'s own booked colours, no fixed pink');
-    ok(/:is\(\[data-theme="light"\], \[data-theme="cloud"\]\) \.book-btn\.booked \{/.test(theme), 'the light bases keep their own (tests/suites/2e-css-layout.js holds its contrast)');
+    ok(/\[data-theme="cloud"\] \.book-btn\.booked \{/.test(theme), 'Cloud keeps its own (tests/suites/2e-css-layout.js holds its contrast)');
     ['--booked-bg', '--booked-border', '--accent'].forEach((tok) => ok(new RegExp('\\n\\s*' + tok + ':').test(theme), tok + ' is defined in css/theme.css'));
-    ok(/border-radius:\s*var\(--radius-sm\);/.test(rule(styles, '.book-btn') || ''), 'css/styles.css .book-btn: a radius token (Handheld zeroes it)');
+    ok(/border-radius:\s*var\(--radius-sm\);/.test(rule(styles, '.book-btn') || ''), 'css/styles.css .book-btn: a radius token');
     ok(/border-radius:\s*var\(--radius-4xl\) var\(--radius-4xl\) 0 0;/.test(rule(styles, '.class-detail-sheet') || ''), 'css/styles.css .class-detail-sheet: its top corners too');
   }
 

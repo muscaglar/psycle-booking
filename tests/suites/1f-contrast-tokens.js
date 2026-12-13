@@ -6,7 +6,7 @@
 // nothing fails when a colour is merely unreadable —
 //   • tertiary text tokens below WCAG AA on the default (Cloud) theme,
 //   • labels on accent buttons hard-coded to #fff / --text-heading (≈2:1 on
-//     the pale Graphite / Handheld / Blueprint accents, 3:1 on Cloud's jade),
+//     the pale accents of the themes retired since, 3:1 on Cloud's old jade),
 //   • [data-theme="light"] overrides that never matched (no such theme id),
 //   • a JS-injected <style> with fixed colours that out-cascades theme.css.
 module.exports = function (t) {
@@ -54,11 +54,10 @@ module.exports = function (t) {
   t.ok(Math.abs(contrast('#000000', '#ffffff') - 21) < 0.01, 'black on white is 21:1');
   t.ok(Math.abs(contrast('#777777', '#ffffff') - 4.48) < 0.01, '#777 on white is 4.48:1 (just under AA)');
 
-  // ── Text ladder: the two premium themes (Cloud is the default; Graphite
-  //    is what every dark-mode phone gets). Linen was the third until it was
-  //    retired in wave 10 — tests/suites/10b-themes.js holds it gone. ────────
+  // ── Text ladder: Cloud, the one theme (2026-12-13; the others are retired
+  //    — tests/suites/10b-themes.js holds them gone). ─────────────────────────
   const LADDER = ['--text-muted', '--text-dim', '--text-faint', '--text-ghost'];
-  ['cloud', 'graphite'].forEach((id) => {
+  ['cloud'].forEach((id) => {
     t.section('Text tokens — ' + id);
     const tk = themeTokens(id);
     ['--bg', '--bg-panel'].forEach((surface) => {
@@ -89,50 +88,18 @@ module.exports = function (t) {
     t.ok(rb >= 4.5, id + ': --badge-text on --badge-bg is ' + rb.toFixed(2) + ':1 (≥4.5)');
   });
 
-  // ── Text ladder: the three flavour themes (Synthwave, the fourth, was
-  //    retired in wave 10) ───────────────────────────────────────────────────
-  // They never got the ladder: --text-ghost was 2.1–3.1:1 on their cards, and
-  // it carries the bike-picker hint and the Discover status line. Same floor;
-  // the tiers must still run loudest → quietest. Handheld's four-shade palette
-  // has nothing darker than its muted lime that passes, so its tiers may tie.
-  ['terminal', 'gameboy', 'blueprint'].forEach((id) => {
-    t.section('Text tokens — ' + id);
-    const tk = themeTokens(id);
-    ['--bg', '--bg-panel'].forEach((surface) => {
-      LADDER.forEach((name) => {
-        const r = contrast(tk[name], tk[surface]);
-        t.ok(HEX.test(tk[name]) && r >= 4.5,
-          id + ': ' + name + ' ' + tk[name] + ' on ' + surface + ' is ' + r.toFixed(2) + ':1 (needs ≥4.5 — it carries real copy)');
-      });
-      const chain = ['--text'].concat(LADDER, ['--text-off']).map((n) => contrast(tk[n], tk[surface]));
-      let ordered = true;
-      for (let i = 1; i < chain.length; i++) {
-        const tie = id === 'gameboy' && i > 1 && i < chain.length - 1 && chain[i] === chain[i - 1];
-        if (!(chain[i] < chain[i - 1]) && !tie) ordered = false;
-      }
-      t.ok(ordered, id + ': text > muted ≥ dim ≥ faint ≥ ghost > off on ' + surface + (id === 'gameboy' ? ' (ties allowed)' : ' (strict)') +
-        ' (' + chain.map((c) => c.toFixed(2)).join(' > ') + ')');
-    });
-  });
-
   // ── --accent-ink is the label colour for every accent fill ───────────────
   t.section('Accent ink');
   const themeJs = t.readSource('js/theme.js');
   const themeIds = [];
   themeJs.replace(/\{\s*id:\s*'([a-z]+)'/g, (m, id) => { themeIds.push(id); return m; });
-  t.ok(themeIds.length >= 5 && themeIds.indexOf('cloud') !== -1, 'theme ids parsed from APP_THEMES (' + themeIds.join(', ') + ')');
+  t.ok(themeIds.length >= 1 && themeIds.indexOf('cloud') !== -1, 'theme ids parsed from APP_THEMES (' + themeIds.join(', ') + ')');
   themeIds.forEach((id) => {
     const tk = themeTokens(id);
     const r = contrast(tk['--accent-ink'], tk['--accent']);
-    // The premium themes + the two pale-accent flavour themes are held to AA;
-    // Terminal keeps its white-on-neon look (large-text AA).
-    const need = id === 'terminal' ? 3 : 4.5;
+    const need = 4.5;
     t.ok(r >= need, id + ': --accent-ink ' + tk['--accent-ink'] + ' on --accent ' + tk['--accent'] + ' is ' + r.toFixed(2) + ':1 (≥' + need + ')');
     // …and white must NOT be assumed: on the pale accents it is unreadable.
-  });
-  ['graphite', 'gameboy', 'blueprint'].forEach((id) => {
-    const tk = themeTokens(id);
-    t.ok(contrast('#ffffff', tk['--accent']) < 3, id + ': white on --accent is below 3:1 — labels must use --accent-ink, never #fff');
   });
 
   // Every rule that paints an accent background and sets a text colour must
@@ -162,7 +129,7 @@ module.exports = function (t) {
   t.eq(offenders, [], 'every accent-filled control labels itself with --accent-ink');
 
   const gone = rules(themeCss).filter((r) =>
-    /\[data-theme="(gameboy|blueprint)"\]\s+\.(btn|tab-badge|bc-btn-primary|tab-empty-btn)\b/.test(r.selector) && /(?:^|[;\s])color\s*:/.test(r.body));
+    /\[data-theme="[a-z]+"\]\s+\.(btn|tab-badge|bc-btn-primary|tab-empty-btn)\b/.test(r.selector) && /(?:^|[;\s])color\s*:/.test(r.body));
   t.eq(gone.map((r) => r.selector), [], 'no per-theme button-label colour patches left in theme.css (they outranked .btn-ghost)');
 
   // A disabled .btn sits on --text-off, not the accent: its label must not be --accent-ink.
@@ -176,7 +143,7 @@ module.exports = function (t) {
   });
 
   // ── --danger: one themed destructive colour ──────────────────────────────
-  // Sign out was a fixed #b3261e (1.8–2.9:1 on the five dark themes), the seat
+  // Sign out was a fixed #b3261e (1.8–2.9:1 on the dark themes of the day), the seat
   // × a 70% pink (<2.9:1 everywhere) and the cancel dialog's danger button the
   // same accent fill as "Book". The pair aliases tokens every theme already
   // tunes; tokensOf returns raw var() strings, so they are resolved by hand.
@@ -217,8 +184,8 @@ module.exports = function (t) {
 
   // ── Dead theme selectors ────────────────────────────────────────────────
   // js/theme.js rejects any id outside APP_THEMES, so a [data-theme="x"] rule
-  // for an unregistered x can never apply. theme.css is exempt: it keeps the
-  // legacy "light"/"dark" blocks and lists "light" inside :is(...) groups.
+  // for an unregistered x can never apply. theme.css is exempt here (10b holds
+  // it to Cloud's one block).
   t.section('Theme selectors');
   const dead = [];
   SHEETS.concat(['css/redesign.css', 'css/discover-layout-fix.css']).filter((f) => f !== 'css/theme.css').forEach((file) => {
@@ -290,11 +257,11 @@ module.exports = function (t) {
     t.ok(r >= 4.5, id + ': warning banner copy ' + ink + ' ' + tk[ink] + ' on --badge-waitlist-bg is ' + r.toFixed(2) + ':1 (≥4.5)');
   });
   // Accent-on-accent-soft chips: 10–12px bold labels (countdown, booked
-  // seat). Held to AA on the premium themes, like the inks.
+  // seat). Held to AA, like the inks.
   ['.mb-countdown', '.bc-slot'].forEach((chip) => {
     t.ok((decl(chip, 'color') || '').indexOf('var(--accent,') === 0 && (decl(chip, 'background') || '').indexOf('var(--accent-soft') === 0,
       chip + ' is an --accent on --accent-soft chip at source');
-    ['cloud', 'graphite'].forEach((id) => {
+    ['cloud'].forEach((id) => {
       const tk = themeTokens(id);
       const ink = inkToken(id, chip, '--accent');
       const r = contrast(tk[ink], tk['--accent-soft']);

@@ -397,7 +397,7 @@ module.exports = function (t) {
     };
     const ids = [];
     themeJs.replace(/\{\s*id:\s*'([a-z]+)'[^}]*?base:\s*'(?:light|dark)'/g, (m, id) => { ids.push(id); return m; });
-    ok(ids.length >= 5, 'the theme registry was read (' + ids.join(', ') + ')');
+    ok(ids.length >= 1 && ids.indexOf('cloud') !== -1, 'the theme registry was read (' + ids.join(', ') + ')');
     ok(/background: var\(--surface\);/.test(rule('#usualWeekCard.has-template')), 'the card\'s ground is --surface');
     ok(/color: var\(--text-heading\);/.test(rule('#usualWeekCard .usual-week-eyebrow')) && /color: var\(--text-muted\);/.test(rule('#usualWeekCard .usual-week-meta')) && /color: var\(--text\);/.test(rule('#usualWeekCard .usual-week-toggle-word')),
       'title = --text-heading, "4 classes" = --text-muted, Show / Hide = --text');

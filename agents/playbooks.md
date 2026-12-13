@@ -12,7 +12,7 @@ Purpose: the exact files, functions, commands and suites for the changes this re
 | P1 | Add or change a Discover filter | 700 |
 | P2 | Change a booking, cancel or waitlist flow safely | 750 |
 | P3 | Add a localStorage key | 800 |
-| P4 | Add a theme · add or change a class-colour swatch | 550 |
+| P4 | Add a theme (ask first: Cloud is the one theme) · add or change a class-colour swatch | 550 |
 | P5 | Add an overlay or dialog | 1,250 |
 | P6 | Change the class card | 600 |
 | P7 | Change Swift, the widget, the Live Activity or the asset catalogue | 1,550 |
@@ -98,16 +98,15 @@ Then, always:
 
 sessionStorage keys need only the read-defensively rule and a row in the same document.
 
-## P4. Add a theme · add or change a class-colour swatch
+## P4. Add a theme (ask first: Cloud is the one theme) · add or change a class-colour swatch
 
-**A theme**
-1. css/theme.css: one `[data-theme="<id>"]` token block. Copy the block of a theme on the same base and re-value EVERY token in it (text ladder, accent + `--accent-ink`, danger pair, badge / skeleton / toast sets, `--fav`, `--glow-sel-*`, shadows).
-2. js/theme.js: one `APP_THEMES` entry `{id, name, base, bg, accent, mono?}` (`mono: true` = class types wear the theme's accent ladder below Bold).
-3. The `themeBoot` script in psycle-finder.html AND login.html: the id → ground pair in `BG` (the two scripts must stay identical).
-4. login.html: a `[data-theme="<id>"]` block in its inlined tokens, value for value from css/theme.css (it links no stylesheet).
-5. Suites: 10b-themes.js, 4f-cleanup-pwa.js, 1f-contrast-tokens.js, 9a-foundation.js (every swatch × intensity against this theme's inks), 10c-polish.js (the caution ink).
-6. Look at it (P8 with `?theme=<id>`): Discover, the class sheet, the picker, My Bookings, Stats, Membership, the welcome, login.html — at 375 × 667 if the theme changes the body face (D7). In the iOS app the status-bar glyphs follow `base`.
-7. Retiring a theme is the reverse plus one entry in `RETIRED_THEMES` and in both `RETIRED` maps (`agents/architecture/theming.md`).
+**A theme** — Cloud is the ONE theme (the owner's call, 2026-12-13: agents/decisions.md section 3). Bringing a theme back, or adding one, is theirs to decide; ask first. If they do:
+1. css/theme.css: one `[data-theme="<id>"]` token block. Copy Cloud's and re-value EVERY token in it (text ladder, accent + `--accent-ink`, danger pair, badge / skeleton / toast sets, `--fav`, `--glow-sel-*`, shadows). A dark base also needs the `--ct-*` defaults on its side (the palette's `dark` values).
+2. js/theme.js: one `APP_THEMES` entry `{id, name, base, bg, accent}`; take its id out of `RETIRED_THEMES` (and both `RETIRED` maps) if it was retired.
+3. The `themeBoot` script in psycle-finder.html AND login.html (and privacy.html, support.html — login.html's, statement for statement): the id → ground pair in `BG`.
+4. login.html, privacy.html, support.html: a `[data-theme="<id>"]` block in their inlined tokens, value for value from css/theme.css (they link no stylesheet).
+5. A way to choose it — the picker and the header toggle were removed with the other themes — and `PsycleEvents.emit('theme:changed')` again if anything must repaint.
+6. Suites: 10b-themes.js (it says Cloud alone today), 4f-cleanup-pwa.js, 1f-contrast-tokens.js, 9a-foundation.js, 10c-polish.js, 22-play-release.js. Look at it (P8 with `?theme=<id>`). In the iOS app the status-bar glyphs follow `base`; on Android the bar wears `bg`.
 
 **A swatch or a default**
 1. js/theme.js `pure:class-colours`: the swatch ships PRECOMPUTED `tintSoft / tintBold / base / deep / ring / drop` for light AND dark. There is no colour maths at runtime.
@@ -139,7 +138,7 @@ One component, several wearers — change it once, look everywhere.
 5. **The card's twin**: a change to its height, padding or time size has one — the loading skeleton mirrors its geometry (`skeletonCardHTML` in js/theme.js + css/crisp.css 9b.8 `.skeleton-*`, sized off `--type-time`); change both or the list jumps on load. The pill and My Bookings' action buttons never go below `--tap-min`. A page-wide variant hangs off an attribute on `<html>` written by js/theme.js (as `html[data-ct-intensity]` is) and is styled in 9b.7 as `html[data-…] .class-card[data-ct] …` — never a markup branch in `eventCard` / `renderMyBookings` (it would change `_commitBookingsHtml`'s key).
    **Not in the page**: the widget and the Live Activity draw the same card natively — a matching change is P7.
 6. **Suites**: 9f-one-card.js, 9b-discover.js, 9d-bookings.js, bookings-card.js, render-perf.js, 10a-time24.js, discover.js.
-7. **Look at** (P8): Discover and My Bookings; intensity Off / Soft / Bold; Cloud, Graphite and Handheld; a booked card, a waitlisted card, the next held class (the one that glows), a long class name, a name with no instructor; 375 px and ≥ 1024 px.
+7. **Look at** (P8): Discover and My Bookings; intensity Off / Soft / Bold; a booked card, a waitlisted card, the next held class (the one that glows), a long class name, a name with no instructor; 375 px and ≥ 1024 px.
 
 ## P7. Change Swift, the widget, the Live Activity or the asset catalogue
 
@@ -192,7 +191,7 @@ tests/tools/fake-psycle.js answers every request to the API host inside the page
    const shell = await fetch('/psycle-finder.html', { cache: 'reload' }).then(r => r.text());
    await Promise.all([...shell.matchAll(/(?:src|href)="((?:js|css|fonts)\/[^"]+)"/g)].map(m => fetch('/' + m[1], { cache: 'reload' })));
    (0, eval)(await fetch('/tests/tools/fake-psycle.js', { cache: 'reload' }).then(r => r.text()));
-   const H = window.__H; await H.boot({});                        // writes the REAL psycle-finder.html into this page; opts: { search: '?theme=graphite', hash: '#bookings' }
+   const H = window.__H; await H.boot({});                        // writes the REAL psycle-finder.html into this page; opts: { search, hash }, e.g. { hash: '#bookings' }
    await window.securityReady; await window._secureTokenStore.set('faketoken-123456789'); await window.checkAuth();
    ```
    `H.boot()` can answer `'app did not load'` although the app is up — look for `#results` yourself. It returns BEFORE it installs the toast / announce recorders, so in that case `H.toasts` and `H.announces` stay empty for the whole run: read `#toast` and `#srStatus` / `#srAlert` from the DOM (or wrap `window.toast` / `window.announce` yourself). ONE `H.boot()` per page load: `document.open()` keeps the global scope, so a second boot re-declares every top-level `const` — for another theme or hash, navigate to `__blank__` again and repeat this evaluate.
@@ -244,7 +243,7 @@ Whole-app load check without any of this: open `http://127.0.0.1:8080/tests/smok
 
 ## P13. Add a Membership → Appearance (or Settings) control
 
-1. **Markup**: js/tabs.js `membershipPanel.innerHTML`, AFTER `#classColours` — 9e-stats-membership.js pins that element's exact attribute string and that `#themePicker` precedes it. Render from `renderThemePicker()` (it already calls `renderClassColours()`).
+1. **Markup**: js/tabs.js `membershipPanel.innerHTML`, AFTER `#classColours` — 9e-stats-membership.js pins that element's exact attribute string. Render from `renderMembershipInfo()` (it already calls `renderClassColours()`).
 2. **Primitives that exist**: `.seg` + `.seg-btn[role=radio]` (one of N; arrows move AND choose) and `<button class="app-row" role="switch" aria-checked>` (on / off, as the reminder rows in js/tabs.js).
 3. **State** lives in an engine object in js/theme.js shaped like `PsycleClassColours` (`get / set / apply / clean`): `set` saves through `_psycleSafeSetItem` and still applies when the save fails; `apply` emits `<name>:changed` only when the outcome changed — emit from `apply`, not only from `set`, or a value the iOS restore or an import brings back never repaints an open control. The control keeps no copy and repaints on that event. B7 is what engine code in js/theme.js must survive.
 4. The js/tabs.js text between `// ── Class colours (Membership` and `// ── Weekly reminder row` may not contain the word `localStorage` (9e-stats-membership.js).

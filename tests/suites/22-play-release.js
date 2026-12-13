@@ -348,14 +348,15 @@ module.exports = function (t) {
     const body = (new RegExp('\\[data-theme="' + theme + '"\\]\\s*\\{([^}]*)\\}').exec(html) || [])[1] || '';
     return (body.match(/--[\w-]+\s*:\s*[^;]+/g) || []).reduce((out, d) => { const i = d.indexOf(':'); out[d.slice(0, i).trim()] = d.slice(i + 1).trim(); return out; }, {});
   };
-  const THEMES = ['cloud', 'graphite', 'terminal', 'gameboy', 'blueprint'];
+  const THEMES = ['cloud'];
+  eq((page.match(/\[data-theme="[a-z]+"\]\s*\{/g) || []).length, 1, 'one token block: Cloud\'s (the app\'s one theme since 2026-12-13)');
   const drift = [];
   THEMES.forEach((theme) => {
     const mine = tokensOf(page, theme), theirs = tokensOf(login, theme);
     if (Object.keys(mine).length < 6) drift.push(theme + ': too few tokens');
     Object.keys(mine).forEach((k) => { if (theirs[k] !== mine[k]) drift.push(theme + ' ' + k + ': ' + mine[k] + ' ≠ ' + theirs[k]); });
   });
-  eq(drift, [], 'every token it declares, in all five themes, has login.html\'s value');
+  eq(drift, [], 'every token it declares has login.html\'s value');
   const paths = (src) => (src.match(/\bd="M[^"]+"/g) || []).map((d) => d.slice(3, -1));
   const logoPaths = paths(read('assets/psync-logo.svg')).sort();
   const brandAt = page.indexOf('<div class="brand">');

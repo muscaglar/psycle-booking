@@ -33,10 +33,10 @@ An empty day is not always a day with no classes (`_pagerEmptyState` → `m.stat
 
 Either state prints no count in its pill (`.day-pill-count:empty` draws nothing) and is announced "not open yet" / "not loaded", never "no classes"; an unknown pill is not quiet (`.is-empty`) either.
 
-### Owed strip reveal and theme change
+### Owed strip reveal
 A strip rebuilt while another tab is up has no layout box: `_paintDayStrip` notes `window._dayStripRevealOwed` and `switchTab('discover')` pays it once through `_restoreDayStrip()` (the date row's `_datePillRevealOwed` pattern).
 
-A theme change re-measures the pills without a rebuild (Terminal / Handheld widen them with their mono body face): app.js listens for `theme:changed` (`_revealPillsAfterThemeChange`) and reveals the lit day and the lit date pill at once when their rows are laid out, else owes them the same way.
+(A theme change used to re-measure the pills — Terminal and Handheld widened them with a mono body face. Cloud is the one theme since 2026-12-13, so nothing changes their width while the app runs and that listener went.)
 
 ### Summary line over a paged range
 Over a paged range the "N classes" summary line is hidden once loading is over (the strip carries the counts).
@@ -75,7 +75,7 @@ The first-run welcome keeps its OWN listeners with the same numbers (`pure:welco
 - Decision: `_pagerHeldDays(bookings, cache, days, {typeKey, started})` and `_pagerHeldSpoken` (`pure:day-pager`, its second region).
   The only caller is the impure `_heldDaysFor(m)`: it holds the `_bookingsLoadState === 'loaded'` gate and hands in `classTypeKey` and the London-resolved `_classHasStarted`.
   Paint: `_paintDayDot`, `_repaintDayDots` (with its listener array), `_paintDayStrip`.
-  Look: css/crisp.css 9b.6 `.day-pill-dot` (+ its `.day-pill.active` twin, and on Terminal / Handheld below Bold, where every class base is the accent the chosen pill is filled with, the twin's `--accent-ink` fill, so the held dot stays solid) over the `.ct-dot` primitive of `crisp:9a-foundation` — NOT css/redesign.css.
+  Look: css/crisp.css 9b.6 `.day-pill-dot` (+ its `.day-pill.active` twin) over the `.ct-dot` primitive of `crisp:9a-foundation` — NOT css/redesign.css.
 - Pinned by tests/suites/9b-discover.js ("the class-colour dot marks a day on which you hold a SEAT", "dots are painted in place, from memory only …") and 10a-time24.js: the listener array VERBATIM; no `apiFetch`, `fetch(`, `search(` or `revalidate` in `_heldDaysFor` + `_paintDayDot` + `_repaintDayDots`; no `new Date`, `Date.parse`, `getHours` or `toLocale` in the text between `function _pagerHeldDays(` and `function _pagerHeldSpoken(` (keep the two adjacent, comments included); the two call lines inside `_heldDaysFor`; the dot's exact `className` and attributes, on a fake element that has only `setAttribute` / `getAttribute` / `remove`; and the closed list of selectors in `crisp:9b-discover` that may use a `--glow-*` token — a dot variant may not.
 - `waitlist:joined` and `waitlist:left` are deliberately NOT in `_repaintDayDots`' list: a place marks nothing (agents/decisions.md section 3 — the implementer's reading, not the owner's words).
   A leave still repaints through the `fetchMyBookings()` → `bookings:loaded` that follows it; a join has no repaint path.

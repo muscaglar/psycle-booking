@@ -763,14 +763,17 @@ module.exports = function (t) {
   eq(permissions.filter((p, i) => permissions.indexOf(p) !== i), [], '…and none twice');
   eq(permissions.slice().sort(), ['INTERNET', 'READ_CALENDAR', 'WRITE_CALENDAR'].map((p) => 'android.permission.' + p), '…and nothing else: the widget needs none (an inexact alarm, a broadcast to itself, a private file)');
 
-  // The launch colours are the web app's grounds (js/theme.js APP_THEMES → the same values as css/theme.css):
-  // Cloud by day, Graphite by night. capacitor.config.json can only name the day one.
+  // The launch colour by day is the web app's ground (js/theme.js APP_THEMES → the same value as css/theme.css).
+  // capacitor.config.json can only name the day one. The app wears Cloud at night too since 2026-12-13, but
+  // values-night/ still holds the retired Graphite ground: a dark-mode launch shows it until the web view
+  // paints Cloud. Changing it is a native edit (read, not built): the owner's call, listed in agents/backlog.md.
+  // When it changes, this line changes with it.
   const themes = t.readSource('js/theme.js');
   const ground = (id) => ((new RegExp("\\{\\s*id:\\s*'" + id + "'[^}]*\\bbg:\\s*'(#[0-9a-fA-F]{6})'").exec(themes) || [])[1] || '').toLowerCase();
   const colourOf = (file, name) => ((new RegExp('<color\\s+name="' + name + '"\\s*>\\s*(#[0-9a-fA-F]{6})\\s*</color>').exec(read(RES + '/' + file)) || [])[1] || '').toLowerCase();
-  ok(/^#[0-9a-f]{6}$/.test(ground('cloud')) && /^#[0-9a-f]{6}$/.test(ground('graphite')), 'js/theme.js names Cloud\'s and Graphite\'s grounds (' + ground('cloud') + ' / ' + ground('graphite') + ')');
-  eq([colourOf('values/colors.xml', 'psync_ground'), colourOf('values-night/colors.xml', 'psync_ground')], [ground('cloud'), ground('graphite')],
-    'the native ground is Cloud\'s by day and Graphite\'s by night, so launch and first paint are one colour');
+  ok(/^#[0-9a-f]{6}$/.test(ground('cloud')), 'js/theme.js names Cloud\'s ground (' + ground('cloud') + ')');
+  eq([colourOf('values/colors.xml', 'psync_ground'), colourOf('values-night/colors.xml', 'psync_ground')], [ground('cloud'), '#12161f'],
+    'the native ground is Cloud\'s by day, so launch and first paint are one colour; by night it is still the retired Graphite ground (#12161f) — a native follow-up');
   eq(String((config.android || {}).backgroundColor).toLowerCase(), ground('cloud'), 'capacitor.config.json: android.backgroundColor is Cloud\'s ground (MainActivity then sets the night-aware one)');
   ok(!('backgroundColor' in config) && !('backgroundColor' in (config.ios || {})), '…and it is under "android" only: the iPhone web view keeps systemBackground');
 
