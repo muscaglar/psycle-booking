@@ -212,7 +212,8 @@ catch (e) { document.documentElement.style.display = 'none'; }
          is inserted above it, after the hint). -->
     <div class="modal-account" id="modalAccount" hidden></div>
     <div class="modal-actions">
-      <button class="btn btn-ghost pill-btn pill-quiet" onclick="closeBikePicker()">Cancel</button>
+      <!-- ONE action, full width. The way out is the header × (sticky, so it is
+           always on screen), a backdrop tap, Escape or Android Back. -->
       <button class="btn pill-btn pill-primary is-lg" id="confirmBookBtn" disabled onclick="confirmBikeBooking()">Book</button>
     </div>
   </div>

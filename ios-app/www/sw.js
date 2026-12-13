@@ -1,4 +1,4 @@
-const CACHE = 'psycle-1acf1748';
+const CACHE = 'psycle-5c257c2f';
 const SHELL = [
   './psycle-finder.html',
   './index.html',

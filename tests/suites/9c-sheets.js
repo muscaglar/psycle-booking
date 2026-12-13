@@ -65,13 +65,16 @@ module.exports = function (t) {
     const plan = (made, max) => ({ status: 'active', max_bookings: max, bookings_made: made });
     const inside = { classMs: 1010 * DAY, periodStartMs: start, periodEndMs: end };
     eq(j(p._sheetPlanNote(Object.assign({ subscription: plan(8, 12) }, inside))), { main: '1 class', sub: '4 left this month' }, 'a capped plan, a class inside the period being counted: the use and what is left');
-    eq(j(p._sheetPlanNote(Object.assign({ subscription: plan(12, 12) }, inside))), { main: '1 class', sub: 'None left this month' }, 'nothing left is said in words, not as "0 left"');
-    eq(j(p._sheetPlanNote(Object.assign({ subscription: plan(14, 12) }, inside))), { main: '1 class', sub: 'None left this month' }, 'more made than the cap never prints a negative');
+    eq(j(p._sheetPlanNote(Object.assign({ subscription: plan(12, 12) }, inside))), { main: '1 class', sub: 'None left this month', warn: true }, 'nothing left is said in words, not as "0 left" — and is a warning');
+    eq(j(p._sheetPlanNote(Object.assign({ subscription: plan(14, 12) }, inside))), { main: '1 class', sub: 'None left this month', warn: true }, 'more made than the cap never prints a negative');
+    // The last class is the money fact a member must see at the decision: `warn` makes the sheet say it at the body ink (2026-12-13).
+    eq([j(p._sheetPlanNote(Object.assign({ subscription: plan(11, 12) }, inside))), j(p._sheetPlanNote(Object.assign({ subscription: plan(10, 12) }, inside)))],
+      [{ main: '1 class', sub: '1 left this month', warn: true }, { main: '1 class', sub: '2 left this month' }], 'this booking takes the LAST class: warn; two left: a routine note, no warn key at all');
     eq(j(p._sheetPlanNote(Object.assign({ subscription: plan('3', '12') }, inside))), { main: '1 class', sub: '9 left this month' }, 'numbers that arrive as strings are read as numbers');
     // The period is named from its own length — the word My Bookings' usage line uses for the same plan.
     const week = { classMs: 1003 * DAY, periodStartMs: start, periodEndMs: start + 7 * DAY };
     eq(j(p._sheetPlanNote(Object.assign({ subscription: plan(2, 4) }, week))), { main: '1 class', sub: '2 left this week' }, 'a plan Psycle counts by the WEEK: "2 left this week" (it said "this month" — beside My Bookings\' "2 of 4 this week")');
-    eq(j(p._sheetPlanNote(Object.assign({ subscription: plan(4, 4) }, week))), { main: '1 class', sub: 'None left this week' }, '…and "None left this week"');
+    eq(j(p._sheetPlanNote(Object.assign({ subscription: plan(4, 4) }, week))), { main: '1 class', sub: 'None left this week', warn: true }, '…and "None left this week"');
     eq(j(p._sheetPlanNote({ subscription: plan(8, 12), classMs: 1010 * DAY, periodStartMs: start, periodEndMs: start + 90 * DAY })), { main: '1 class', sub: '4 left this period' }, 'a length that is neither: "this period" rather than a guess');
     eq(j(p._sheetPlanNote({ subscription: plan(8, 12), classMs: 1010 * DAY, periodStartMs: NaN, periodEndMs: end })), { main: '1 class', sub: '4 left this period' }, 'no readable start: the length is unknown, so is the word');
     eq(j(p._sheetPlanNote({ subscription: plan(8, 12), classMs: 1040 * DAY, periodStartMs: start, periodEndMs: end })), { main: '1 class', sub: '' },
@@ -83,6 +86,8 @@ module.exports = function (t) {
     eq(p._sheetPlanNote(Object.assign({ subscription: { status: 'active' }, creditsRemaining: 6 }, inside)), null, '…and its credits are not quoted beside a plan');
     eq(j(p._sheetPlanNote({ subscription: null, creditsRemaining: 6 })), { main: '1 credit', sub: '6 left' }, 'no plan, a credit pack: the balance');
     eq(j(p._sheetPlanNote({ creditsRemaining: '2' })), { main: '1 credit', sub: '2 left' }, '…as a string too');
+    eq(j(p._sheetPlanNote({ creditsRemaining: 1 })), { main: '1 credit', sub: '1 left', warn: true }, 'the last credit: warn');
+    eq(j(p._sheetPlanNote({ subscription: plan(12, 12), classMs: 1040 * DAY, periodStartMs: start, periodEndMs: end })), { main: '1 class', sub: '' }, 'a class in the next period says nothing about what is left — so nothing to warn of');
     eq([p._sheetPlanNote({ creditsRemaining: 0 }), p._sheetPlanNote({ creditsRemaining: NaN }), p._sheetPlanNote({}), p._sheetPlanNote(), p._sheetPlanNote({ subscription: 'junk' })],
       [null, null, null, null, null], 'nothing known → nothing said');
   }
@@ -219,8 +224,15 @@ module.exports = function (t) {
     eq((legend.match(/<i class="seat-key is-(\w+)">/g) || []).map((m) => /is-(\w+)/.exec(m)[1]), ['available', 'taken', 'pick', 'mine', 'usual'], 'five legend marks, all class-styled');
     ok(!/style=/.test(legend) && /class="seat-key-held"/.test(legend) && /class="seat-key-usual"/.test(legend), 'no inline style; the last two entries can be hidden when the map has no such seat');
     ok(/#bikeModal:not\(\[data-held="1"\]\) \.seat-key-held, #bikeModal:not\(\[data-usual="1"\]\) \.seat-key-usual \{ display: none; \}/.test(section), '…and are, unless showBikePicker said otherwise');
-    ok(/<button class="btn btn-ghost pill-btn pill-quiet" onclick="closeBikePicker\(\)">Cancel<\/button>/.test(modal) && /<button class="btn pill-btn pill-primary is-lg" id="confirmBookBtn" disabled onclick="confirmBikeBooking\(\)">Book<\/button>/.test(modal),
-      'the two actions are pills; the dismiss button keeps .btn-ghost (showBikePicker finds it by that) and the confirm its id');
+    const actions = (/<div class="modal-actions">[\s\S]*?<\/div>/.exec(modal) || [''])[0];
+    eq((actions.match(/<button /g) || []).length, 1, 'ONE action in the strip (2026-12-13): the bottom Cancel / Close / Back did what the header × does, and squeezed Book');
+    ok(/<button class="btn pill-btn pill-primary is-lg" id="confirmBookBtn" disabled onclick="confirmBikeBooking\(\)">Book<\/button>/.test(actions) && !/btn-ghost|closeBikePicker/.test(actions),
+      '…the confirm pill, with its id — no dismiss button is left in it');
+    ok(/<div class="modal-header">[\s\S]*?<button class="modal-close" onclick="closeBikePicker\(\)" aria-label="Close">/.test(modal) && /onclick="if\(event\.target===this\)closeBikePicker\(\)"/.test(modal),
+      'the way out: the header × and a backdrop tap, both closeBikePicker (Escape and Android Back reach it through _OVERLAYS)');
+    ok(/\['bikeModal', \(\) => closeBikePicker\(\)\]/.test(appSrc), '…Escape\'s table still closes the picker the same way');
+    ok(/position: sticky;\s*top: 0;\s*z-index: 2;/.test((/\n#bikeModal \.modal-header \{([^}]*)\}/.exec(section) || [])[1] || ''),
+      'the header — and its × — rides the panel\'s top edge while a tall map scrolls: the way out never scrolls away');
     ok(/<svg id="bikeSvg"[^>]*role="group"[^>]*aria-label=/.test(modal) && /id="modalHint" aria-live="polite"/.test(modal) && /role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"/.test(modal),
       'roles, names and the live hint are untouched');
   }
@@ -266,8 +278,13 @@ module.exports = function (t) {
   {
     let html = sheetWorld();
     ok(/^<div class="class-detail-sheet" data-ct="ride" role="dialog" aria-modal="true" tabindex="-1" aria-label="Ride 45 with Priya">/.test(html), 'data-ct on the sheet; role, modality, focusable panel and its spoken name unchanged');
-    const order = ['class="cds-time t-time is-sheet">19:00</span>', 'class="cds-date">', 'class="ct-tile cds-tile" aria-hidden="true"><svg class="ct-pic" width="38"', '<h2 class="cds-type">Ride 45</h2>', 'class="cds-instr-name">Priya', 'class="cds-where">&middot; Shoreditch · Studio 1<', 'class="cds-body"'].map((s) => html.indexOf(s));
-    ok(order.every((i) => i !== -1) && order.every((i, n) => n === 0 || i > order[n - 1]), 'in the class-colour block: the TIME (display face, sheet size) → date · length → pictogram tile → class name → instructor → "· place · studio" (the separator rides with the place, and place and studio are joined as the seat picker and the card join them); then the body (' + order.join(',') + ')');
+    const order = ['class="cds-time t-time is-sheet">19:00</span>', 'class="cds-date">', '<div class="cds-name-row"><span class="ct-tile is-lg" aria-hidden="true"><svg class="ct-pic" width="20"', '<h2 class="cds-type">Ride 45</h2></div>', 'class="cds-instr-name">Priya', 'class="cds-where">&middot; Shoreditch · Studio 1<', 'class="cds-body"'].map((s) => html.indexOf(s));
+    ok(order.every((i) => i !== -1) && order.every((i, n) => n === 0 || i > order[n - 1]), 'in the class-colour block: the TIME (display face, sheet size) → date · length → the class name with its pictogram tile beside it, at the card\'s size (2026-12-13: the 64px tile was the hero\'s second-largest object) → instructor → "· place · studio" (the separator rides with the place, and place and studio are joined as the seat picker and the card join them); then the body (' + order.join(',') + ')');
+    ok(!/cds-handle/.test(html) && !/cds-handle/.test(section) && !/cds-handle/.test(t.readSource('css/styles.css')), 'no grab handle: nothing lets the sheet be dragged, so nothing pretends it can (its rules went too)');
+    ok(/<button type="button" onclick="document\.getElementById\('classDetailOverlay'\)\.remove\(\);window\._features_openInstructorModal\('Priya','31'\)" aria-label="Priya, instructor profile" class="cds-instr-name">Priya<\/button>/.test(html),
+      'the instructor\'s name IS the route to the profile: a button whose spoken name starts with the name it shows');
+    ok(!/View instructor profile/.test(html) && !/viewInstrHtml/.test(grab('window.openClassDetail = function (eventId) {', '};')), '…so the action strip loses its "View instructor profile" row');
+    ok(/<span class="cds-instr-name">Priya<\/span>/.test(sheetWorld({ evt: { instructor_id: '' } })), 'no instructor record to open: the plain name, as before');
     ok(/45 min/.test(html) && !/cds-duration-badge/.test(html), 'the length sits on the date line (no accent badge)');
     ok(!EMOJI.test(html), 'no emoji anywhere in the sheet');
     ok(/<div class="cds-detail-row"><span class="cds-icon" aria-hidden="true"><svg class="ui-icon"[^>]*>.*?<\/svg><\/span><span>Free cancel until <strong>Tue 07:00<\/strong><\/span><\/div>/.test(html), 'a bookable class says when cancelling stops being free — _cancelDeadline\'s own label');
@@ -276,7 +293,11 @@ module.exports = function (t) {
       '1 to 3 spots: the card\'s own words ("Only 2 left", _spotsHtml), not a calm "2 spots left" under an urgent card');
     eq((html.match(/glow-mine/g) || []).length, 1, 'ONE thing glows: the action');
     ok(/<button class="cds-book-btn pill-btn pill-primary is-block is-lg glow-mine" onclick="[^"]*_classDetailBookAction\(77\);">Book<\/button>/.test(html), 'Book: the filled pill, full width, tall');
-    ok(/<div class="cds-cta"><button class="cds-book-btn[^>]*>Book<\/button><div class="cds-note"><span class="cds-note-main">1 class<\/span><span class="cds-note-sub">4 left this month<\/span><\/div><\/div>/.test(html), 'beside it: what it uses and what is left (8 of 12 made, class inside the period)');
+    ok(/<div class="cds-actions"><div class="cds-cta"><button class="cds-book-btn[^>]*>Book<\/button><div class="cds-note"><span class="cds-note-main">1 class<\/span><span class="cds-note-sub">4 left this month<\/span><\/div><\/div><\/div>/.test(html), 'under it: what it uses and what is left (8 of 12 made, class inside the period) — and nothing else in the strip');
+    html = sheetWorld({ sub: { status: 'active', max_bookings: 12, bookings_made: 11, period_start: '2030-09-01 00:00:00', period_end: '2030-10-01 00:00:00' } });
+    ok(/<div class="cds-note is-warn"><span class="cds-note-main">1 class<\/span><span class="cds-note-sub">1 left this month<\/span><\/div>/.test(html), 'this booking takes the last class: the note is marked .is-warn (the body ink, the strong weight)');
+    html = sheetWorld({ sub: null, user: { stats: { credits_remaining: 1 } } });
+    ok(/<div class="cds-note is-warn"><span class="cds-note-main">1 credit<\/span><span class="cds-note-sub">1 left<\/span>/.test(html), '…and so does the last credit');
 
     html = sheetWorld({ sub: null });
     ok(!/cds-note/.test(html), 'no plan and no credits known: no note');
@@ -413,7 +434,7 @@ module.exports = function (t) {
     ok(/class="instructor-view-schedule pill-btn pill-primary" data-instr-schedule="1"/.test(prof) && /class="instructor-view-schedule instructor-psycle-link pill-btn pill-quiet"/.test(prof), 'its two actions are pills: View schedule filled, "View on Psycle" the text look (2026-12-13, P11: a link out is never an outline beside the primary)');
     // The row's status: Crisp primitives in Discover's own words — not the older sheets' 4px UPPERCASE .badge
     // tag in the old status palette ("2 LEFT", "FULL" in red: red is reserved for a late-cancel charge).
-    const chipSrc = between(featSrc, '  function classStatusChip(evt) {', '  // ★ under the name');
+    const chipSrc = between(featSrc, '  function classStatusChip(evt) {', '  // ★ in the profile\'s header row');
     const chip = (evt, held, fresh) => {
       const ctx = t.vm.createContext({ Date, window: { _myBookings: held || {}, _countsFresh: () => fresh !== false, _spotsLeft: (e) => (Number.isFinite(e.capacity) ? Math.max(0, e.capacity - e.occupancy) : null) } });
       t.vm.runInContext(chipSrc + '\nthis.out = classStatusChip(' + JSON.stringify(evt) + ');', ctx, { filename: 'js/features.js[classStatusChip]' });
@@ -495,7 +516,9 @@ module.exports = function (t) {
       ['an available seat number (soft / off)', '--text', '--surface'],
       ['a taken seat number', '--text-dim', '--sunken'],
       ['sheet rows, the picker hint, history meta', '--text-muted', '--ground'],
-      ['the note beside Book, dialog body', '--text-muted', '--surface'],
+      ['the caption under Book, dialog body', '--text-muted', '--surface'],
+      ['the last class / none left under Book (.cds-note.is-warn)', '--text', '--surface'],
+      ['a disabled primary\'s label (the hollow outline)', '--text-dim', '--surface'],
       ['a neutral pill / the × / a keyword chip', '--text', '--sunken'],
       ['keyword chips, the Cancelled tag', '--text-muted', '--sunken'],
       // Wave 10c: a clash is ONE quiet line — the body ink on the ground it already sits on, no fill of its own.
@@ -532,5 +555,83 @@ module.exports = function (t) {
     ].forEach((row) => ok(row[0].test(section), row[1]));
     ok(!/var\(--text-(faint|ghost|off)\)/.test(section), 'no copy in this section is set in --text-faint / -ghost / -off (not guaranteed on a tint or on the sunken ground)');
     ok(!/var\(--badge-(highlight|full)-(text|bg|border)\)/.test(section), 'and none in the old status inks: on these sheets colour means class type');
+  }
+
+  // ── 2026-12-13: quieter sheets (the owner's "P3: Proposed", "P17: Proposed") ──
+  t.section('Sheets, quieter: what cannot be pressed is an outline, the plan note one caption under Book');
+  {
+    const flatAll = noComments(crispAll);
+    const rule = (src, sel) => (new RegExp('(?:^|\\n|\\})\\s*' + sel.replace(/[.#()[\]"=:*>+]/g, '\\$&') + ' \\{([^}]*)\\}').exec(src) || [])[1] || '';
+    const hollow = rule(flatAll, '.pill-primary:disabled, .pill-primary[aria-disabled="true"]');
+    ok(/--pill-fill: transparent;/.test(hollow) && /--pill-line: var\(--line\);/.test(hollow) && /--pill-ink: var\(--text-dim\);/.test(hollow) && /opacity: 1;/.test(hollow),
+      'a primary that cannot be pressed (the picker\'s Book before a pick, Full, Attended) is a hollow outline: no fill, the faint --line ring, the --text-dim label — not the darkest slab on the sheet');
+    ok(/--pill-fill: var\(--text-off\); --pill-ink: var\(--text\);/.test(rule(flatAll, '.pill-danger.is-solid:disabled, .pill-danger.is-solid[aria-disabled="true"]')), '…a solid danger pill keeps the disabled grey');
+    ok(/--pill-line: var\(--line-strong\);/.test(rule(flatAll, '.pill-outline')), '…and the quiet outline (an action that CAN be pressed) keeps the stronger ring: the two are told apart by ring and ink');
+    const confirmHollow = rule(section, '.confirm-btn-primary:disabled, .confirm-btn-primary[aria-disabled="true"]');
+    ok(/--pill-fill: transparent;/.test(confirmHollow) && /--pill-line: var\(--line\);/.test(confirmHollow) && /--pill-ink: var\(--text-dim\);/.test(confirmHollow) && /opacity: 1;/.test(confirmHollow) &&
+      section.indexOf('.confirm-btn-primary:disabled') > section.indexOf('.confirm-btn:disabled {'),
+      'the dialogs\' primary (the usual week\'s "Nothing selected") is the same outline — not the accent at 55% beside the sunken "Not now" — and comes after the fade it overrides');
+    ok(/#confirmBookBtn:not\(:disabled\) \{ box-shadow: var\(--glow-ring\)/.test(section), 'an enabled Book keeps its class fill and its glow');
+
+    const cta = rule(section, '.cds-cta');
+    ok(/flex-direction: column;/.test(cta) && /align-items: stretch;/.test(cta) && /width: 100%;/.test(rule(section, '.cds-cta > .cds-book-btn')),
+      'the class sheet: Book is full width, the plan note UNDER it (it sat beside Book and squeezed it to 241 of 358px)');
+    ok(/justify-content: center;/.test(rule(section, '.cds-note')) && /flex-wrap: wrap;/.test(rule(section, '.cds-note')) &&
+      /font-size: var\(--type-meta\);[^}]*font-weight: var\(--weight-label\);[^}]*color: var\(--text-muted\);/.test(rule(section, '.cds-note-main')),
+      '…one centred caption: "1 class · 18 left this period", in the meta size and the muted ink');
+    ok(/content: "\\00B7" \/ "";/.test(rule(section, '.cds-note-sub:not(.cds-note-acct)::before')), '…its "·" drawn by CSS and never spoken; the account line has its person mark instead');
+    ok(/color: var\(--text\);[^}]*font-weight: var\(--weight-strong\);/.test(rule(section, '.cds-note.is-warn .cds-note-main, .cds-note.is-warn .cds-note-sub:not(.cds-note-acct)')),
+      '…but the last class or credit, or none left, is set at the body ink and the strong weight: never the quietest line on the sheet');
+    ok(!/\.cds-cta > \.cds-view-instr \{[^}]*100%/.test(section), '"Leave waitlist" (the .cds-view-instr hook) is a row of the column, not a 100% flex basis');
+
+    // The strip itself: one pill and one caption — the "View instructor profile" row is gone (P17), so it is no taller
+    // than before at 375 × 667 (the action strip was Book + note beside it + a 44px row under them).
+    const sheetSrc = grab('window.openClassDetail = function (eventId) {', '};');
+    ok(/'<div class="cds-actions">' \+\s*'<div class="cds-cta">' \+ bookBtnHtml \+ noteHtml \+ '<\/div>' \+\s*'<\/div>' \+/.test(sheetSrc), 'the sticky strip holds the action and its caption, nothing else');
+  }
+
+  t.section('Sheets, one header row: the class sheet\'s name, the picker\'s ×, the instructor profile, history rows');
+  {
+    const flatAll = noComments(crispAll);
+    const rule = (src, sel) => (new RegExp('(?:^|\\n|\\})\\s*' + sel.replace(/[.#()[\]"=:*>+]/g, '\\$&') + ' \\{([^}]*)\\}').exec(src) || [])[1] || '';
+    // The class sheet: no handle, the time level with the ×, the tile beside the name, the name a button.
+    ok(/padding: var\(--space-6\) var\(--space-7\) var\(--space-7\);/.test(rule(section, '.cds-hero')) && !/\.cds-hero \{ padding-top/.test(section),
+      'the class sheet\'s hero starts the time level with the × on a phone and a desktop alike (the handle and its 32px margin are gone)');
+    ok(/display: flex;[^}]*align-items: center;/.test(rule(section, '.cds-name-row')) && !/\.ct-tile\.cds-tile/.test(section), 'the tile sits beside the class name at the card size — the 64px tile rule is gone');
+    const nameBtn = rule(section, '.cds-who button.cds-instr-name');
+    ok(/min-height: var\(--tap-min\);/.test(nameBtn) && /margin: calc\(\(var\(--type-body\) \* 1\.5 - var\(--tap-min\)\) \/ 2\) 0;/.test(nameBtn) && /text-decoration: underline;/.test(nameBtn),
+      'the instructor\'s name: underlined, a full fingertip tall without growing its line (the box out, the same margin back)');
+    ok(/outline: var\(--focus-ring\);/.test(rule(section, '.cds-who button.cds-instr-name:focus-visible')), '…with a visible focus ring on the tint');
+
+    // The seat picker: the × speaks for the removed bottom button.
+    const picker = grab('function showBikePicker(');
+    ok(!/_dismissBtn|btn-ghost/.test(picker) && /const _closeBtn = document\.querySelector\('#bikeModal \.modal-header \.modal-close'\);\n\s*if \(_closeBtn\) _closeBtn\.setAttribute\('aria-label', _choose \? 'Back to your usual week' : 'Close'\);/.test(picker),
+      'the picker\'s × is named "Close" — or, over the usual-week sheet, "Back to your usual week", the words the removed button carried — set on every open, both ways');
+
+    // The instructor profile: ONE header row.
+    const prof = between(featSrc, '  function openInstructorModal(instrName, instrId) {', '    document.body.appendChild(overlay);');
+    ok(/<div class="modal-header">\s*\$\{profileHtml\}\s*<button class="modal-close"/.test(prof) && !/justify-content:flex-end/.test(prof) && !/instructor-profile"|instructor-fav/.test(prof),
+      'the instructor profile: photo · name / count / instagram · ★ · × in ONE header row — no row holding only the ×, no row holding only the star');
+    ok(/if \(instr\) profileHtml \+= instructorFavHtml\(instr\.id\);/.test(prof) && /fav\.insertAdjacentHTML\('afterend', instructorFavHtml\(instr\.id\)\);/.test(prof) && /again\.focus\(\)/.test(prof),
+      '…the star is still there for a real record, repainted in place after a tap, with the focus handed to its successor');
+    ok(!/\.instructor-profile \{/.test(flatAll) && !/\.instructor-profile \{|\.instructor-fav \{/.test(t.readSource('css/features.css')), 'the wrapper\'s and the star row\'s rules went with them');
+
+    // Class history: the compact class component.
+    const hist = between(featSrc, '  function openHistoryModal() {', '  // ── Monkey-patch submitBooking');
+    const at = ['${tileFor(ct)}', '<div class="history-when">', '<div class="history-date">${dayStr}</div>', '<div class="history-time">', '<div class="history-details">', '<div class="history-sub">', "'<span class=\"history-seat\">'", "'<span class=\"history-cancelled-tag\">Cancelled</span>'"].map((x) => hist.indexOf(x));
+    ok(at.every((i) => i !== -1) && at.every((i, n) => n === 0 || i > at[n - 1]), 'a history row: tile → day over TIME on the left → class, "instructor · place" → the seat closing the row → Cancelled (' + at.join(',') + ')');
+    ok(/const tiles = Object\.create\(null\);/.test(hist) && /typeof classPictogram === 'function'/.test(hist), '…one pictogram string per class type, not one per row; none without the helper');
+    ok(!/history-item\[data-ct\]::before/.test(flatAll), 'the colour dot is gone: the tile says the type');
+    ok(/font-size: var\(--type-heading\);[^}]*font-weight: var\(--weight-time\);/.test(rule(section, '.history-time')), 'the time at the compact time size and the time weight, like an instructor\'s classes');
+    ok(/background: transparent;[^}]*var\(--text-dim\)/.test(rule(section, '.history-item.cancelled > .ct-tile')) && /\.history-modal \.history-item\.cancelled \.history-class-name \{ color: var\(--text-muted\); \}/.test(section),
+      'a cancelled class: a hollow tile, the struck-through name in a readable ink');
+    ok(/color: var\(--text-muted\);/.test(rule(section, '.history-seat')) && /max-width: 34%;/.test(rule(t.readSource('css/features.css'), '.history-seat')), 'the seat is a muted caption at the row\'s end, in at most a third of it');
+
+    // The usual-week review: a row with nothing to decide steps back.
+    const s9d = flatAll.slice(flatAll.indexOf('#tab-bookings {'));
+    ok(/font-weight: var\(--weight-label\); color: var\(--text-muted\);/.test(rule(s9d, '#usualWeekSheet div.usual-week-pick .usual-week-row-main')) &&
+      /font-weight: var\(--weight-strong\); color: var\(--text-muted\);/.test(rule(s9d, '#usualWeekSheet div.usual-week-pick .usual-week-row-when .t-time')),
+      'the usual-week review: a row with nothing to decide ("Already booked", a div, not a <label>) is one weight lighter in the muted ink; a row the member can tick is untouched');
+    ok(/#usualWeekSheet \.usual-week-row-note\.is-warn \{[^}]*color: var\(--text\);/.test(s9d), '…and a warning on such a row keeps the body ink');
   }
 };

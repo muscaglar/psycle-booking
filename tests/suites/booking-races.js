@@ -539,11 +539,13 @@ module.exports = async function (t) {
     const els = {};
     const el = () => { const e = { textContent: '', innerHTML: '', className: '', disabled: false, onclick: null, style: {}, attrs: {} };
       e.setAttribute = (k, v) => { e.attrs[k] = String(v); }; e.appendChild = c => c; e.insertAdjacentElement = (p, c) => c; return e; };
-    const dismiss = o.noDismiss ? null : Object.assign(el(), { textContent: o.dismissLabel || 'Cancel' });
+    // The header × — the picker's one visible way out since 2026-12-13 (no id in the page; found by position).
+    const close = o.noClose ? null : el();
+    if (close && o.closeLabel) close.attrs['aria-label'] = o.closeLabel;
     const globals = {
       window: { _changeSpotContext: o.swap ? { eventId: 77 } : null }, _eventCache: {},
       document: { getElementById: id => els[id] || (els[id] = el()), createElement: el,
-        querySelector: sel => (sel === '#bikeModal .modal-actions .btn-ghost' ? dismiss : null) },
+        querySelector: sel => (sel === '#bikeModal .modal-header .modal-close' ? close : null) },
       slotLabelForEvent: () => 'Bike', escapeHTML, confirmBikeBooking: () => {},
       _usualSlotForEvent: () => null, _cancelDeadline: () => null,
       _syncBikeSlotsA11y: () => {}, // wave 3 ends showBikePicker with this pass
@@ -552,7 +554,7 @@ module.exports = async function (t) {
     t.vm.runInContext('var _bookingContext = null, _selectedSlots = [], _usualPreselected = null, MAX_SEATS = 2;\n' +
       grab(appSrc, 'function pluralizeSlotLabel(') + '\n' + grab(appSrc, 'function showBikePicker('), ctx);
     ctx.showBikePicker(77, null, o.layout || evilLayout(), new Set(o.available || [9, 11, 12]), new Set(o.mine || []), 'Studio 1');
-    return { els, dismiss };
+    return { els, close };
   }
 
   t.section('Seat maps: layout labels are escaped, and only NUMBERS reach an inline handler');
@@ -610,24 +612,29 @@ module.exports = async function (t) {
     ok(ys[1] - ys[0] >= (xs[1] - xs[0]) * 110 / 90 - 1, '…and a row gets the room a column does, per unit of the layout (to the rounded pixel)');
   }
 
-  t.section('Bike picker: the dismiss button never reads as "cancel my booking"');
+  t.section('Bike picker: nothing on it reads as "cancel my booking"');
   {
+    // 2026-12-13: the bottom dismiss button (relabelled "Close" under "Your booking", because "Cancel" there read as
+    // cancelling the class) is gone. The way out is the header × — spoken "Close" in every booking mode.
+    const page = t.readSource('psycle-finder.html');
+    const modal = page.slice(page.indexOf('<div id="bikeModal"'), page.indexOf('<div id="corsBanner"'));
+    ok(!/>Cancel<\/button>/.test(modal) && !/btn-ghost/.test(modal), 'the picker has no "Cancel" button left to misread beside a held seat');
     let w = pickerWorld();
-    eq([w.els.modalTitle.textContent, w.dismiss.textContent], ['Select your bikes', 'Cancel'], 'a fresh booking: "Cancel" beside "Book" / "Book bike 12" is clear — unchanged');
+    eq([w.els.modalTitle.textContent, w.close.attrs['aria-label']], ['Select your bikes', 'Close'], 'a fresh booking: the × is "Close"');
     eq(w.els.modalHint.textContent, 'Select up to 2 bikes', 'fresh booking hint unchanged');
     w = pickerWorld({ mine: [7] });
-    eq([w.els.modalTitle.textContent, w.dismiss.textContent], ['Your booking', 'Close'], 'under "Your booking" it says Close: "Cancel" there reads as cancelling the class (it only ever closed the sheet)');
+    eq([w.els.modalTitle.textContent, w.close.attrs['aria-label']], ['Your booking', 'Close'], 'under "Your booking" too: Close, never Cancel (it only ever closes the sheet)');
     eq(w.els.modalHint.textContent, 'Tap Bike 7 to cancel it, or pick another bike to add one', 'one seat held: the hint names it ("Your bikes highlighted" was plural for one)');
     w = pickerWorld({ mine: [7, 12], available: [9] });
     eq(w.els.modalHint.textContent, 'Tap a highlighted bike to cancel it', 'two seats held: no "cancel it" after a list of two');
     w = pickerWorld({ swap: true, mine: [7] });
-    eq(w.dismiss.textContent, 'Close', 'a swap: Close beside "Swap bike"');
-    // Set both ways on EVERY open, so nothing has to reset it on close: the
-    // same button, left on "Close" by the last sheet, reads Cancel again.
-    w = pickerWorld({ dismissLabel: 'Close' });
-    eq(w.dismiss.textContent, 'Cancel', 'a fresh booking opened after a "Your booking" sheet reads Cancel again (assigned both ways on every open)');
+    eq(w.close.attrs['aria-label'], 'Close', 'a swap: Close');
+    // Set both ways on EVERY open, so nothing has to reset it on close: the × the
+    // usual-week chooser left on "Back to your usual week" reads Close again.
+    w = pickerWorld({ closeLabel: 'Back to your usual week' });
+    eq(w.close.attrs['aria-label'], 'Close', 'a booking picker opened after a choose-only one says Close again (assigned both ways on every open)');
     let threw = null;
-    try { pickerWorld({ noDismiss: true, mine: [7] }); } catch (e) { threw = e; }
-    eq(threw, null, 'a shell without that button (it has no id; found by position) does not break the picker');
+    try { pickerWorld({ noClose: true, mine: [7] }); } catch (e) { threw = e; }
+    eq(threw, null, 'a shell without that × (it has no id; found by position) does not break the picker');
   }
 };

@@ -21,7 +21,7 @@ It prints the approved boards' form — the 24-hour time ("18:30", from `_clock2
 
 The title row is `.cc-head` > `.ct-tile` + `.cc-name` in all three builders (`mb-title` / `mb-name` are hooks: room for the More button, the cursor).
 
-The COMPACT wearers (usual-week rows, the instructor profile's rows, the welcome minis) are one line each — day over `.t-time.is-compact` (the same 24-hour digits), no duration.
+The COMPACT wearers (usual-week rows, the instructor profile's rows, the welcome minis) are one line each — day over `.t-time.is-compact` (the same 24-hour digits), no duration. The history rows (`openHistoryModal`, 2026-12-13) wear the same anatomy — tile, day over the time, class, then the seat closing the row — in their own classes (`.history-when`, `.history-date`, `.history-time`, `.history-seat`), on the neutral ground rather than a class tint (agents/architecture/sheets-and-dialogs.md).
 
 tests/suites/9f-one-card.js holds all of it.
 

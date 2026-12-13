@@ -63,7 +63,7 @@ NEVER a one-tap spend: `saveWeekAsTemplate` stores the real seats held over the 
 
 ### Change spot and the seat map
 
-- *Change spot*: the REAL seat map in the picker's choose-only mode (see Seat picker), on freshly read availability. The map sits UNDER the sheet's layer, and app.js's one key handler stands aside while `#usualWeekSheet` is in the page — so the sheet steps OUT of the page while the map is up (`st.choosing`; it neither closes nor takes keys, and `_dialogOpen()` stays true through the picker, so no background dialog slips in) and comes back, scroll offset and focus restored, with "Bike 12 · your pick" — or, from Back / Escape / ×, unchanged. Each row's controls name their class to a screen reader ("Change spot for RIDE 45, Mon 21 Sept").
+- *Change spot*: the REAL seat map in the picker's choose-only mode (see Seat picker), on freshly read availability. The map sits UNDER the sheet's layer, and app.js's one key handler stands aside while `#usualWeekSheet` is in the page — so the sheet steps OUT of the page while the map is up (`st.choosing`; it neither closes nor takes keys, and `_dialogOpen()` stays true through the picker, so no background dialog slips in) and comes back, scroll offset and focus restored, with "Bike 12 · your pick" — or, from the × (spoken "Back to your usual week"; the picker has no bottom dismiss), Escape or a backdrop tap, unchanged. Each row's controls name their class to a screen reader ("Change spot for RIDE 45, Mon 21 Sept").
 
 ### Confirm label and plan caution
 

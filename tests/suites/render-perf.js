@@ -434,9 +434,11 @@ module.exports = function (t) {
     w.open();
     const order = ['Fri ride', 'Tue ride', 'Old ride'].map((n) => w.overlay.html.indexOf(n));
     ok(order[0] !== -1 && order[0] < order[1] && order[1] < order[2], 'inside a month the rows run newest class first, whatever order they were booked in');
-    ok(/Ana&nbsp;&middot; Bank&nbsp;&middot; <span class="history-seat">Bike 4 &amp; 5<\/span><\/div>/.test(w.overlay.html),
-      'the "·" rides a no-break space on the words before it, and the seat is one unit (.history-seat): no line starts on a bare dot, no "Bike" over a lone "3"');
-    ok(/Ana&nbsp;&middot; Bank<\/div>/.test(w.overlay.html), '…and a row with no seat ends at its studio');
+    // 2026-12-13: the seat closes the row as its own caption, so the sub line is just "instructor · place".
+    ok(/<div class="history-sub">Ana&nbsp;&middot; Bank<\/div>\s*<\/div>\s*<span class="history-seat">Bike 4 &amp; 5<\/span>/.test(w.overlay.html),
+      'the "·" rides a no-break space on the word before it, and the seat is one unit (.history-seat) at the END of the row — nothing in the row is lost');
+    eq((w.overlay.html.match(/class="history-seat"/g) || []).length, 2, '…one per row that has a seat; a row with none prints no empty caption');
+    ok(!/class="ct-tile/.test(w.overlay.html), 'run without the pictogram helper (a bare sandbox): no empty tile is printed');
     ok(!/new Intl\.DateTimeFormat/.test(featSrc.slice(0, featSrc.indexOf('  function openHistoryModal('))), 'no formatter is built at module load (booking-extras.js runs this file in a bare sandbox)');
     ok(!/toLocaleDateString/.test(noComments(grab(featSrc, '  function openHistoryModal(', '  }'))), 'no per-row toLocaleDateString left in the modal');
   }

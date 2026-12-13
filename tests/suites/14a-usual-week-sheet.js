@@ -453,12 +453,12 @@ module.exports = async function (t) {
         return seats;
       };
       els.bikeSvg = svg;
-      const dismiss = Object.assign(el(), { textContent: 'Cancel' });
+      const dismiss = el(); // the header × — the picker's one visible way out (2026-12-13)
       const win = { _changeSpotContext: null, _chooseSpotContext: o.stale || null };
       const ctx = t.vm.createContext({
         window: win, console: quiet,
         _eventCache: { 77: { start_at: '2026-09-24T19:00:00', _typeName: 'Ride 45', _instrName: 'Priya', _locName: 'Shoreditch', _studioName: 'Studio 1' } },
-        document: { getElementById: (id) => els[id] || (els[id] = el()), createElement: el, querySelector: (sel) => (sel === '#bikeModal .modal-actions .btn-ghost' ? dismiss : null) },
+        document: { getElementById: (id) => els[id] || (els[id] = el()), createElement: el, querySelector: (sel) => (sel === '#bikeModal .modal-header .modal-close' ? dismiss : null) },
         slotLabelForEvent: () => 'Bike', escapeHTML, _usualSlotForEvent: () => (o.usual == null ? null : o.usual), _cancelDeadline: () => null, _syncBikeSlotsA11y() {},
         classTypeKey: classType.classTypeKey, classPictogram: classType.classPictogram, _clock24: classType._clock24,
         _pickerConfirmLabel: sheets._pickerConfirmLabel, _chooseSpotHint: sheets._chooseSpotHint,
@@ -476,8 +476,9 @@ module.exports = async function (t) {
     let w = pickerWorld({ usual: 4 });
     w.open();
     const bySlot = (n) => w.seats().filter((s) => s.attrs['data-slot'] === String(n))[0];
-    eq([w.els.modalTitle.textContent, w.els.confirmBookBtn.textContent, w.els.confirmBookBtn.disabled, w.dismiss.textContent, w.els.modalHint.textContent],
-      ['Choose your bike', 'Use bike 3', false, 'Back', 'Bike 3 selected. Tap another to switch.'], 'it opens on the sheet\'s suggestion: "Choose your bike", "Use bike 3", Back — not "Book"');
+    eq([w.els.modalTitle.textContent, w.els.confirmBookBtn.textContent, w.els.confirmBookBtn.disabled, w.dismiss.attrs['aria-label'], w.els.modalHint.textContent],
+      ['Choose your bike', 'Use bike 3', false, 'Back to your usual week', 'Bike 3 selected. Tap another to switch.'],
+      'it opens on the sheet\'s suggestion: "Choose your bike", "Use bike 3" — not "Book" — and its × says where it goes: "Back to your usual week"');
     eq([w.sel(), bySlot(3).classes, bySlot(4).classes, w.els.bikeModal.style.display], [[3], ['selected'], ['available', 'usual'], 'flex'],
       'the SUGGESTION is what starts selected — the usual bike keeps its ring but is not auto-selected over it');
     ok(w.els.confirmBookBtn.onclick === w.ctx.confirmSpotChoice && w.els.confirmBookBtn.onclick !== w.ctx.confirmBikeBooking, 'its confirm is confirmSpotChoice — not the booking handler');
@@ -488,7 +489,7 @@ module.exports = async function (t) {
     w = pickerWorld();
     w.open();
     w.ctx.closeBikePicker();
-    eq([w.log.done, w.log.posts, w.win._chooseSpotContext], [[null], 0, null], 'closed by ×, Back, Escape or the backdrop (all closeBikePicker): "no change" — answered once');
+    eq([w.log.done, w.log.posts, w.win._chooseSpotContext], [[null], 0, null], 'closed by the × ("Back to your usual week"), Escape, Android Back or the backdrop (all closeBikePicker): "no change" — answered once');
     w.ctx.closeBikePicker();
     eq(w.log.done, [null], '…and never twice');
 

@@ -55,7 +55,10 @@ tokens instead. ios-app/build.js discovers it and the fonts by itself. Marked se
   tests/suites/1f-contrast-tokens.js) and TEXT (`.pill-quiet`: "Change spot", "View on Psycle"). The INK ring means
   selected or current (a lit filter, the chosen calendar date, `.cost-main`, a reached milestone); the red ring is the
   late Cancel's alone; `--text-off` is for what is disabled. A look sets colours and lines, never a size or a weight:
-  every pill reads `--type-meta` at `--weight-strong`, `.is-lg` the title size.
+  every pill reads `--type-meta` at `--weight-strong`, `.is-lg` the title size. A FILLED primary that cannot be
+  pressed (`.pill-primary:disabled`, `.confirm-btn-primary:disabled`; 2026-12-13, P3) goes HOLLOW: no fill, the faint
+  `--line` ring, a `--text-dim` label — so it never reads as a quiet outline that works (`--line-strong`) nor as a
+  grey fill; a disabled solid red (`.pill-danger.is-solid:disabled`) keeps its own grey fill.
 - **Segmented controls** (2026-12-13, P16 option c): a sunken, flat track with the chosen segment RAISED in the
   surface (body ink, `--shadow-soft`) — `.seg`, the date ranges, the Stats switcher. The accent fill and the glow are
   for the chosen day and a primary action only; the phone tab bar's current tab is its plain ink mark and label.
