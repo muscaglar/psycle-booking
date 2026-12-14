@@ -32,7 +32,7 @@ In LOAD order. Symbol index of `<file>`: `agents/index/symbols/<file>.md` — [s
 | calendar.js | `generateICS`, calendar links |
 | features.js | history, instructor profiles, notify bell; wraps `eventCard`, `submitBooking`, `fetchMyBookings`, the four cancels |
 | tabs.js | tabs, Stats, Membership, the usual-week card and sheet; wraps `renderMyBookings` |
-| settings.js | Settings, the favourite-instructors list, `importSettings`; wraps `showBikePicker` |
+| settings.js | Membership's settings sections (`renderSettingsSections`), `importSettings`, Diagnostics; wraps `showBikePicker` |
 | explore.js | instructor suggestions, history sync |
 | api-client.js | `PsycleAPI`: `SCHEMAS`, `categorizeError` |
 | diagnostic.js | `PsycleDiag`: API drift, safe mode |

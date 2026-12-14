@@ -203,71 +203,9 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   Favourite instructors (Membership)
+   The favourite star button (an instructor's sheet: js/features.js;
+   the Membership list it was drawn for went on 2026-12-14)
    ═══════════════════════════════════════════════════════════════════ */
-
-.favs-search {
-  width: 100%;
-  background: var(--bg-input, #1a1a1a);
-  border: 1px solid var(--border-light, #333);
-  color: var(--text, #f0f0f0);
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-md);
-  font-size: var(--text-lg);
-  margin-bottom: var(--space-5);
-  outline: none;
-}
-
-.favs-search:focus { border-color: var(--accent, #e94560); }
-
-.favs-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.favs-list-short {
-  max-height: 260px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-3);
-  background: var(--bg-deep);
-}
-
-.favs-group-label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-strong);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-dim);
-  margin-bottom: var(--space-2);
-}
-
-.favs-empty {
-  padding: var(--space-5) var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  text-align: center;
-  line-height: 1.5;
-}
-
-.favs-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
-}
-
-.favs-name {
-  flex: 1;
-  font-size: var(--text-md);
-  color: var(--text, #f0f0f0);
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .favs-star {
   width: 24px;

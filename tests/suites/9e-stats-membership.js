@@ -175,7 +175,8 @@ module.exports = function (t) {
       !/overflow-x: auto/.test(t.readSource('css/tabs.css').slice(t.readSource('css/tabs.css').indexOf('\n.cost-cards {'), t.readSource('css/tabs.css').indexOf('\n.cost-card {'))),
       '…two to a row, nothing scrolling sideways (the third figure was cut at the edge, the fourth out of sight)');
     ok(/background: transparent;/.test(body('#tab-membership .cost-savings')) && !/forecast-block/.test(section + tabsSrc), '…and the savings line sits on the card, not in a well (the forecast block is gone: its figures joined the group)');
-    ok(/background: var\(--sunken\)/.test(body('.settings-panel .app-row')), 'a row inside the Settings panel (a surface that floats) is still the sunken well');
+    ok(/background: transparent;/.test(body('.ms-settings .app-row')) && /border-bottom: var\(--hairline\) solid var\(--line\);/.test(body('.ms-settings .app-row')),
+      'a reminder row sits ON its Membership card, a hairline under it — no sunken well inside a surface (it was one in the Settings panel, gone 2026-12-14)');
   }
 
   t.section('css/crisp.css (9e): fingertips, focus, motion, no glass');
@@ -298,8 +299,9 @@ module.exports = function (t) {
   {
     // The tab's order (P14): what is the member's first, then the settings, then the tip jar, Sign out and the about block.
     const panel = (/membershipPanel\.innerHTML =([\s\S]*?);\n/.exec(tabsSrc) || [])[1] || '';
-    const at = ['id="membershipInfo"', 'id="costSection"', '>Favourite instructors<', 'openSettings(\\\'bike\\\')', 'id="supportPsync"', 'id="signOutRow"', 'class="about-block"'].map((k) => panel.indexOf(k));
-    ok(at.every((n, i) => n !== -1 && (i === 0 || n > at[i - 1])), 'Membership: the plan, its cost, favourite instructors, the settings rows, Support Psync, Sign out, the about block (' + at.join(' < ') + ') — Appearance went with the class colours control (2026-12-14)');
+    const at = ['id="membershipInfo"', 'id="costSection"', 'id="msReminders"', 'id="msBike"', 'id="msCalendar"', 'id="msData"', 'id="supportPsync"', 'id="signOutRow"', 'class="about-block"'].map((k) => panel.indexOf(k));
+    ok(at.every((n, i) => n !== -1 && (i === 0 || n > at[i - 1])), 'Membership: the plan, its cost, then the settings themselves — Reminders, Bike / spot, Calendar sync, Data and help — Support Psync, Sign out, the about block (' + at.join(' < ') + ')');
+    ok(!/Favourite instructors|favListMine|favSearch|openSettings\(|>Appearance</.test(panel), '…no favourite-instructors list (starred in Discover\'s instructor search since 2026-12-14), no row that opens a panel, no Appearance');
   }
 
   // ── 2026-12-13: each count once, lists as rows (P15, P10) ────────────────
@@ -316,21 +318,21 @@ module.exports = function (t) {
     ok(!/ctd-total/.test(tabsSrc + noComments(crispCss)), 'Class types: no "40 classes" beside its title (All time says it)');
   }
 
-  t.section('Settings: Data and Help are rows; the seat key only beside a map');
+  t.section('Settings, on Membership itself (2026-12-14): Data and help are rows; the seat key only beside a map');
   {
     const settingsSrc = t.readSource('js/settings.js');
-    const data = settingsSrc.slice(settingsSrc.indexOf('\'<div class="settings-section" id="settingsSecData">\''), settingsSrc.indexOf('Show the welcome again</button>'));
-    const rows = data.match(/<button type="button" class="ms-row" onclick="[^"]+">[^<]+<\/button>/g) || [];
+    const data = tabsSrc.slice(tabsSrc.indexOf('\'<div class="insights-section ms-settings" id="msData">\''), tabsSrc.indexOf('Show the welcome again</span>'));
+    const rows = data.match(/<button type="button" class="ms-row" onclick="[^"]+"><span class="ms-row-text"><span class="ms-row-label">[^<]+<\/span>/g) || [];
     eq(rows.map((r) => r.replace(/<[^>]+>/g, '')), ['Export settings', 'Import settings', 'Bug report', 'Privacy policy'], 'Data: four rows, the same four actions');
     ok(/onclick="exportSettings\(\)"/.test(data) && /onclick="downloadBugReport\(\)"/.test(data) && /onclick="openPrivacyPolicy\(\)"/.test(data) &&
       /getElementById\(\\'settingsImportFile\\'\)\?\.click\(\)/.test(data) && /<input type="file" id="settingsImportFile"/.test(data), '…with the same handlers, and the hidden file input Import opens');
-    ok((data.match(/<div class="ms-list settings-actions">/g) || []).length === 2 && /<button type="button" class="ms-row" onclick="if\(typeof replayOnboarding===\\'function\\'\)replayOnboarding\(\)">Show the welcome again/.test(settingsSrc + 'Show the welcome again'),
-      'Help: the welcome again is a row too — no pill left in Data or Help');
-    const sec = noComments(crispCss);
-    ok(/\.settings-panel \.settings-actions > \.ms-row::after \{\s*content: '›';/.test(sec), '…the chevron is drawn by the stylesheet, so each label stays its button\'s last text');
+    ok(/<button type="button" class="ms-row" onclick="if\(typeof replayOnboarding===\\'function\\'\)replayOnboarding\(\)"><span class="ms-row-text"><span class="ms-row-label">Show the welcome again/.test(tabsSrc),
+      '…and the welcome again is the fifth row of the same list (Data and Help were two lists in the panel)');
+    ok(!/settings-panel|settings-actions|settingsOverlay|closeSettings/.test(settingsSrc.slice(0, settingsSrc.indexOf('// Diagnostics Panel'))) && !/\.settings-actions/.test(noComments(crispCss)),
+      'no Settings panel is built (Diagnostics, the owner\'s tool, is the one panel left), and its Data list\'s rules went with it');
     ok(/'<button class="app-advanced-btn"' \+ off \+ ' onclick="onCalendarResync\(this\)">Re-sync now<\/button>'/.test(settingsSrc),
       'the calendar panel keeps its pill actions (not part of this change)');
-    ok(/'<div class="bike-pref-legend" id="bikePrefLegend" hidden>'/.test(settingsSrc) && /\.bike-pref-legend\[hidden\] \{ display: none; \}/.test(t.readSource('css/settings.css')),
+    ok(/'<div class="bike-pref-legend" id="bikePrefLegend" hidden>'/.test(tabsSrc) && /\.bike-pref-legend\[hidden\] \{ display: none; \}/.test(t.readSource('css/settings.css')),
       'the Neutral · Prefer · Avoid key renders hidden (and a display rule does not beat the attribute)');
     // The real renderBikePrefGrid: the key shows only when it draws a map.
     const fnSrc = settingsSrc.slice(settingsSrc.indexOf('  window.renderBikePrefGrid = function () {'), settingsSrc.indexOf('\n  };\n', settingsSrc.indexOf('  window.renderBikePrefGrid = function () {')) + 5);
@@ -390,7 +392,7 @@ module.exports = function (t) {
       const src = at === -1 ? '' : tabsSrc.slice(at, tabsSrc.indexOf('\n  function ', at + 10));
       ok(w[1].test(src), w[0] + ': the title stands on the page, what it shows is in a .section-card under it');
     });
-    eq((tabsSrc.match(/class="section-card"/g) || []).length, 6, 'six sections wear it: when you train, class types, variety, lapsed favourites, the cost tracker, the favourite instructors');
+    eq((tabsSrc.match(/class="section-card"/g) || []).length, 8, 'eight sections wear it: when you train, class types, variety, lapsed favourites, the cost tracker, and Membership\'s Reminders, Bike / spot preferences and Calendar sync (2026-12-14: the favourite instructors\' card went, the settings came out of their panel)');
     // The CSS: the section boxes are plain wrappers now, the card is the one surface.
     const wrapper = body('#heatmapSection, #classTypeSection, #varietySection, #lapsedSection');
     ok(/background: transparent;/.test(wrapper) && /box-shadow: none;/.test(wrapper) && /margin: 0 var\(--stats-inset\) var\(--space-stack\);/.test(wrapper),

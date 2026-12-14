@@ -147,7 +147,7 @@ module.exports = async function (t) {
     const seen = {};
     let n = 0;
     for (let bits = 0; bits < (1 << flags.length); bits++) {
-      ['', 'settingsOverlay'].forEach((overlayTopId) => {
+      ['', 'diagOverlay'].forEach((overlayTopId) => {
         tabs.forEach((tab) => {
           const s = { overlayTopId, tab };
           flags.forEach((f, i) => { s[f] = !!(bits & (1 << i)); });
@@ -169,7 +169,7 @@ module.exports = async function (t) {
       'the calendar and the Filters panel are Discover\'s: left open under another tab they are out of sight, so Back goes to Discover first');
     eq(p._androidBackDecision({ tab: 'bookings', dialogOpen: true, overlayTopId: 'classDetailOverlay', moreMenuOpen: true }), 'close-dialog',
       'a confirm over a sheet over a menu → the dialog alone');
-    eq(p._androidBackDecision({ welcomeUp: true, overlayTopId: 'settingsOverlay' }), 'close-dialog', 'the welcome (replayed from Settings) → the welcome first');
+    eq(p._androidBackDecision({ welcomeUp: true, overlayTopId: 'diagOverlay' }), 'close-dialog', 'the welcome over another overlay → the welcome first');
 
     eq([p._androidBackDialog({ welcomeUp: true, confirmUp: true, usualWeekUp: true }), p._androidBackDialog({ confirmUp: true, usualWeekUp: true }),
       p._androidBackDialog({ usualWeekUp: true }), p._androidBackDialog({}), p._androidBackDialog()],
@@ -252,7 +252,7 @@ module.exports = async function (t) {
       console, Date: { now: () => st.now }, Number, String, Array, Object,
       document,
       KeyboardEvent: function (type, init) { this.type = type; this.key = init.key; this.bubbles = !!init.bubbles; this.cancelable = !!init.cancelable; },
-      _OVERLAYS: ['bikeModal', 'syncPromptOverlay', 'classDetailOverlay', 'historyModalOverlay', 'instructorModalOverlay', 'yearReviewOverlay', 'settingsOverlay', 'diagOverlay'].map((id) => [id, null]),
+      _OVERLAYS: ['bikeModal', 'syncPromptOverlay', 'classDetailOverlay', 'historyModalOverlay', 'instructorModalOverlay', 'yearReviewOverlay', 'diagOverlay'].map((id) => [id, null]),
       _overlayIsOpen: (e) => !!e && e.isConnected && e.style.display !== 'none',
       _mbMoreState: () => (st.menu ? { btn: {} } : null),
       closeBookingMore(focusBack) { log.push('closeBookingMore(' + focusBack + ')'); st.menu = false; },
@@ -305,9 +305,9 @@ module.exports = async function (t) {
     eq([s.back(), s.acts()], [true, ['key Escape @popup']], '"Find similar" → a real Escape ON the popup, whose own keydown removes it and hands focus back');
   }
   {
-    const w = page({ tab: 'membership', stack: ['settingsOverlay', 'diagOverlay'] });
+    const w = page({ tab: 'membership', stack: ['instructorModalOverlay', 'diagOverlay'] });
     eq([w.back(), w.acts()], [true, ['key Escape @document']],
-      'Diagnostics over Settings → ONE real Escape on document: THE keydown handler closes the top of the stack through its own closer (tests/suites/a11y.js proves which)');
+      'Diagnostics over an instructor\'s sheet → ONE real Escape on document: THE keydown handler closes the top of the stack through its own closer (tests/suites/a11y.js proves which)');
     ok(w.acts().every((l) => !/switchTab|toggle|click/.test(l)), '…and nothing under it is touched');
     const picker = page({ stack: ['bikeModal'] });
     eq([picker.back(), picker.acts()], [true, ['key Escape @document']], 'the seat picker → Escape → closeBikePicker, its real closer (which also answers a usual-week "Change spot": no change)');

@@ -25,7 +25,7 @@ and your data are stored on your device, and the page's content security policy 
   Share; a read-only saved copy when you open the app with no signal; "Your usual week", which previews every
   class before anything is booked.
 - **Stats and Membership** — history, streaks, heatmap, year in review, a shareable stats card, plan usage and a
-  cost tracker, and your favourite instructors.
+  cost tracker, and every setting on the one Membership screen. Star a favourite instructor right in the Filters' instructor search.
 - **Offline-aware** — changes made offline are queued and never spend a credit by surprise: a queued booking found
   after a relaunch asks before it is sent.
 - **One calm theme (Cloud)**, keyboard and screen-reader support throughout, and an installable PWA.

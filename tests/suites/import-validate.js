@@ -233,8 +233,8 @@ module.exports = async function (t) {
     {
       const raw = (from, to) => { const a = appSrc.indexOf(from); return appSrc.slice(a, appSrc.indexOf(to, a)); };
       ok(/_cleanStoredHistory\(history\)/.test(raw('function detectRecurringSlots() {', 'const typeByName')) && /_cleanStoredHistory\(history\)/.test(raw('function predictNextClass() {', 'const typeByName')) &&
-        /_cleanStoredHistory\(history\)/.test(t.readSource('js/settings.js').split("JSON.parse(localStorage.getItem('psycle_class_history') || '[]');")[1].slice(0, 300)),
-        'the three readers that parsed the key raw (template detection, the Book-again hint, the favourites list in Membership) go through the cleaner too');
+        !/psycle_class_history/.test(t.readSource('js/settings.js').slice(0, t.readSource('js/settings.js').indexOf('// Export / Import Settings'))),
+        'the readers that parsed the key raw (template detection, the Book-again hint) go through the cleaner too (the third, Membership\'s favourites list, went on 2026-12-14)');
     }
 
     const big = plan({ psycle_class_history: JSON.stringify([hist(1, { typeName: 'x'.repeat(1048576) })]), psycle_fav_instructors: '["11"]' }, {});

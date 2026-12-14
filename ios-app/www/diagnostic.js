@@ -346,7 +346,7 @@
       details.className = 'app-banner-action';
       details.textContent = 'Details';
       // settings.js's window.openDiagnostics is the real panel; the bare name
-      // here is this module's own fallback, which only opens Settings.
+      // here is this module's own fallback, which logs to the console.
       details.onclick = function () {
         if (typeof window.openDiagnostics === 'function') window.openDiagnostics(); else openDiagnostics();
       };
@@ -380,10 +380,9 @@
   }
 
   /**
-   * Open the diagnostics view. We don't own a diagnostics panel yet, so we do
-   * the best available: open the settings panel (a future diagnostics section
-   * lives there), surface a toast, and dump the report to the console so it's
-   * always inspectable. All guarded.
+   * The fallback when settings.js (which owns the real Diagnostics panel,
+   * window.openDiagnostics) is not there: dump the report to the console so
+   * it is always inspectable, and say so. All guarded.
    */
   function openDiagnostics() {
     try {
@@ -391,9 +390,7 @@
       if (typeof console !== 'undefined' && console.log) {
         console.log('[psycle-diagnostics]', diag);
       }
-      if (typeof window.openSettings === 'function') {
-        window.openSettings();
-      } else if (typeof window.toast === 'function') {
+      if (typeof window.toast === 'function') {
         window.toast('Diagnostics logged to console', 'info');
       }
     } catch (e) {

@@ -376,7 +376,7 @@ module.exports = function (t) {
     Object.keys(sources).forEach((f) => {
       (sources[f].match(/<button [^>]*class="[^"]*(?:modal-close|settings-close|cds-close)[^"]*"[^>]*>[\s\S]{0,420}?<\/button>/g) || []).forEach((b) => closers.push([f, b]));
     });
-    eq(closers.length, 8, 'eight close buttons: the seat picker, the sync prompt, the class sheet, class history, the instructor, the year review, Settings, Diagnostics');
+    eq(closers.length, 7, 'seven close buttons: the seat picker, the sync prompt, the class sheet, class history, the instructor, the year review, Diagnostics (Settings is no panel since 2026-12-14)');
     eq(closers.filter((c) => !/aria-label="Close"/.test(c[1])).map((c) => c[0]), [], 'every one is still named "Close"');
     eq(closers.filter((c) => /&times;|×/.test(c[1].replace(/: '&times;'\)/g, ''))).map((c) => c[0]), [], 'none draws the Arial × any more (a script keeps &times; only as the fallback when _uiIcon is missing)');
     eq(closers.filter((c) => !(/_uiIcon\('close', 24\)/.test(c[1]) || /<path d="M7 7l10 10"\/><path d="M17 7L7 17"\/>/.test(c[1]))).map((c) => c[0]), [], '…each draws the line ×: _uiIcon("close", 24), or the same paths inline in the page');

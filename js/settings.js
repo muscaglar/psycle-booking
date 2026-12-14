@@ -1,8 +1,8 @@
 /**
- * settings.js — Settings panel, favourite instructors, bike preferences, floating pill
+ * settings.js — the settings sections of the Membership tab, bike preferences, floating pill
  *
  * Self-contained IIFE that provides:
- *   - The favourite-instructors list in Membership (a star, and nothing else, is the only mark on a person)
+ *   - What fills Membership's settings sections (js/tabs.js draws them; there is no Settings panel)
  *   - Per-studio bike/spot preferences (prefer/avoid)
  *   - Floating "next class" countdown pill
  *   - Settings export/import (JSON backup)
@@ -10,8 +10,7 @@
  * Depends on: app.js (escapeHTML, _studioMap, _myBookings, _eventCache, etc.),
  *             state.js (PsycleEvents, favouriteInstructors)
  * Exposes on window:
- *   getBikePrefs, openSettings,
- *   closeSettings, filterFavList, toggleFavFromSettings,
+ *   getBikePrefs, openSettings, renderSettingsSections,
  *   renderBikePrefGrid, toggleBikePref, exportSettings, importSettings
  */
 (function () {
@@ -533,253 +532,63 @@
 
 
   // ═══════════════════════════════════════════════════════════════════
-  // Settings Panel
+  // Settings, on the Membership tab
   // ═══════════════════════════════════════════════════════════════════
+  // There is no Settings panel (2026-12-14, the owner: "lets show all of these
+  // on this screen. No other modal or hidden menu please."): js/tabs.js draws
+  // the sections into Membership, and this fills them each time the tab is
+  // shown. The favourite instructors are starred in Discover's instructor
+  // search (app.js renderInstrDropdown) and on an instructor's sheet.
 
-  // The Membership rows each open the panel AT their own section; all four used
-  // to land at the top of the same sheet. Keys → section element ids.
+  // Keys → section element ids (js/tabs.js).
   var SETTINGS_SECTION_IDS = {
-    reminders: 'settingsSecReminders',
-    bike: 'settingsSecBike',
-    calendar: 'settingsSecCalendar',
-    data: 'settingsSecData',
+    reminders: 'msReminders',
+    bike: 'msBike',
+    calendar: 'msCalendar',
+    data: 'msData',
   };
 
-  // Bring one section to the top of the panel's own scroller. scrollTop on
-  // .settings-body, not scrollIntoView: that scrolls every ancestor too — on
-  // iOS the page itself (the caveat switchTab in tabs.js documents). Returns
-  // the offset it set, or -1 when there was nothing to scroll to.
-  function scrollSettingsTo(section) {
-    var id = Object.prototype.hasOwnProperty.call(SETTINGS_SECTION_IDS, section) ? SETTINGS_SECTION_IDS[section] : '';
-    var sec = id ? document.getElementById(id) : null;
-    var body = sec ? sec.closest('.settings-body') : null;
-    if (!body) return -1;
-    body.scrollTop += sec.getBoundingClientRect().top - body.getBoundingClientRect().top;
-    return body.scrollTop;
+  // The studio list is fetched once a page (a GET per location); a visit with
+  // a studio already listed keeps the member's choice in the select.
+  var _studioSelectBusy = false;
+  function _fillStudioSelectOnce() {
+    var select = document.getElementById('bikePrefStudio');
+    if (!select || _studioSelectBusy || select.options.length > 1) return;
+    _studioSelectBusy = true;
+    populateStudioSelect().then(function () { _studioSelectBusy = false; }, function () { _studioSelectBusy = false; });
   }
 
-  // `section` is optional ('reminders' | 'bike' | 'calendar' | 'data'). Anything
-  // that is not a string — no argument, or the Event a listener would pass —
-  // opens the panel at the top, as before.
+  // `ask`: may this render raise the system calendar prompt? Only a member's
+  // own tap that asked for Calendar sync (openSettings('calendar')) may: a
+  // visit to the tab only READS the permission.
+  window.renderSettingsSections = function (ask) {
+    if (typeof window.renderReminderRow === 'function') window.renderReminderRow();
+    _fillStudioSelectOnce();
+    if (typeof window.psycleListCalendars === 'function') return renderCalendarSync(ask === true);
+    return null;
+  };
+
+  // `section` is optional ('reminders' | 'bike' | 'calendar' | 'data'): show
+  // Membership and bring that section to the top. The way there for My
+  // Bookings' "Calendar sync settings" in the native apps (js/calendar.js);
+  // anything that is not a known key just shows the tab.
   window.openSettings = function (section) {
     if (typeof section !== 'string') section = '';
-    // Already open (a second row tapped behind it, a deep link): just move.
-    if (document.getElementById('settingsOverlay')) { scrollSettingsTo(section); return; }
-
-    var overlay = document.createElement('div');
-    overlay.id = 'settingsOverlay';
-    overlay.className = 'settings-overlay';
-    overlay.onclick = function (e) { if (e.target === overlay) closeSettings(); };
-
-    // role / label / tabindex: app.js's overlay handling moves focus onto the
-    // panel, keeps Tab inside it and closes it on Escape (via closeSettings).
-    overlay.innerHTML =
-      '<div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">' +
-        '<div class="settings-header">' +
-          '<span class="settings-title" id="settingsTitle">Settings</span>' +
-          '<button class="settings-close" onclick="closeSettings()" aria-label="Close">' + (typeof _uiIcon === 'function' ? _uiIcon('close', 24) : '&times;') + '</button>' +
-        '</div>' +
-        '<div class="settings-body">' +
-          // App-focused settings only — favourite instructors
-          // live on the Membership tab with the rest of the personal data.
-          // Reminders exist only in the iOS app: on the web renderReminderRow
-          // paints nothing, which left a heading over an empty section.
-          (window._nativeReminder ?
-            '<div class="settings-section" id="settingsSecReminders">' +
-              '<div class="settings-section-title" role="heading" aria-level="3">Reminders</div>' +
-              '<div id="reminderRow"></div>' +
-            '</div>' : '') +
-          '<div class="settings-section" id="settingsSecBike">' +
-            '<div class="settings-section-title" role="heading" aria-level="3">Bike / spot preferences</div>' +
-            '<select class="bike-pref-studio-select" id="bikePrefStudio" aria-label="Studio" onchange="renderBikePrefGrid()">' +
-              '<option value="">Select a studio…</option>' +
-            '</select>' +
-            // Swatches mirror .bike-pref-svg-slot in css/settings.css (same
-            // tokens, avoid dashed) so the legend matches the map in every theme.
-            // Hidden until there is a map to read it against: renderBikePrefGrid
-            // shows it only when it draws one (P10).
-            '<div class="bike-pref-legend" id="bikePrefLegend" hidden>' +
-              '<span><i style="background:var(--bg-input);border:1px solid var(--border-light)"></i> Neutral</span>' +
-              '<span><i style="background:var(--badge-highlight-bg);border:1px solid var(--badge-highlight-text)"></i> Prefer</span>' +
-              '<span><i style="background:var(--badge-full-bg);border:1px dashed var(--badge-full-text)"></i> Avoid</span>' +
-            '</div>' +
-            '<div id="bikePrefGrid" class="bike-pref-grid" style="display:none"></div>' +
-          '</div>' +
-          (typeof window.psycleListCalendars === 'function' ?
-            '<div class="settings-section" id="settingsSecCalendar">' +
-              '<div class="settings-section-title" role="heading" aria-level="3">Calendar sync</div>' +
-              '<div id="calendarSyncPanel" class="cal-sync-panel">Loading calendars…</div>' +
-            '</div>' : '') +
-          // Data and Help: rows, as Membership's settings list draws them (P10)
-          // — not a wrap of pills. The chevron is CSS (::after), so the label
-          // stays each button's last text.
-          '<div class="settings-section" id="settingsSecData">' +
-            '<div class="settings-section-title" role="heading" aria-level="3">Data</div>' +
-            '<div class="ms-list settings-actions">' +
-              '<button type="button" class="ms-row" onclick="exportSettings()">Export settings</button>' +
-              '<button type="button" class="ms-row" onclick="document.getElementById(\'settingsImportFile\')?.click()">Import settings</button>' +
-              '<input type="file" id="settingsImportFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="importSettings(this)">' +
-              '<button type="button" class="ms-row" onclick="downloadBugReport()">Bug report</button>' +
-              '<button type="button" class="ms-row" onclick="openPrivacyPolicy()">Privacy policy</button>' +
-            '</div>' +
-          '</div>' +
-          // The first-run welcome again (app.js replayOnboarding). It opens
-          // over this panel and clears nothing; closing it lands back here.
-          '<div class="settings-section">' +
-            '<div class="settings-section-title" role="heading" aria-level="3">Help</div>' +
-            '<div class="ms-list settings-actions">' +
-              '<button type="button" class="ms-row" onclick="if(typeof replayOnboarding===\'function\')replayOnboarding()">Show the welcome again</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-
-    document.body.appendChild(overlay);
-    if (typeof window.renderReminderRow === 'function') window.renderReminderRow();
-    populateStudioSelect();
-    // Only the Calendar sync row may raise the system calendar prompt: opened
-    // for Bike, Reminders or Data, the panel only READS the permission.
-    var calendarsReady = (typeof window.psycleListCalendars === 'function') ? renderCalendarSync(section === 'calendar') : null;
-    if (!section) return;
-    var aimedAt = scrollSettingsTo(section);
-    // The calendar list lands a moment later and grows ITS section, pushing the
-    // ones under it down. Re-aim once — unless the member has scrolled since.
-    if (aimedAt !== -1 && calendarsReady && typeof calendarsReady.then === 'function') {
-      calendarsReady.then(function () {
-        var body = overlay.querySelector('.settings-body');
-        if (overlay.isConnected && body && body.scrollTop === aimedAt) scrollSettingsTo(section);
-      }, function () {});
+    if (typeof window.switchTab === 'function') window.switchTab('membership');
+    if (section === 'calendar') window.renderSettingsSections(true);
+    var id = Object.prototype.hasOwnProperty.call(SETTINGS_SECTION_IDS, section) ? SETTINGS_SECTION_IDS[section] : '';
+    var sec = id ? document.getElementById(id) : null;
+    if (!sec || sec.style.display === 'none') return;
+    // The tab's own scroller on a phone (.tab-content), the page on a desktop:
+    // scrollTop, not scrollIntoView — that scrolls every ancestor too, on iOS
+    // the page itself (the caveat switchTab in js/tabs.js documents).
+    var scroller = sec.closest('.tab-content');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight) {
+      scroller.scrollTop += sec.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    } else if (typeof window.scrollTo === 'function') {
+      window.scrollTo(0, Math.max(0, sec.getBoundingClientRect().top + (window.pageYOffset || 0)));
     }
   };
-
-  window.closeSettings = function () {
-    var el = document.getElementById('settingsOverlay');
-    if (el) el.remove();
-  };
-
-  // Settings gear removed — settings now lives in the Membership tab.
-
-
-  // ═══════════════════════════════════════════════════════════════════
-  // Favourite instructors (Membership)
-  // ═══════════════════════════════════════════════════════════════════
-  // A star is the ONLY mark a member can put on an instructor: there is no
-  // grade, no rank and no "avoid" (agents/decisions.md section 3). Three
-  // lists: the favourites, the instructors the member has taken a class with
-  // and not starred, and — while typing — every instructor that matches.
-
-  window.filterFavList = function () { renderFavList(); };
-
-  function favRowHTML(instr, favs) {
-    var isFav = favs.has(String(instr.id));
-    var words = isFav ? 'Remove from favourites' : 'Add to favourites';
-    return '<div class="favs-row">' +
-      '<button class="favs-star' + (isFav ? ' is-fav' : '') + '" onclick="toggleFavFromSettings(' + instr.id + ')" aria-pressed="' + isFav + '" title="' + words + '" aria-label="' + words + ': ' + escapeHTML(instr.full_name) + '"></button>' +
-      '<span class="favs-name">' + escapeHTML(instr.full_name) + '</span>' +
-    '</div>';
-  }
-
-  function renderFavList() {
-    var mineContainer = document.getElementById('favListMine');
-    var bookedContainer = document.getElementById('favListBooked');
-    var bookedLabel = document.getElementById('favBookedLabel');
-    var searchContainer = document.getElementById('favListSearch');
-    if (!mineContainer) return;
-
-    var query = (document.getElementById('favSearch')?.value || '').trim().toLowerCase();
-    var favs = (typeof favouriteInstructors !== 'undefined') ? favouriteInstructors : new Set();
-    var allInstructors = (typeof instructors !== 'undefined') ? instructors : [];
-    var byName = function (a, b) { return a.full_name.localeCompare(b.full_name); };
-
-    // Build set of instructor IDs from booking history
-    var historyInstrIds = new Set();
-    try {
-      var history = JSON.parse(localStorage.getItem('psycle_class_history') || '[]');
-      // Coerced where it is read (app.js, pure:stored-data), like every other history reader.
-      if (typeof _cleanStoredHistory === 'function') history = _cleanStoredHistory(history);
-      // "Taken a class with": history holds a booking from the moment it is
-      // made, and a class still to come is not taken yet (the Overview's rule,
-      // tabs.js _takenRows). A date nothing can place stays in.
-      var startMs = (typeof _gymClassStartMs === 'function') ? _gymClassStartMs
-        : function (d) { return new Date(String(d).replace(' ', 'T')).getTime(); };
-      var nowMs = Date.now();
-      history.forEach(function (h) {
-        if (h.cancelledAt) return;
-        if (startMs(h.date) > nowMs) return;
-        if (h.instrId) { historyInstrIds.add(String(h.instrId)); return; }
-        // Fallback: match by name
-        if (h.instrName) {
-          var match = allInstructors.find(function (i) { return i.full_name === h.instrName; });
-          if (match) historyInstrIds.add(String(match.id));
-        }
-      });
-    } catch (e) {}
-
-    // 1. Favourites
-    var mine = allInstructors.filter(function (i) { return favs.has(String(i.id)); }).sort(byName);
-    mineContainer.innerHTML = mine.length
-      ? mine.map(function (i) { return favRowHTML(i, favs); }).join('')
-      : '<div class="favs-empty">No favourites yet. Star an instructor to find their classes faster.</div>';
-
-    // 2. Taken a class with, not starred — the whole group goes when there is nobody in it
-    var booked = allInstructors
-      .filter(function (i) { var sid = String(i.id); return historyInstrIds.has(sid) && !favs.has(sid); })
-      .sort(byName);
-    if (bookedContainer) {
-      bookedContainer.innerHTML = booked.map(function (i) { return favRowHTML(i, favs); }).join('');
-      bookedContainer.style.display = booked.length ? '' : 'none';
-    }
-    if (bookedLabel) bookedLabel.style.display = booked.length ? '' : 'none';
-
-    // 3. Search results (only shown when typing)
-    if (searchContainer) {
-      if (query) {
-        var results = allInstructors.filter(function (i) { return i.full_name.toLowerCase().includes(query); }).sort(byName);
-        searchContainer.innerHTML = results.length
-          ? results.map(function (i) { return favRowHTML(i, favs); }).join('')
-          : '<div class="favs-empty">No instructor matches "' + escapeHTML(query) + '".</div>';
-        searchContainer.style.display = '';
-      } else {
-        searchContainer.style.display = 'none';
-      }
-    }
-  }
-
-  window.toggleFavFromSettings = function (instrId) {
-    var sid = String(instrId);
-    if (typeof favouriteInstructors === 'undefined') return;
-    // renderFavList rebuilds every row, so the star just pressed is gone and
-    // keyboard focus would fall to the page. Put it back on that instructor's
-    // star, wherever their row now is: only when a star in these lists had it
-    // (the instructor sheet calls this too, and hands focus back itself).
-    var ae = document.activeElement;
-    var fromList = (ae && ae.classList && ae.classList.contains('favs-star'))
-      ? ['favListMine', 'favListBooked', 'favListSearch'].find(function (lid) {
-          var c = document.getElementById(lid);
-          return c && c.contains(ae);
-        })
-      : null;
-    // app.js applies the one change to the STORED list (setFavourite): saving
-    // this page's Set wholesale could overwrite a list restored after it was read.
-    if (typeof setFavourite === 'function') {
-      setFavourite(sid, !favouriteInstructors.has(sid));
-    } else {
-      if (favouriteInstructors.has(sid)) favouriteInstructors.delete(sid);
-      else favouriteInstructors.add(sid);
-      if (typeof saveFavourites === 'function') saveFavourites(favouriteInstructors);
-    }
-    renderFavList();
-    if (fromList) {
-      var sel = '.favs-star[onclick="toggleFavFromSettings(' + Number(instrId) + ')"]';
-      var same = document.getElementById(fromList);
-      var star = (same && same.style.display !== 'none' && same.querySelector(sel)) ||
-        document.querySelector('#favListMine ' + sel + ', #favListBooked ' + sel + ', #favListSearch ' + sel);
-      if (star && typeof star.focus === 'function') { try { star.focus({ preventScroll: true }); } catch (e) {} }
-    }
-    // The ★ filter beside Discover's instructor search reads the same list.
-    if (typeof window.renderInstrChips === 'function') window.renderInstrChips();
-  };
-
 
 
   // ═══════════════════════════════════════════════════════════════════
@@ -788,9 +597,9 @@
 
   // ── pure:calendar-sync:start
   // `ask`: may this render raise the system calendar prompt? Only the member's
-  // own calendar action says yes: the Calendar sync row (openSettings
-  // 'calendar'), switching sync on, and the "Choose a calendar…" button below.
-  // Settings opened for anything else only READS the permission.
+  // own calendar action says yes: My Bookings' "Calendar sync settings"
+  // (openSettings 'calendar'), switching sync on, and the "Choose a calendar…"
+  // button below. A visit to the Membership tab only READS the permission.
   async function renderCalendarSync(ask) {
     var panel = document.getElementById('calendarSyncPanel');
     if (!panel) return;

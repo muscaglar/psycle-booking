@@ -146,24 +146,8 @@ module.exports = async function (t) {
       [4, 2, 2, 1, 0, ['a:2', 'b:2']],
       'Bea twice and Alex twice (one held class taken yesterday): next week\'s Bea, Dee\'s two-seat booking and a held time nothing can place are not classes taken');
 
-    const settingsSrc = t.readSource('js/settings.js');
-    const el = (id) => ({ id, innerHTML: '', style: {} });
-    const els = { favListMine: el('favListMine'), favListBooked: el('favListBooked'), favBookedLabel: el('favBookedLabel') };
-    const store = { psycle_class_history: JSON.stringify(history.concat([{ eventId: '6', date: '2026-09-28 07:00:00', instrId: 'c' }])) };
-    const fctx = t.vm.createContext({
-      console, Object, Math, Set, String, JSON, Date: fixedDate(NOW),
-      document: { getElementById: (id) => els[id] || null },
-      localStorage: { getItem: (k) => (k in store ? store[k] : null) },
-      favouriteInstructors: new Set(),
-      instructors: [{ id: 'b', full_name: 'Bea Collins' }, { id: 'd', full_name: 'Dee Okoro' }, { id: 'a', full_name: 'Alex Hart' }, { id: 'c', full_name: 'Cal Reyes' }],
-      _gymClassStartMs: london,
-      favRowHTML: (i) => '[' + i.full_name + ']',
-      escapeHTML: (s) => String(s),
-    });
-    t.vm.runInContext(grab(settingsSrc, '  function renderFavList() {', '  }'), fctx, { filename: 'js/settings.js[renderFavList]' });
-    fctx.renderFavList();
-    eq(els.favListBooked.innerHTML, '[Alex Hart][Bea Collins]',
-      'Membership\'s "Taken a class with": Bea (taken) and Alex (a date nothing can place) — not Dee or Cal, who are only booked');
+    // Membership's "Taken a class with" list used the same rule; it went with the favourites list on 2026-12-14.
+    ok(!/function renderFavList\(/.test(t.readSource('js/settings.js')), 'Membership\'s favourites list (and its "Taken a class with") is gone: a favourite is starred in Discover\'s instructor search');
   }
 
   // ── b. Instructor variety ────────────────────────────────────────────────

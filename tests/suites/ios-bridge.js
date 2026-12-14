@@ -527,7 +527,7 @@ module.exports = async function (t) {
     t.eq(b.calls.modals.length, 1, 'asked two clear polls after the picker closes');
   }
   {
-    const blockers = ['syncPromptOverlay', 'onboardOverlay', 'instructorModalOverlay', 'historyModalOverlay', 'settingsOverlay', 'diagOverlay', 'yearReviewOverlay'];
+    const blockers = ['syncPromptOverlay', 'onboardOverlay', 'instructorModalOverlay', 'historyModalOverlay', 'diagOverlay', 'yearReviewOverlay'];
     const stacked = [];
     for (const id of blockers) {
       const b = boot({ perm: 'prompt' });
@@ -757,7 +757,7 @@ module.exports = async function (t) {
     t.eq(r.toasts.length === 1 && r.toasts[0][1], 'error', 'no way to share at all → an error toast, not a false success');
 
     const settingsSrc = t.readSource('js/settings.js');
-    const accept = (/id="settingsImportFile" accept="([^"]*)"/.exec(settingsSrc) || [])[1] || '';
+    const accept = (/id="settingsImportFile" accept="([^"]*)"/.exec(t.readSource('js/tabs.js')) || [])[1] || '';
     t.ok(/\.json/.test(accept) && /\.txt/.test(accept), 'the import picker accepts the .txt a text export is saved as (accept="' + accept + '")');
     t.ok(/isNativePlatform\(\)\) \{\s*_shareSettingsExport\(json, fileName\);\s*return;/.test(settingsSrc), 'exportSettings takes the share route (and skips the dead blob download) on the native platform');
   }

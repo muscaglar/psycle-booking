@@ -145,7 +145,7 @@ module.exports = function (t) {
       },
       getBearerToken: () => over.memoryToken || '',
       _dialogOpen: () => !!over.dialogOpen,
-      _OVERLAYS: [['settingsOverlay', null]],
+      _OVERLAYS: [['diagOverlay', null]],
       _overlayIsOpen: (el) => !!el,
       _onboardNative: () => !!over.native,
       startOnboarding: (opts) => {
@@ -555,9 +555,9 @@ module.exports = function (t) {
   ok(/if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); _onboardFinish\(\); \}/.test(block), 'Escape = Skip');
   const replay = grab(appSrc, 'function replayOnboarding(');
   ok(!/removeItem|clear\(/.test(replay) && /startOnboarding\(\)/.test(replay), '"Show the welcome again" reopens it and clears nothing');
-  ok(/window\.replayOnboarding = replayOnboarding;/.test(block), '…and is reachable from Settings');
-  ok(/onclick="if\(typeof replayOnboarding===\\'function\\'\)replayOnboarding\(\)">Show the welcome again<\/button>/.test(t.readSource('js/settings.js')),
-    'Settings has the row');
+  ok(/window\.replayOnboarding = replayOnboarding;/.test(block), '…and is reachable from Membership');
+  ok(/onclick="if\(typeof replayOnboarding===\\'function\\'\)replayOnboarding\(\)"><span class="ms-row-text"><span class="ms-row-label">Show the welcome again<\/span>/.test(t.readSource('js/tabs.js')),
+    'Membership → Data and help has the row');
 
   const swipe = grab(appSrc, 'function _onboardBindSwipe(');
   eq((swipe.match(/addEventListener\(/g) || []).length, (swipe.match(/\{ passive: true \}/g) || []).length, 'every touch listener is passive');

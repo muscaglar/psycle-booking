@@ -36,7 +36,7 @@ psycle-booking/
 │   ├── calendar.js         # ICS generation / share, Google Calendar links
 │   ├── features.js         # Class history, instructor profiles, "notify me" watchlist
 │   ├── tabs.js             # 4-tab navigation, Stats sub-pages + insights rendering, share card, Membership, "Your usual week" card + confirm sheet
-│   ├── settings.js         # Settings panel, favourite instructors, bike prefs, next-class pill, calendar-sync UI, export/import, bug report, diagnostics
+│   ├── settings.js         # Membership's settings sections (no panel), bike prefs, next-class pill, calendar-sync UI, export/import, bug report, diagnostics
 │   ├── explore.js          # Instructor suggestions, history sync + weekly top-up, instructor map
 │   ├── api-client.js       # window.PsycleAPI — response schemas (the drift baseline), error categorisation
 │   └── diagnostic.js       # window.PsycleDiag — API drift detection, safe-mode banner, diagnostics
@@ -47,7 +47,7 @@ psycle-booking/
 │   ├── features.css        # History modal, instructor modal, notifications
 │   ├── tabs.css            # Tab bar, insights sections, heatmap, cost tracker, My Bookings queue line / empty state / history button,
 │   │                       #   Stats switcher + sub-pages (last block)
-│   ├── settings.css        # Settings panel, the favourites list, bike prefs, floating pill
+│   ├── settings.css        # Panel chrome (Diagnostics), the favourite star button, bike prefs, floating pill
 │   ├── explore.css         # Explore cards, sync banner
 │   ├── redesign.css        # "Psync redesign" skin: top bar, Discover cards, pill rows, the Filters bar + chips, day strip + pager (layout + type only; colours from tokens)
 │   ├── discover-layout-fix.css  # Discover's pill rows: one side-scrolling line each below 1024px (the Time row a size smaller, so its four fit one line), wrapped at ≥1024px,

@@ -328,7 +328,7 @@ function addToGoogleCalendar() {
 function renderCalendarActions() {
   // Inside the iOS app the blob/window.open ICS mechanics don't work
   // (WKWebView has no download manager) — native calendar sync in
-  // Membership → Settings replaces them, so don't render dead buttons.
+  // on the Membership tab replaces them, so don't render dead buttons.
   if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
     return `<div class="cal-actions">
       <button class="cal-btn" onclick="event.stopPropagation();openSettings('calendar')" title="Native calendar sync">Calendar sync settings</button>

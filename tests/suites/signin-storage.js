@@ -313,7 +313,8 @@ module.exports = async function (t) {
       const win = {};
       if (native) win._psycleNativeRestoreReady = new Promise((r) => { release = r; });
       const ctx = t.vm.createContext({
-        window: win, localStorage: w.store, favouriteInstructors: new Set(),
+        window: win, localStorage: w.store, favouriteInstructors: new Set(), instructors: [{ id: 55, full_name: 'Alex Hart' }],
+        announce: (m) => (w.said = w.said || []).push(m),
         renderInstrDropdown: () => { w.paints++; }, renderInstrChips() {}, updateDiscoverEmptyState() {},
         toast: (m) => w.toasts.push(m), console,
       });
@@ -361,9 +362,16 @@ module.exports = async function (t) {
     let threw = false;
     try { tap(w, '55'); } catch (e) { threw = true; }
     ok(!threw && w.toasts.length === 1 && /storage is full/.test(w.toasts[0]), 'a save that cannot be written says so instead of throwing out of the tap');
+    eq(w.said, ['Alex Hart added to your favourites'], 'the star says what it did to a screen reader (the search\'s star is a pointer mark inside a list option)');
+    w.store.setItem = (k, v) => { w.store[k] = String(v); };
+    w = world(false); w.load();
+    w.ctx.toggleFavourite('55');
+    eq([[...w.ctx.favouriteInstructors], w.said], [['55'], ['Alex Hart added to your favourites']], 'toggleFavourite without a tap event (the instructor sheet\'s star, js/features.js): the same writer');
+    w.ctx.toggleFavourite('55');
+    eq([[...w.ctx.favouriteInstructors], w.said[1]], [[], 'Alex Hart removed from your favourites'], '…and a second tap takes the star off again');
 
-    const settingsSrc = t.readSource('js/settings.js');
-    ok(/setFavourite\(sid, !favouriteInstructors\.has\(sid\)\)/.test(settingsSrc), 'the Membership star (toggleFavFromSettings) goes through setFavourite too');
+    ok(!/toggleFavFromSettings/.test(t.readSource('js/settings.js') + t.readSource('js/features.js')) && /toggleFavourite\(instr\.id\);/.test(t.readSource('js/features.js')),
+      'the instructor sheet\'s star goes through app.js toggleFavourite → setFavourite (Membership\'s own star went with its list, 2026-12-14)');
     const themeSrc = t.readSource('js/theme.js');
     ok(/_psycleNativeRestoreReady\.then\(function \(\) \{\s*var id = _resolveTheme\(\);\s*if \(document\.documentElement\.getAttribute\('data-theme'\) === id\) return;/.test(themeSrc),
       'theme.js re-applies the restored theme after the same handshake — only when it differs');

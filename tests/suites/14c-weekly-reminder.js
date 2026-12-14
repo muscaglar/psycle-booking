@@ -709,11 +709,10 @@ module.exports = async function (t) {
   t.section('Reminder: what the app says about it, everywhere');
   {
     const tabs = t.readSource('js/tabs.js');
-    t.ok(/<span class="app-row-label">Monday booking reminder<\/span>' \+\s*'<span class="app-row-detail">Mondays at 12:00 — when Psycle opens new dates<\/span>/.test(tabs), 'the Settings row: "Mondays at 12:00 — when Psycle opens new dates"');
+    t.ok(/<span class="app-row-label">Monday booking reminder<\/span>' \+\s*'<span class="app-row-detail">Mondays at 12:00 — when Psycle opens new dates<\/span>/.test(tabs), 'the Membership row: "Mondays at 12:00 — when Psycle opens new dates"');
     t.ok(/'Monday reminder on'/.test(tabs) && /'Monday reminder on'/.test(BRIDGE_SRC), 'the switch and the in-app offer give the same toast');
     t.ok(!/11:59|1159/.test(tabs + BRIDGE_SRC), 'no 11:59 left in the reminder\'s code or copy');
-    const settings = t.readSource('js/settings.js');
-    t.ok(/\(window\._nativeReminder \?\s*'<div class="settings-section" id="settingsSecReminders">/.test(settings), 'on the web the Reminders section is not built at all (js/settings.js) — unchanged');
-    t.ok(/_rowReminders\.style\.display = window\._nativeReminder \? '' : 'none';/.test(tabs), '…and Membership hides its Reminders row there');
+    t.ok(/<div class="insights-section ms-settings" id="msReminders" style="display:none">/.test(tabs), 'Membership\'s Reminders section starts hidden (the bridge loads after js/tabs.js)…');
+    t.ok(/_secReminders\.style\.display = window\._nativeReminder \? '' : 'none';/.test(tabs), '…and renderMembershipInfo shows it only in the native apps: on the web there is nothing to remind');
   }
 };

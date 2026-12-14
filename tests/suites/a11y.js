@@ -359,7 +359,6 @@ module.exports = async function (t) {
       _dismissSyncPrompt: () => { log.closers.push('sync'); els.syncPromptOverlay.remove(); },
     });
     ctx.window = ctx;
-    ctx.closeSettings = () => { log.closers.push('settings'); els.settingsOverlay.remove(); };
     ctx.closeDiagnostics = () => { log.closers.push('diag'); els.diagOverlay.remove(); };
     // The one static dialog exists (hidden) before the block runs, as in the page.
     const seat = (cls) => node({ kind: 'seat', classes: ['bike-slot', cls] });
@@ -398,18 +397,18 @@ module.exports = async function (t) {
     const w = world();
     const row = w.roleButton({ name: 'membership-row' });
     w.doc.activeElement = row;
-    const settings = w.mount(w.overlay('settingsOverlay', ['close', 'openDiag']));
+    const sync = w.mount(w.overlay('syncPromptOverlay', ['close', 'openDiag']));
     w.tick();
-    ok(w.doc.activeElement === settings.panel, 'Settings opens: focus moves onto its panel (so the dialog\'s name is read)');
-    settings.ctl.openDiag.focus();
+    ok(w.doc.activeElement === sync.panel, 'the sync prompt opens: focus moves onto its panel (so the dialog\'s name is read)');
+    sync.ctl.openDiag.focus();
     const diag = w.mount(w.overlay('diagOverlay', ['close', 'copy']));
     w.tick();
     ok(w.doc.activeElement === diag.panel, 'Diagnostics opens over it: focus moves up');
     const e = w.key('Escape');
-    eq([w.log.closers, e.defaultPrevented], [['diag'], true], 'one Escape closes Diagnostics ONLY — via closeDiagnostics — and leaves Settings up');
-    ok(w.doc.activeElement === settings.ctl.openDiag, 'focus goes back to the button that opened it, inside Settings');
+    eq([w.log.closers, e.defaultPrevented], [['diag'], true], 'one Escape closes Diagnostics ONLY — via closeDiagnostics — and leaves the prompt up');
+    ok(w.doc.activeElement === sync.ctl.openDiag, 'focus goes back to the button that opened it, inside the prompt');
     w.key('Escape');
-    eq(w.log.closers, ['diag', 'settings'], 'a second Escape closes Settings via closeSettings');
+    eq(w.log.closers, ['diag', 'sync'], 'a second Escape closes the prompt via _dismissSyncPrompt');
     ok(w.doc.activeElement === row, 'and focus returns to the row behind it');
     const idle = w.key('Escape');
     eq([w.log.closers.length, idle.defaultPrevented], [2, false], 'nothing open: Escape is left alone');
@@ -577,7 +576,7 @@ module.exports = async function (t) {
   // Tab stays inside the top overlay.
   {
     const w = world();
-    const tok = w.mount(w.overlay('settingsOverlay', ['close', 'input', 'connect']));
+    const tok = w.mount(w.overlay('diagOverlay', ['close', 'input', 'connect']));
     w.tick();
     ok(w.doc.activeElement === tok.panel, 'an overlay with an input opens on its panel, not its input (no iOS keyboard pops)');
     let e = w.key('Tab', { shiftKey: true });
@@ -593,7 +592,7 @@ module.exports = async function (t) {
     e = w.key('Tab');
     ok(e.defaultPrevented && w.doc.activeElement === tok.ctl.close, 'focus that got outside is pulled back in');
     w.key('Escape');
-    eq(w.log.closers, ['settings'], 'Escape closes it via its own closer');
+    eq(w.log.closers, ['diag'], 'Escape closes it via its own closer');
     e = w.key('Tab');
     ok(!e.defaultPrevented, 'no overlay: Tab is untouched');
   }
@@ -626,7 +625,7 @@ module.exports = async function (t) {
       pw.ctx = ctx;
       return pw;
     };
-    ['settingsOverlay', 'diagOverlay', 'instructorModalOverlay', 'historyModalOverlay', 'yearReviewOverlay'].forEach((id) => {
+    ['diagOverlay', 'instructorModalOverlay', 'historyModalOverlay', 'yearReviewOverlay'].forEach((id) => {
       const pw = promptWorld({ [id]: '' });
       pw.ctx.showHistorySyncPrompt();
       eq([pw.appended, pw.timers.length, pw.timers[0] && pw.timers[0][1]], [[], 1, 3000], '#' + id + ' is open: nothing is mounted under it — it comes back in 3s');
@@ -640,11 +639,11 @@ module.exports = async function (t) {
     pw.ctx.showHistorySyncPrompt();
     eq(pw.appended.length, 1, '…once (the prompt itself is in the registry, and is never its own reason to wait)');
     // The panel closes, the deferred call runs: now it shows.
-    pw = promptWorld({ settingsOverlay: '' });
+    pw = promptWorld({ diagOverlay: '' });
     pw.ctx.showHistorySyncPrompt();
-    pw.els.settingsOverlay.isConnected = false;
+    pw.els.diagOverlay.isConnected = false;
     pw.timers[0][0]();
-    eq(pw.appended, ['syncPromptOverlay'], 'Settings closed: the re-armed call mounts it');
+    eq(pw.appended, ['syncPromptOverlay'], 'Diagnostics closed: the re-armed call mounts it');
     // The first-run welcome: judged by its overlay, never by a missing completion
     // flag. A launch on a #bookings link skips the welcome and leaves the flag
     // unset — the newcomer who then signed in polled "busy" 40 times and was
@@ -740,12 +739,13 @@ module.exports = async function (t) {
     });
     dialogs += (src.match(/role="dialog" aria-modal="true"/g) || []).length;
   });
-  // The eight sheets / panels + confirmModal + the first-run tour + the "Your
+  // The seven sheets / panels + confirmModal + the first-run tour + the "Your
   // usual week" sheet (tabs.js; it keeps its own Escape handler and focus trap,
-  // so it is not in the key handler's list below).
-  eq(dialogs, 11, 'every sheet and panel says it is a modal dialog');
+  // so it is not in the key handler's list below). Settings was the eighth
+  // panel until 2026-12-14: its sections are on the Membership tab now.
+  eq(dialogs, 10, 'every sheet and panel says it is a modal dialog');
   ['bikeModal', 'syncPromptOverlay', 'classDetailOverlay', 'historyModalOverlay', 'instructorModalOverlay',
-    'yearReviewOverlay', 'settingsOverlay', 'diagOverlay'].forEach((id) => {
+    'yearReviewOverlay', 'diagOverlay'].forEach((id) => {
     ok(ovSrc.indexOf("['" + id + "'") !== -1, 'the key handler knows #' + id);
   });
 
@@ -757,7 +757,7 @@ module.exports = async function (t) {
   eq([p._topDialogIndex([]), p._topDialogIndex(undefined), p._topDialogIndex(null)], [-1, -1, -1], 'no dialog open → none');
   eq(p._topDialogIndex([{ z: 1000 }]), 0, 'one open → that one');
   eq(p._topDialogIndex([{ z: 1000 }, { z: 1100 }]), 1, 'a confirm (1100) over the picker (1000) → the confirm');
-  eq(p._topDialogIndex([{ z: 1000 }, { z: 300 }]), 0, 'the static picker comes FIRST in the document but sits above Settings (300): z-index wins over order');
+  eq(p._topDialogIndex([{ z: 1000 }, { z: 300 }]), 0, 'the static picker comes FIRST in the document but sits above a panel (300): z-index wins over order');
   eq(p._topDialogIndex([{ z: 250 }, { z: 250 }]), 1, 'equal layers (a profile opened from the history sheet): the later one — overlays are appended as they open');
   eq(p._topDialogIndex([{ z: NaN }, { z: 'auto' }, {}]), 2, "'auto' / unreadable z-index counts as 0, so document order decides");
   eq(p._topDialogIndex([{ z: 10000 }, { z: NaN }]), 0, '…and never beats a real layer');

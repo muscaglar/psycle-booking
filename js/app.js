@@ -6942,12 +6942,11 @@ const _OVERLAYS = [
   ['historyModalOverlay', null],
   ['instructorModalOverlay', null],
   ['yearReviewOverlay', null],
-  ['settingsOverlay', () => window.closeSettings()],
   ['diagOverlay', () => window.closeDiagnostics()],
 ];
 const _overlayStack = []; // { el, opener, close } in the order they opened — the last is on top
 
-// Seven are built on open and removed on close (present = showing); the bike
+// Six are built on open and removed on close (present = showing); the bike
 // picker is static markup toggled by `display`.
 function _overlayIsOpen(el) {
   return !!el && el.isConnected && el.style.display !== 'none';
@@ -9062,13 +9061,21 @@ function setFavourite(id, on) {
   saveFavourites(favs);
 }
 
+// The star in Discover's instructor search, and the one on an instructor's
+// sheet (js/features.js): the only places a member stars or un-stars someone
+// (2026-12-14: no list in Membership any more). `e` is the dropdown's tap.
 function toggleFavourite(id, e) {
-  e.stopPropagation();
+  if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
   const sid = String(id);
   // Direction from what the member SEES (the star they tapped), write from storage.
-  setFavourite(sid, !favouriteInstructors.has(sid));
+  const on = !favouriteInstructors.has(sid);
+  setFavourite(sid, on);
   renderInstrDropdown();
   renderInstrChips();
+  // A first favourite brings back Discover's "My favourites" quick action.
+  if (typeof updateDiscoverEmptyState === 'function') updateDiscoverEmptyState();
+  const instr = instructors.find(i => String(i.id) === sid);
+  if (instr && typeof announce === 'function') announce(instr.full_name + (on ? ' added to your favourites' : ' removed from your favourites'));
 }
 
 function applyFavouritesAsFilter() {
@@ -9129,16 +9136,20 @@ function renderInstrDropdown() {
         const n = counts ? (counts[String(i.id)] || 0) : null;
         const dim = (counts && n === 0 && !sel) ? ' dimmed' : '';
         const badge = n != null ? `<span class="instr-count">${n}</span>` : '';
-        // A combobox's listbox: each row an option with its selected state (the
-        // ✓ and the ★ are mouse-only marks inside it; Membership's stars are the
-        // accessible way to favourite), its id for aria-activedescendant.
+        // A combobox's listbox: each row an option with its selected state, its
+        // id for aria-activedescendant. The ✓ and the ★ are pointer marks inside
+        // it (a listbox option holds no control); a starred row says so in
+        // words, and an instructor's sheet has the star as a real button.
+        // The star is how a member adds or removes a favourite (2026-12-14):
+        // ☆ quiet until tapped, ★ in the favourite colour once on, a fingertip
+        // wide at the row's end (css/crisp.css 9b).
         return `<div class="instr-option${sel ? ' selected' : ''}${dim}" role="option" id="instrOpt-${i.id}" aria-selected="${sel}" data-id="${i.id}" data-idx="${idx}"
           onmousedown="event.preventDefault();toggleInstructor('${i.id}')">
           <span class="check" aria-hidden="true">${sel ? '✓' : ''}</span>
-          <span style="flex:1">${escapeHTML(i.full_name)}</span>
+          <span style="flex:1">${escapeHTML(i.full_name)}${fav ? '<span class="sr-only">, a favourite</span>' : ''}</span>
           ${badge}
-          <span class="fav-star${fav ? ' fav-on' : ''}" aria-hidden="true" title="${fav ? 'Remove favourite' : 'Add favourite'}"
-            onmousedown="event.preventDefault();toggleFavourite('${i.id}',event)">★</span>
+          <span class="fav-star${fav ? ' fav-on' : ''}" aria-hidden="true" title="${fav ? 'Remove from favourites' : 'Add to favourites'}"
+            onmousedown="event.preventDefault();toggleFavourite('${i.id}',event)">${fav ? '★' : '☆'}</span>
         </div>`;
       }).join('')
     : '<div class="instr-option" role="option" aria-disabled="true" style="color:var(--text-dim);cursor:default">No matches</div>';
@@ -13716,7 +13727,7 @@ function startOnboarding(opts) {
   if (!opts.holding) _onboardReveal();
 }
 
-// Settings → "Show the welcome again". Clears nothing: the flag stays set, so
+// Membership → Data and help → "Show the welcome again". Clears nothing: the flag stays set, so
 // leaving half-way through does not bring the welcome back at the next launch.
 function replayOnboarding() {
   startOnboarding();

@@ -67,8 +67,8 @@ module.exports = function (t) {
     const cssAll = cssFiles.map((f) => read('css/' + f)).join('\n');
     eq([/\.milestone-/.test(cssAll), /milestone-(row|badge|num|cap)/.test(tabs)], [false, false], '.milestone-row / -badge / -num / -cap: no markup, no rule');
     ok(/\n\.discover-empty-sub \{/.test(read('css/styles.css')) && /class="discover-empty-sub"/.test(page), '.discover-empty-sub stays — the signed-out line still uses it');
-    ok(/\.ms-row-sub \{/.test(read('css/redesign.css')) && (tabs.match(/class="ms-row-sub"/g) || []).length === 2,
-      '.ms-row-sub stays for the two rows that list what is inside (Reminders, Data & privacy)');
+    eq([/ms-row-sub/.test(tabs), /\.ms-row-sub\b/.test(cssAll)], [false, false],
+      '.ms-row-sub went with the rows that listed what a Settings section held (2026-12-14: the sections are on Membership itself)');
     // Spacing the deleted lines used to provide.
     const habitTitle = (tabsCss.match(/\n\.habit-title \{[^}]*\}/) || [''])[0];
     ok(/margin-bottom: var\(--space-5\);/.test(habitTitle), '.habit-title carries the gap to the cards itself (it was 4px above a subtitle)');

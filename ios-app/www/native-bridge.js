@@ -2221,7 +2221,7 @@
   var ASK_BLOCKING_IDS = [
     'bookingConfirmation', 'psycleConfirmOverlay', 'usualWeekSheet', 'classDetailOverlay',
     'syncPromptOverlay', 'onboardOverlay', 'instructorModalOverlay',
-    'historyModalOverlay', 'settingsOverlay', 'diagOverlay', 'yearReviewOverlay',
+    'historyModalOverlay', 'diagOverlay', 'yearReviewOverlay',
   ];
   function _askBlocked() {
     for (var i = 0; i < ASK_BLOCKING_IDS.length; i++) {
@@ -2284,7 +2284,7 @@
           window.toast('Class reminders on', 'success');
         }
       }
-      // Keep the Settings switch honest if the panel happens to be open.
+      // Keep Membership's reminder switch honest (a no-op off that tab).
       if (typeof window.renderReminderRow === 'function') window.renderReminderRow();
     } catch (e) {
       /* best-effort — never let the ask disturb a booking */
@@ -2373,7 +2373,7 @@
         var why = String(reason || '').replace(/[^a-z0-9-]/gi, '').slice(0, 32);
         try { window.pushAction('weekly-reminder:offer ' + (yes ? 'yes' : 'no') + ' after=' + why); } catch (e) {}
       }
-      // Keep the Settings switch honest if the panel happens to be open.
+      // Keep Membership's reminder switch honest (a no-op off that tab).
       if (typeof window.renderReminderRow === 'function') window.renderReminderRow();
     } catch (e) {
       /* best-effort — never let the ask disturb a save */

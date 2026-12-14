@@ -56,7 +56,7 @@ The six biggest files — never read one whole; find the symbol in agents/index/
 | css/crisp.css (~4,200) | The Crisp Colour layer, in marked sections `crisp:9a-foundation` … `crisp:9e-stats-membership` |
 | css/styles.css (~2,900) | Core layout, the older class-card / booking UI rules, desktop layout, the first-run welcome (`.onboard-*`) |
 | ios-app/www/native-bridge.js (~2,650) | The native bridge, loaded by the iPhone AND the Android app: storage mirror, haptics, calendar, notifications, widget snapshot |
-| js/settings.js (~2,200) | Settings panel, the favourite-instructors list, bike prefs, next-class pill, calendar-sync UI, export / import |
+| js/settings.js (~2,100) | Membership's settings sections (`renderSettingsSections`, `openSettings`), bike prefs, next-class pill, calendar-sync UI, export / import, Diagnostics |
 
 ## Reading guide
 One row per file; the generated index is one row, and agents/index/README.md lists its files. A name with no folder is in agents/architecture/ (the former CLAUDE.md, moved verbatim — section titles unchanged). ≈ tokens = bytes ÷ 4: what the file costs to read whole — and you rarely need to: each architecture file is cut into "###" sections, one per mechanism, so `grep -n "^###" <file>` and read the one you need.

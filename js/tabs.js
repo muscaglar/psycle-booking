@@ -179,37 +179,61 @@
     var membershipPanel = document.createElement('div');
     membershipPanel.id = 'tab-membership';
     membershipPanel.className = 'tab-panel';
-    // Membership = the user's relationship with Psycle: plan, usage,
-    // and their favourite instructors. App-focused settings
-    // (reminders, calendar, data) live in the Settings panel.
+    // Membership = the member's plan and usage, then every setting, ON this
+    // screen: there is no Settings panel (the owner, 2026-12-14: "lets show all
+    // of these on this screen. No other modal or hidden menu please."). The
+    // favourite instructors are starred in Discover's instructor search.
     membershipPanel.innerHTML =
       '<div id="membershipSignin" class="tab-empty" style="display:none"></div>' +
       // Who and their plan (one card: name, plan, period, usage), then what
-      // it costs per class, then the instructors they follow (2026-12-13, P14:
-      // the settings come after what is theirs, and Sign out closes the list,
-      // just above the about block).
+      // it costs per class, then the settings (2026-12-13, P14: the settings
+      // come after what is theirs, and Sign out closes the list, just above the
+      // about block).
       '<div id="membershipInfo" class="insights-section" style="display:none"></div>' +
       '<div id="costSection" class="cost-section" style="display:none"></div>' +
-      '<div class="insights-section">' +
-        '<div class="insights-title" role="heading" aria-level="3">Favourite instructors</div>' +
+      // The settings, each a section of its own (js/settings.js fills them:
+      // renderSettingsSections, on every visit to this tab). Reminders and
+      // Calendar sync exist only in the native apps: renderMembershipInfo shows
+      // or hides those two per render — not here, as the bridge loads after
+      // this file.
+      '<div class="insights-section ms-settings" id="msReminders" style="display:none">' +
+        '<div class="insights-title" role="heading" aria-level="3">Reminders</div>' +
+        '<div class="section-card"><div id="reminderRow"></div></div>' +
+      '</div>' +
+      '<div class="insights-section ms-settings" id="msBike">' +
+        '<div class="insights-title" role="heading" aria-level="3">Bike / spot preferences</div>' +
         '<div class="section-card">' +
-          '<div class="favs-list favs-list-short" id="favListMine"></div>' +
-          '<div class="favs-group-label" id="favBookedLabel" style="margin-top:16px">Taken a class with</div>' +
-          '<div class="favs-list favs-list-short" id="favListBooked"></div>' +
-          '<div class="favs-group-label" style="margin-top:16px">Search all instructors</div>' +
-          '<input class="favs-search" id="favSearch" placeholder="Type a name…" oninput="filterFavList()">' +
-          '<div class="favs-list" id="favListSearch" style="display:none"></div>' +
+          '<select class="bike-pref-studio-select" id="bikePrefStudio" aria-label="Studio" onchange="renderBikePrefGrid()">' +
+            '<option value="">Select a studio…</option>' +
+          '</select>' +
+          // Swatches mirror .bike-pref-svg-slot in css/settings.css (same
+          // tokens, avoid dashed) so the legend matches the map. Hidden until
+          // there is a map to read it against: renderBikePrefGrid shows it
+          // only when it draws one (P10).
+          '<div class="bike-pref-legend" id="bikePrefLegend" hidden>' +
+            '<span><i style="background:var(--bg-input);border:1px solid var(--border-light)"></i> Neutral</span>' +
+            '<span><i style="background:var(--badge-highlight-bg);border:1px solid var(--badge-highlight-text)"></i> Prefer</span>' +
+            '<span><i style="background:var(--badge-full-bg);border:1px dashed var(--badge-full-text)"></i> Avoid</span>' +
+          '</div>' +
+          '<div id="bikePrefGrid" class="bike-pref-grid" style="display:none"></div>' +
         '</div>' +
       '</div>' +
-      // Settings list — each row opens the Settings panel AT its own section,
-      // and promises only what that section holds ("Default studio", "waitlist
-      // alerts" and "clear local data" existed nowhere). Reminders / Calendar
-      // sync are iOS-only: renderMembershipInfo shows or hides those two rows.
-      '<div class="ms-list">' +
-        '<button class="ms-row" onclick="openSettings(\'bike\')"><span class="ms-row-text"><span class="ms-row-label">Bike / spot preferences</span></span><span class="ms-row-chev">›</span></button>' +
-        '<button class="ms-row" id="msRowReminders" onclick="openSettings(\'reminders\')"><span class="ms-row-text"><span class="ms-row-label">Reminders</span><span class="ms-row-sub">Monday booking · before each class</span></span><span class="ms-row-chev">›</span></button>' +
-        '<button class="ms-row" id="msRowCalendar" onclick="openSettings(\'calendar\')"><span class="ms-row-text"><span class="ms-row-label">Calendar sync</span></span><span class="ms-row-chev">›</span></button>' +
-        '<button class="ms-row" onclick="openSettings(\'data\')"><span class="ms-row-text"><span class="ms-row-label">Data &amp; privacy</span><span class="ms-row-sub">Export · import · bug report</span></span><span class="ms-row-chev">›</span></button>' +
+      '<div class="insights-section ms-settings" id="msCalendar" style="display:none">' +
+        '<div class="insights-title" role="heading" aria-level="3">Calendar sync</div>' +
+        '<div class="section-card"><div id="calendarSyncPanel" class="cal-sync-panel">Loading calendars…</div></div>' +
+      '</div>' +
+      // Data and help: rows, as this tab draws a list. The welcome opens over
+      // this tab and clears nothing (app.js replayOnboarding).
+      '<div class="insights-section ms-settings" id="msData">' +
+        '<div class="insights-title" role="heading" aria-level="3">Data and help</div>' +
+        '<div class="ms-list">' +
+          '<button type="button" class="ms-row" onclick="exportSettings()"><span class="ms-row-text"><span class="ms-row-label">Export settings</span></span><span class="ms-row-chev" aria-hidden="true">›</span></button>' +
+          '<button type="button" class="ms-row" onclick="document.getElementById(\'settingsImportFile\')?.click()"><span class="ms-row-text"><span class="ms-row-label">Import settings</span></span><span class="ms-row-chev" aria-hidden="true">›</span></button>' +
+          '<input type="file" id="settingsImportFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="importSettings(this)">' +
+          '<button type="button" class="ms-row" onclick="downloadBugReport()"><span class="ms-row-text"><span class="ms-row-label">Bug report</span></span><span class="ms-row-chev" aria-hidden="true">›</span></button>' +
+          '<button type="button" class="ms-row" onclick="openPrivacyPolicy()"><span class="ms-row-text"><span class="ms-row-label">Privacy policy</span></span><span class="ms-row-chev" aria-hidden="true">›</span></button>' +
+          '<button type="button" class="ms-row" onclick="if(typeof replayOnboarding===\'function\')replayOnboarding()"><span class="ms-row-text"><span class="ms-row-label">Show the welcome again</span></span><span class="ms-row-chev" aria-hidden="true">›</span></button>' +
+        '</div>' +
       '</div>' +
       // Support Psync: optional tips through the store's own in-app purchase. Hidden until renderSupportPsync()
       // finds the native plugin AND the store returns at least one of the three products: never in the web app.
@@ -331,7 +355,7 @@
     if (tab === 'membership') {
       renderMembershipInfo();
       renderCostTracker();
-      if (typeof filterFavList === 'function') filterFavList();
+      if (typeof renderSettingsSections === 'function') renderSettingsSections();
     }
   };
 
@@ -407,7 +431,6 @@
       updateTabBadge();
       renderWeekView();
       _repaintMembership();
-      if (_currentTab === 'membership' && typeof filterFavList === 'function') filterFavList();
       // Stats' hero follows the session too, and a sign-out has no
       // bookings:loaded to repaint it.
       if (_currentTab === 'stats') renderInsights();
@@ -3001,15 +3024,15 @@
       (typeof getBearerToken === 'function' && !!getBearerToken());
     if (_signOut) _signOut.style.display = _hasSession ? '' : 'none';
 
-    // Two Settings rows lead to sections only the iOS app has (on the web the
-    // Reminders section is empty and there is no Calendar section). Decided
-    // here, per render and before the signed-out return — not in the template:
-    // the bridge loads after this file, so a template-time check would hide
-    // them in the app as well.
-    var _rowReminders = document.getElementById('msRowReminders');
-    if (_rowReminders) _rowReminders.style.display = window._nativeReminder ? '' : 'none';
-    var _rowCalendar = document.getElementById('msRowCalendar');
-    if (_rowCalendar) _rowCalendar.style.display = (typeof window.psycleListCalendars === 'function') ? '' : 'none';
+    // Two settings sections exist only in the native apps (on the web there
+    // are no reminders and no calendar to sync). Decided here, per render and
+    // before the signed-out return — not in the template: the bridge loads
+    // after this file, so a template-time check would hide them in the app
+    // as well.
+    var _secReminders = document.getElementById('msReminders');
+    if (_secReminders) _secReminders.style.display = window._nativeReminder ? '' : 'none';
+    var _secCalendar = document.getElementById('msCalendar');
+    if (_secCalendar) _secCalendar.style.display = (typeof window.psycleListCalendars === 'function') ? '' : 'none';
     renderSupportPsync();
 
     var sub = (typeof _activeSubscription !== 'undefined') ? _activeSubscription : null;
@@ -3371,8 +3394,8 @@
     return { projected: projected, projectedCost: projectedCost, daysElapsed: daysElapsed, totalDays: totalDays, verdict: verdict };
   }
 
-  // The reminder row renders inside the Settings panel, which settings.js
-  // builds — expose so it can trigger it after opening.
+  // The reminder row renders in Membership's Reminders section: settings.js
+  // (renderSettingsSections) and the bridge repaint it through this.
   window.renderReminderRow = renderReminderRow;
 
   // ── Weekly reminder row (the native apps only — needs the native bridge) ──
@@ -3436,8 +3459,8 @@
   }
 
   // Back from iOS Settings — where a blocked row sends people — nothing else
-  // repaints it, so it would keep showing the old answer. (No-op unless the
-  // Settings panel is open.)
+  // repaints it, so it would keep showing the old answer. (No-op on the web:
+  // there is no row there.)
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') renderReminderRow();
   });

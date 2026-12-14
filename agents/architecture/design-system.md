@@ -38,7 +38,7 @@ tokens instead. ios-app/build.js discovers it and the fonts by itself. Marked se
   Bookings; see Key Patterns → The class card). `crisp:9c-sheets` — class sheet, seat picker, dialogs, Booked sheet,
   Find similar, instructor / history modals, banners. `crisp:9d-bookings` — what a held class adds, usage bars, More
   menu, usual week, next-class pill. `crisp:9e-stats-membership` — Stats, Membership, the
-  ONE neutral rank recipe (9e.5), Settings panel, welcome — and the TAB HERO ("Nothing booked — yet", Sign in, Can't
+  ONE neutral rank recipe (9e.5), the panel chrome (Diagnostics) and Membership's settings sections, welcome — and the TAB HERO ("Nothing booked — yet", Sign in, Can't
   reach Psycle), keyed on its host CLASS `.tab-empty` (`#bookingsEmpty`, `#statsEmpty`, `#membershipSignin`), never on
   a host id: scoped by id, Bookings was missed once (tests/suites/9f-one-card.js).
 - An id-scoped rule here outranks the older sheets' STATE rules too: the desktop grid on `#tab-bookings

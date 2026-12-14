@@ -6,7 +6,7 @@
  * modals, and scaffolds push notification watchlists for full classes.
  *
  * Depends on: app.js (submitBooking, confirmUnbook, eventCard, _eventCache, etc.),
- *             security.js (escapeHTML), settings.js (toggleFavFromSettings)
+ *             security.js (escapeHTML), app.js (toggleFavourite)
  * Exposes on window:
  *   openHistoryModal, requestNotificationPermission,
  *   _features_openInstructorModal, _features_filterByInstructor,
@@ -457,12 +457,13 @@
     return null;
   }
 
-  // ★ in the profile's header row, between the name and the ×: the Membership
-  // tab's own control (.favs-star) driven by its own writer, so a star set here
-  // is THE star. A star is the only mark a member can put on an instructor. No
-  // ids in inline handlers — the overlay's one click listener reads data-*.
+  // ★ in the profile's header row, between the name and the ×, written by the
+  // same writer as the star in Discover's instructor search (app.js
+  // toggleFavourite), so a star set here is THE star. A star is the only mark
+  // a member can put on an instructor. No ids in inline handlers — the
+  // overlay's one click listener reads data-*.
   function instructorFavHtml(instrId) {
-    if (typeof window.toggleFavFromSettings !== 'function') return '';
+    if (typeof toggleFavourite !== 'function') return '';
     const isFav = (typeof favouriteInstructors !== 'undefined' && favouriteInstructors) ? favouriteInstructors.has(String(instrId)) : false;
     const words = isFav ? 'Remove from favourites' : 'Add to favourites';
     return `<button type="button" class="favs-star${isFav ? ' is-fav' : ''}" data-instr-fav="1" aria-pressed="${isFav}" title="${words}" aria-label="${words}"></button>`;
@@ -610,7 +611,7 @@
       }
       const fav = el.closest('[data-instr-fav]');
       if (!instr || !fav) return;
-      window.toggleFavFromSettings(instr.id);
+      toggleFavourite(instr.id);
       // Repaint from the store that writer just changed (the tapped button is
       // replaced in place, so hand the focus to its successor).
       fav.insertAdjacentHTML('afterend', instructorFavHtml(instr.id));

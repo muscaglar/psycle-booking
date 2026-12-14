@@ -81,10 +81,11 @@ module.exports = async function (t) {
   t.section('Release polish: the privacy policy is in the app; Diagnostics is not advertised');
   {
     const settings = read('js/settings.js');
-    const data = between(settings, '\'<div class="settings-section" id="settingsSecData">\' +', 'Show the welcome again', 'the Data section');
-    ok(/onclick="openPrivacyPolicy\(\)">Privacy policy<\/button>/.test(data), 'Settings → Data has a "Privacy policy" button');
-    ok(!/Open diagnostics/.test(settings) && !/settings-section-title"[^>]*>Diagnostics</.test(settings), 'no Settings section advertises Diagnostics');
-    ok(/onclick="downloadBugReport\(\)">Bug report<\/button>/.test(data), 'the member\'s own route to the same facts, Bug report, is still there');
+    const tabs = read('js/tabs.js');
+    const data = between(tabs, '\'<div class="insights-section ms-settings" id="msData">\' +', 'Show the welcome again', 'the Data section');
+    ok(/onclick="openPrivacyPolicy\(\)"><span class="ms-row-text"><span class="ms-row-label">Privacy policy<\/span>/.test(data), 'Membership → Data and help has a "Privacy policy" row');
+    ok(!/Open diagnostics/.test(settings + tabs) && !/settings-section-title"[^>]*>Diagnostics</.test(settings) && !/>Diagnostics</.test(tabs), 'no settings section advertises Diagnostics');
+    ok(/onclick="downloadBugReport\(\)"><span class="ms-row-text"><span class="ms-row-label">Bug report<\/span>/.test(data), 'the member\'s own route to the same facts, Bug report, is still there');
 
     const block = between(settings, "  var PRIVACY_POLICY_URL = ", '  var _diagReportText = null;', 'the privacy + five-tap block');
     const run = (native) => {

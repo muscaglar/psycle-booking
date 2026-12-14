@@ -141,10 +141,11 @@ module.exports = function (t) {
 
   t.section('9f: the favourite STAR has ONE look, keyed on its own class — and it is the only mark on an instructor');
   {
-    // Membership's rows and the instructor profile print the same star. (They also printed six grade buttons,
-    // S to F, and a grade tile rode after an instructor's name on every card: retired in September 2026.)
+    // The instructor profile prints the star button (Membership's rows printed it too, until 2026-12-14; they
+    // also printed six grade buttons, S to F, and a grade tile rode after an instructor's name on every card:
+    // retired in September 2026). Discover's instructor search draws its own mark, .fav-star, in a list option.
     const prints = (src) => /class="favs-star[$'" ]/.test(src);
-    eq([prints(t.readSource('js/settings.js')), prints(t.readSource('js/features.js'))], [true, true], 'both hosts print .favs-star');
+    eq([prints(t.readSource('js/settings.js')), prints(t.readSource('js/features.js'))], [false, true], 'the instructor profile prints .favs-star (the Membership list that did too is gone)');
     const crispRules = rulesOf(crispAll);
     const star = crispRules.filter(([sel]) => subjectClasses(sel).indexOf('.favs-star') !== -1);
     const scoped = star.map((r) => r[0]).filter((sel) => spec(sel)[0] !== 0 || /\.instructor-|\.favs-row/.test(sel));

@@ -939,6 +939,23 @@ body.disc-signed-out #controlsPanel { display: none; }
 .cat-pill.active .pill-count { background: transparent; color: inherit; }
 /* The instructor list's match count reads as the studio and class-type counts
    above it (styles.css still gives .instr-count 9px, opacity 0.65). */
+/* The star: how a member adds or removes a favourite (2026-12-14). Quiet until
+   tapped (☆ in the third ink), ★ in the favourite colour once on; a fingertip
+   wide and as tall as the row, at its very end. */
+.instr-option .fav-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: var(--tap-min);
+  min-height: var(--tap-min);
+  margin: calc(var(--space-3) * -1) calc(var(--space-5) * -1) calc(var(--space-3) * -1) 0;
+  padding: 0;
+  color: var(--ink-3);
+  font-size: var(--type-title);
+  line-height: 1;
+}
+.instr-option .fav-star.fav-on { color: var(--fav); }
 .instr-option .instr-count {
   display: inline-flex;
   align-items: center;
@@ -4054,7 +4071,6 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
    then a role size (P21). */
 .ms-row, .year-review-btn { font: inherit; }
 .ms-row { min-height: var(--tap-lg); border-bottom: var(--hairline) solid var(--line); font-size: var(--type-body); }
-.ms-row-sub { font-size: var(--type-meta); color: var(--text-muted); }
 .ms-row-chev { color: var(--text-ghost); }
 .ms-support-note { font-size: var(--type-meta); color: var(--text-muted); }
 .ms-row-price { color: var(--text); }
@@ -4070,32 +4086,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   font-size: var(--type-body);
   font-weight: var(--weight-strong);
 }
-#tab-membership .favs-group-label { font-size: var(--type-meta); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
-#tab-membership .favs-list { gap: 0; }
-#tab-membership .favs-list-short { max-height: calc(var(--space-12) * 7); padding: 0; border: 0; border-radius: 0; background: none; }
-/* The name gets the width it needs; the star wraps under it on a narrow phone. */
-#tab-membership .favs-row { flex-wrap: wrap; row-gap: var(--space-2); padding: var(--space-4) 0; border-bottom: var(--hairline) solid var(--line); }
-#tab-membership .favs-row:last-child { border-bottom: 0; }
-#tab-membership .favs-name { flex: 1 1 calc(100% - var(--tap-min) - var(--space-4)); font-size: var(--type-body); font-weight: var(--weight-label); }
-@media (min-width: 641px) {
-  #tab-membership .favs-row { flex-wrap: nowrap; }
-  #tab-membership .favs-name { flex: 1 1 auto; }
-}
-#tab-membership .favs-empty { font-size: var(--type-meta); }
-#tab-membership .favs-search {
-  min-height: var(--tap-min);
-  margin-bottom: var(--space-3);
-  padding: 0 var(--space-8);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 var(--hairline) var(--line);
-  font-family: var(--font-body);
-  font-size: var(--type-field);
-}
-#tab-membership .favs-search:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
-/* The favourite star has ONE look, keyed on its own class: Membership's rows (js/settings.js) and the
-   instructor profile (js/features.js instructorFavHtml) print the same button, and a host only says where it
+/* The favourite star button has ONE look, keyed on its own class: the instructor profile
+   (js/features.js instructorFavHtml) prints it, and a host only says where it
    sits (css/features.css `.instructor-modal .modal-header .favs-star`). A fingertip-sized hit area: it
    reaches up and down to --tap-min. */
 .favs-star { width: var(--tap-min); height: var(--tap-min); margin-left: calc(var(--space-4) * -1); font-size: var(--type-mark-lg); }
@@ -4127,7 +4119,7 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 }
 .tab-empty .tab-empty-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
-/* ── 9e.7 Settings panel chrome ──────────────────────────────────── */
+/* ── 9e.7 The panel chrome (Diagnostics, the one panel left) and Membership's settings ── */
 .settings-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .settings-panel { border: 0; border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
 .settings-header { padding: var(--space-5) var(--space-5) var(--space-5) var(--space-9); border-bottom: var(--hairline) solid var(--line); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
@@ -4161,43 +4153,18 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 .settings-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .settings-section { padding: var(--space-8) var(--space-9); border-bottom: var(--hairline) solid var(--line); }
 .settings-panel .settings-section-title { margin-bottom: var(--space-5); font-size: var(--type-title); letter-spacing: 0; text-transform: none; color: var(--text-heading); }
-.settings-panel .app-row { min-height: var(--tap-lg); border: 0; border-radius: var(--radius-chip); background: var(--sunken); }
-.settings-panel .app-row-label { font-size: var(--type-body); font-weight: var(--weight-strong); }
-.settings-panel .app-row-detail { font-size: var(--type-meta); color: var(--text-muted); white-space: normal; }
-.settings-panel .app-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-/* Data and Help (P10): rows, as on Membership — the panel is the surface, so
-   the list is the rows alone, a hairline between them, the chevron drawn here
-   (the label stays the button's last text). */
-.settings-panel .ms-list.settings-actions {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  overflow: visible;
-}
-.settings-panel .settings-actions > .ms-row {
-  min-height: var(--tap-lg);
-  padding: 0;
-  border-bottom: var(--hairline) solid var(--line);
-  background: none;
-  color: var(--text);
-  font-size: var(--type-body);
-  font-weight: var(--weight-strong);
-}
-.settings-panel .settings-actions > .ms-row:last-of-type { border-bottom: 0; }
-.settings-panel .settings-actions > .ms-row::after {
-  content: '›';
-  flex: none;
-  color: var(--text-ghost);
-  font-size: var(--type-heading);
-  font-weight: var(--weight-copy);
-  line-height: 1;
-}
-.settings-panel .settings-actions > .ms-row:active { background: var(--surface-2); }
-.settings-panel .app-advanced { gap: var(--space-3); padding: 0; }
-.settings-panel .app-advanced-btn {
+/* Membership's settings sections (2026-12-14: on the tab itself, no panel — js/tabs.js
+   .ms-settings): the reminder switches, the bike / spot map, Calendar sync. */
+.ms-settings .section-card { display: flex; flex-direction: column; gap: var(--space-5); }
+/* The reminder switches sit ON the card, a hairline between them (one surface, P21: no sunken
+   well inside it). */
+.ms-settings .app-row { min-height: var(--tap-lg); margin: 0; padding: var(--space-4) 0; border: 0; border-bottom: var(--hairline) solid var(--line); border-radius: 0; background: transparent; }
+.ms-settings .app-row:last-child { border-bottom: 0; }
+.ms-settings .app-row-label { font-size: var(--type-body); font-weight: var(--weight-strong); }
+.ms-settings .app-row-detail { font-size: var(--type-meta); color: var(--text-muted); white-space: normal; }
+.ms-settings .app-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.ms-settings .app-advanced { gap: var(--space-3); padding: 0; }
+.ms-settings .app-advanced-btn {
   min-height: var(--tap-min);
   padding: 0 var(--space-8);
   border-radius: var(--radius-full);
@@ -4208,8 +4175,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   font-weight: var(--weight-strong);
   text-decoration: none;
 }
-.settings-panel .app-advanced-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-.settings-panel .bike-pref-studio-select {
+.ms-settings .app-advanced-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.ms-settings .bike-pref-studio-select {
   min-height: var(--tap-min);
   padding: 0 var(--space-8);
   border: 0;
@@ -4219,20 +4186,20 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   font-family: var(--font-body);
   font-size: var(--type-field);
 }
-/* Its ring is the box-shadow (no border for select:focus to colour): focus turns it to the ink, as #tab-membership .favs-search does. */
-.settings-panel .bike-pref-studio-select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
-.settings-panel .bike-pref-legend { font-size: var(--type-meta); color: var(--text-muted); }
-.settings-panel .bike-pref-legend i { border-radius: var(--radius-full); }
-.settings-panel .bike-pref-grid { border: 0; border-radius: var(--radius-chip); background: var(--sunken); }
+/* Its ring is the box-shadow (no border for select:focus to colour): focus turns it to the ink, as the other fields do. */
+.ms-settings .bike-pref-studio-select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
+.ms-settings .bike-pref-legend { font-size: var(--type-meta); color: var(--text-muted); }
+.ms-settings .bike-pref-legend i { border-radius: var(--radius-full); }
+.ms-settings .bike-pref-grid { border: 0; border-radius: var(--radius-chip); background: var(--sunken); }
 /* The preference map's seats as the picker draws them (#bikeSvg .bike-slot): round, numbered in the
    display face, so the round legend swatches match the map again. A CSS declaration beats the rects'
    rx attribute. */
-.settings-panel .bike-pref-svg-slot rect { rx: var(--radius-full); ry: var(--radius-full); }
-.settings-panel .bike-pref-svg-slot text { font-family: var(--font-display); font-size: var(--type-meta); font-weight: var(--weight-heading); font-variant-numeric: tabular-nums; }
-/* Calendar sync (the native apps): the same rows, pill select and hint size as the rest of the panel.
+.ms-settings .bike-pref-svg-slot rect { rx: var(--radius-full); ry: var(--radius-full); }
+.ms-settings .bike-pref-svg-slot text { font-family: var(--font-display); font-size: var(--type-meta); font-weight: var(--weight-heading); font-variant-numeric: tabular-nums; }
+/* Calendar sync (the native apps): the same rows, pill select and hint size as the other sections.
    Its two actions are .app-advanced-btn pills (js/settings.js renderCalendarSync). */
-.settings-panel .cal-sync-row { text-transform: none; letter-spacing: 0; font-size: var(--type-body); font-weight: var(--weight-strong); color: var(--text); }
-.settings-panel .cal-sync-row select {
+.ms-settings .cal-sync-row { text-transform: none; letter-spacing: 0; font-size: var(--type-body); font-weight: var(--weight-strong); color: var(--text); }
+.ms-settings .cal-sync-row select {
   min-height: var(--tap-min);
   padding: 0 var(--space-6);
   border: 0;
@@ -4244,8 +4211,8 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   font-size: var(--type-body);
   font-weight: var(--weight-copy);
 }
-.settings-panel .cal-sync-row select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
-.settings-panel .cal-sync-hint { font-size: var(--type-meta); }
+.ms-settings .cal-sync-row select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
+.ms-settings .cal-sync-hint { font-size: var(--type-meta); }
 @media (max-width: 640px) {
   .settings-panel, .settings-header { border-radius: 0; }
   .settings-panel { box-shadow: none; }

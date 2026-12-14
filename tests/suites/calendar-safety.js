@@ -689,7 +689,7 @@ module.exports = async function (t) {
   {
     const fresh = settings({ list: (opts) => (opts && opts.ask === false ? null : [{ id: 'psy', title: 'Psycle' }]) });
     await fresh.p.renderCalendarSync();
-    t.eq(fresh.log.listAsked, [false], 'a plain render (Bike, Reminders, Data, a bare openSettings) only READS the permission');
+    t.eq(fresh.log.listAsked, [false], 'a plain render (a visit to Membership, a bare openSettings) only READS the permission');
     t.ok(/<button class="app-advanced-btn" onclick="onCalendarAskAccess\(this\)">Choose a calendar…<\/button>/.test(fresh.panel.innerHTML) && !/<select/.test(fresh.panel.innerHTML),
       'never asked → one "Choose a calendar…" button, no list to pick from');
     const btn = { disabled: false };
@@ -697,8 +697,11 @@ module.exports = async function (t) {
     t.eq(fresh.log.listAsked, [false, true], 'its tap is the in-app yes: that render may ask');
     t.ok(/<option value="psy">Psycle<\/option>/.test(fresh.panel.innerHTML) && btn.disabled === false, '…and the calendars it can now see are offered');
     await fresh.p.renderCalendarSync(true);
-    t.eq(fresh.log.listAsked[2], true, 'renderCalendarSync(true), the Calendar sync row, asks');
-    t.ok(/renderCalendarSync\(section === 'calendar'\)/.test(t.readSource('js/settings.js')), 'openSettings asks only when the Calendar sync row opened it');
+    t.eq(fresh.log.listAsked[2], true, 'renderCalendarSync(true), My Bookings\' "Calendar sync settings", asks');
+    const settingsSrc = t.readSource('js/settings.js');
+    t.ok(/if \(section === 'calendar'\) window\.renderSettingsSections\(true\);/.test(settingsSrc) && /return renderCalendarSync\(ask === true\);/.test(settingsSrc) &&
+      /if \(typeof renderSettingsSections === 'function'\) renderSettingsSections\(\);/.test(t.readSource('js/tabs.js')),
+      'openSettings asks only when it was asked for Calendar sync; a visit to the Membership tab renders without asking');
 
     const on = settings();
     on.window.onCalendarSyncToggle({ checked: true });
