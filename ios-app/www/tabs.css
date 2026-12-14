@@ -1305,8 +1305,10 @@
      takes no taps. The scroller grows into the room it leaves — the sticky day
      strip and Stats switcher rise with it — and is given the same room back at
      its foot, so the end of a list never clamps (a clamp reads as a scroll up). */
-  header { transition: margin-top var(--transition-base); }
-  header > * { transition: opacity var(--transition-base); }
+  /* Slower than a control's flick of state: the whole list moves with it
+     (the owner, 2026-12-14: the motion was "too drastic" at 0.15s). */
+  header { transition: margin-top var(--transition-spring); }
+  header > * { transition: opacity var(--transition-spring); }
   body.header-away header { margin-top: calc(env(safe-area-inset-top) - var(--header-shift)); }
   body.header-away header > * { opacity: 0; pointer-events: none; }
   body.header-away .tab-content::after {

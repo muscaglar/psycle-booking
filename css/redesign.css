@@ -104,7 +104,7 @@ header h1::after { content: none; } /* drop the old accent full-stop */
   background: var(--accent, #1f6f5c); color: var(--accent-ink, #fff);
 }
 .controls-count[hidden],
-.controls.filters-collapsed .controls-count { display: none; }
+.controls-toggle[aria-expanded="false"] .controls-count { display: none; }
 /* (No chevron on the bar: Discover carries none. Its leading sliders mark and
    its lit open state are drawn in css/crisp.css.) */
 
@@ -127,8 +127,9 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 }
 .filter-chip-label { min-width: 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter-chip-x { flex: none; font-size: var(--text-2xl); font-weight: var(--weight-copy); line-height: 1; color: var(--ink, #17181c); }
-/* Open panel: its own pills show what is on; the count and "Clear" stay. */
-.controls:not(.filters-collapsed) .filter-chip { display: none; }
+/* Open panel: its own pills show what is on, so the row of chips is not drawn
+   at all (no empty band over "Time"); the count and "Clear" stay, in the bar. */
+.controls:not(.filters-collapsed) > .controls-summary { display: none; }
 .controls-clear {
   position: relative; flex: none; margin-left: auto;
   height: 36px; padding: 0 var(--space-1);
@@ -145,6 +146,25 @@ header h1::after { content: none; } /* drop the old accent full-stop */
 }
 .controls-toggle:focus-visible, .filter-chip:focus-visible, .controls-clear:focus-visible {
   outline: 2px solid var(--accent, #1f6f5c); outline-offset: 2px;
+}
+/* Discover's Filters bar sits here, right of the wordmark (2026-12-14, the
+   owner: "make use of the header"). The wordmark never gives way; the bar never
+   wraps — the range's words shorten first (an ellipsis). Away from Discover,
+   and over the signed-out hero, it is not drawn (body classes: js/tabs.js
+   switchTab, js/app.js _markSignedOutDiscover). */
+header .brand { flex: none; }
+header .header-right { min-width: 0; }
+header .controls-bar { flex-wrap: nowrap; justify-content: flex-end; min-width: 0; }
+header .date-range-btn { flex: 0 1 auto; min-width: 0; }
+header .date-range-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body.tab-off-discover header .controls-bar,
+body.disc-signed-out header .controls-bar { display: none; }
+@media (max-width: 640px) {
+  /* A phone: Filters is its sliders mark alone (its name stays "Filters" /
+     "Filters, 2 active"); open, the count rides on the mark's corner. */
+  header .controls-toggle-label { display: none; }
+  header .controls-toggle { width: var(--tap-min); padding: 0; justify-content: center; }
+  header .controls-toggle .controls-count { position: absolute; top: calc(var(--space-1) * -1); right: calc(var(--space-1) * -1); }
 }
 @media (max-width: 1023px) {
   .controls.filters-collapsed > .controls-body { display: none; }

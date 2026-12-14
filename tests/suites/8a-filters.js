@@ -125,7 +125,9 @@ module.exports = function (t) {
     };
     const bar = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus(opts) { w.focused.push(['bar', opts]); doc.activeElement = this; } };
     const count = { textContent: 'stale', hidden: false };
-    const els = { controlsSummary: summary, controlsToggle: bar, controlsCount: count };
+    // "Clear", in the bar beside Filters (2026-12-14): hidden in the markup.
+    const clear = { hidden: true };
+    const els = { controlsSummary: summary, controlsToggle: bar, controlsCount: count, controlsClear: clear };
     // The panel, as far as "Clear" can see it: collapsed unless o.open.
     if (o.open !== undefined) els.controlsPanel = { classList: { contains: (c) => c === 'filters-collapsed' && !o.open } };
     doc.getElementById = (id) => (o.noSummary && id === 'controlsSummary' ? null : els[id] || null);
@@ -148,7 +150,7 @@ module.exports = function (t) {
       removeInstructor: (id) => { w.calls.push('removeInstructor:' + id + ' (left: ' + [...ctx.selectedInstructors].filter((x) => x !== String(id)).join() + ')'); ctx.selectedInstructors.delete(String(id)); },
     });
     t.vm.runInContext(repaint + '\n' + chrome, ctx, { filename: 'js/app.js[filter summary]' });
-    Object.assign(w, { ctx, doc, summary, bar, count });
+    Object.assign(w, { ctx, doc, summary, bar, count, clear });
     return w;
   };
   const chipTags = (w) => w.summary.innerHTML.match(/<button [^>]*class="filter-chip"[^>]*>/g) || [];
@@ -169,7 +171,7 @@ module.exports = function (t) {
       'one real <button> per filter: kind + id as data, a spoken name that says what a tap does');
     ok(chipTags(w).every((tag) => /^<button type="button"/.test(tag) && /onclick="removeFilterChip\(this\)"/.test(tag)), 'each chip is a button that hands ITSELF to removeFilterChip (no id is quoted into a handler)');
     ok(/<span class="filter-chip-label">Bank<\/span><span class="filter-chip-x" aria-hidden="true">×<\/span>/.test(w.summary.innerHTML), 'label and × are separate spans: the label can truncate, the × cannot be pushed out');
-    ok(/<button type="button" class="controls-clear" onclick="clearFilters\(\)"[^>]*>Clear<\/button>$/.test(w.summary.innerHTML), '"Clear" follows the chips and reuses clearFilters');
+    ok(w.clear.hidden === false && !/controls-clear/.test(w.summary.innerHTML), '"Clear" is shown in the bar, in line with Filters (the owner, 2026-12-14) — the row of chips holds only chips');
 
     const before = w.writes;
     w.ctx.updateFiltersSummary();
@@ -220,14 +222,14 @@ module.exports = function (t) {
     eq(W(1, null), true, 'no state given: the mode is unknown, so not the default week — Clear stays (never a filter with no way out)');
 
     // The painter passes the page's own state.
-    const clearIn = (w) => /class="controls-clear"/.test(w.summary.innerHTML);
+    const clearIn = (w) => w.clear.hidden === false && !/controls-clear/.test(w.summary.innerHTML);
     let w = world({ mode: 'week', open: false });
     w.ctx.selectedLocations.add('4');
     w.ctx.updateFiltersSummary();
     eq([chipTags(w).length, clearIn(w)], [1, false], 'painted: one chip, the default week, collapsed → the chip alone');
     w.ctx.selectedCategories.add('RIDE');
     w.ctx.updateFiltersSummary();
-    eq([chipTags(w).length, clearIn(w)], [2, true], '…a second filter → "Clear" follows the chips');
+    eq([chipTags(w).length, clearIn(w)], [2, true], '…a second filter → "Clear" beside Filters');
     w = world({ mode: 'week', open: false, stash: true });
     w.ctx.selectedInstructors.add('1');
     w.ctx.updateFiltersSummary();
@@ -359,17 +361,23 @@ module.exports = function (t) {
     const panel = between(html, 'id="controlsPanel"', 'id="upcomingPanel"', '#controlsPanel');
     const at = (needle) => panel.indexOf(needle);
     ok(/<div class="controls filters-collapsed" id="controlsPanel">/.test(html), 'collapsed in the markup itself, so the first paint is already collapsed');
-    // P20 option c + P7 (2026-12-13): [range][Filters] · the range's card (the date row) · the chips · the panel.
-    // DOM order is the reading and focus order: the card opens right under its button, the chips sit over the day strip.
-    ok(at('id="discClearBtn"') !== -1 && at('id="discClearBtn"') < at('id="controlsBar"') && at('id="controlsBar"') < at('id="dateGroup"')
+    // P20 option c + P7 (2026-12-13), and the header (2026-12-14, the owner: "make use of the header"): the bar
+    // [range][Filters][Clear] is in the header, right of the wordmark; Discover opens with the range's card
+    // (the date row) · the chips · the panel. DOM order is the reading and focus order: header first, then
+    // what its buttons open, at the head of Discover.
+    const hdr = html.slice(html.indexOf('<header>'), html.indexOf('</header>'));
+    ok(hdr.indexOf('id="controlsBar"') !== -1 && hdr.indexOf('id="controlsBar"') > hdr.indexOf('<h1>Psync</h1>') && hdr.indexOf('id="controlsBar"') < hdr.indexOf('id="authPill"') && at('id="controlsBar"') === -1,
+      'the Filters bar is in the header, right of the wordmark (before a session-expired Sign in) — not in the panel');
+    ok(at('id="discClearBtn"') !== -1 && at('id="discClearBtn"') < at('id="dateGroup"')
       && at('id="dateGroup"') < at('id="controlsSummary"') && at('id="controlsSummary"') < at('id="controlsBody"'),
-      'order: "Clear filters" (desktop) · the Filters bar · the date row (the range button\'s card) · the row of chips · the collapsible panel');
-    const bar = between(panel, 'id="controlsBar"', 'id="dateGroup"', 'the bar');
-    ok(bar.indexOf('id="dateRangeBtn"') !== -1 && bar.indexOf('id="dateRangeBtn"') < bar.indexOf('id="controlsToggle"'), 'the bar is [range button][Filters]: the range comes first');
-    const range = (/<button[^>]*id="dateRangeBtn"[^>]*>/.exec(panel) || [''])[0];
+      'panel order: "Clear filters" (desktop) · the date row (the range button\'s card) · the row of chips · the collapsible panel');
+    const bar = between(hdr, 'id="controlsBar"', 'id="authPill"', 'the bar');
+    ok(bar.indexOf('id="dateRangeBtn"') !== -1 && bar.indexOf('id="dateRangeBtn"') < bar.indexOf('id="controlsToggle"') && bar.indexOf('id="controlsToggle"') < bar.indexOf('id="controlsClear"'), 'the bar is [range button][Filters][Clear]: the range first, "Clear" in line with Filters');
+    ok(/<button type="button" class="controls-clear" id="controlsClear" onclick="clearFilters\(\)" aria-label="Clear all filters" hidden>Clear<\/button>/.test(bar), '"Clear" is a real button, hidden in the markup (nothing is on at the first paint), reusing clearFilters');
+    const range = (/<button[^>]*id="dateRangeBtn"[^>]*>/.exec(bar) || [''])[0];
     ok(/^<button type="button"/.test(range) && /onclick="toggleDatePicker\(\)"/.test(range) && /aria-expanded="false"/.test(range) && /aria-controls="dateGroup"/.test(range) && /aria-label="7 days, date range"/.test(range),
       '#dateRangeBtn is a real button: it opens the calendar (toggleDatePicker), aria-expanded, aria-controls="dateGroup", a spoken name that says the range');
-    const rangeInner = between(panel, range, '</button>', 'the range button\'s content');
+    const rangeInner = between(bar, range, '</button>', 'the range button\'s content');
     ok(/<svg class="date-range-icon"[^>]*aria-hidden="true"/.test(rangeInner) && /<span class="date-range-label" id="dateRangeLabel">7 days<\/span>/.test(rangeInner),
       '…a calendar mark (SVG, hidden from a screen reader) and the range in words (#dateRangeLabel)');
     const group = between(panel, 'id="dateGroup"', 'id="controlsSummary"', 'the date row');
@@ -383,17 +391,18 @@ module.exports = function (t) {
     });
     eq((bodyHtml.match(/<label(?: for="[^"]*")?>[^<]+/g) || []).map((m) => m.slice(m.indexOf('>') + 1).trim()),
       ['Time', 'Location', 'Class type', 'Instructor'], 'Time · Location · Class type · Instructor, as before (sentence case, like every other Crisp label)');
-    const tag = (/<button[^>]*id="controlsToggle"[^>]*>/.exec(panel) || [''])[0];
+    const tag = (/<button[^>]*id="controlsToggle"[^>]*>/.exec(bar) || [''])[0];
     ok(/^<button type="button"/.test(tag) && /aria-expanded="false"/.test(tag) && /aria-controls="controlsBody"/.test(tag) && /onclick="toggleFilters\(\)"/.test(tag),
       '#controlsToggle is a real button: aria-expanded, aria-controls="controlsBody", toggleFilters()');
-    const inner = between(panel, tag, '</button>', 'the bar\'s content');
+    const inner = between(bar, tag, '</button>', 'the bar\'s content');
     // Wave 9b (Crisp Colour): Discover carries no chevron, the Filters bar
     // included. It leads with a sliders mark instead; its open state is the lit
     // bar (css/crisp.css, asserted below) and aria-expanded.
     ok(/>Filters</.test(inner) && /id="controlsCount"[^>]*aria-hidden="true"[^>]*hidden/.test(inner) && /<svg class="controls-icon"[^>]*aria-hidden="true"/.test(inner) && !/chevron/i.test(inner),
       'the word "Filters", a count (hidden at 0; the spoken count is in the name) and a leading mark drawn as SVG — no glyph, no emoji, no chevron');
-    ok(/<div class="controls-summary" id="controlsSummary"><\/div>/.test(panel) && at('id="controlsSummary"') > at('id="controlsBar"') && bar.indexOf('id="controlsSummary"') === -1 && at('id="controlsSummary"') < at('id="controlsBody"'),
-      '#controlsSummary is a row of its own under the bar, outside every button (chips are buttons of their own) and outside the panel');
+    ok(/<div class="controls-summary" id="controlsSummary"><\/div>/.test(panel) && bar.indexOf('id="controlsSummary"') === -1 && at('id="controlsSummary"') < at('id="controlsBody"'),
+      '#controlsSummary is a row of its own at the head of Discover, outside every button (chips are buttons of their own) and outside the panel');
+    ok(/aria-label="Filters"/.test(tag), 'Filters carries its name in the markup: on a phone the word gives way to the mark');
     eq((html.match(/id="controls(Panel|Toggle|Body|Summary)"/g) || []).length, 4, 'the shared ids exist exactly once each');
   }
 
@@ -480,7 +489,8 @@ module.exports = function (t) {
     ok(/\.controls\.filters-collapsed > \.controls-body \{\s*display:\s*none;?\s*\}/.test(small), 'the collapse is a rule inside @media (max-width: 1023px)…');
     const closers = (css) => css.split('.filters-collapsed > .controls-body').length - 1;
     eq([closers(redesign), closers(small), closers(styles)], [1, 1, 0], '…and nowhere else: at >=1024px the panel cannot be closed');
-    ok(/#tab-discover \.controls-bar,\s*#tab-discover \.controls-summary \{\s*display:\s*none;?\s*\}/.test(media(styles, '(min-width: 1024px)')), 'desktop hides the bar and the row of chips ("Clear" with them — "Clear filters" heads the column there)');
+    ok(/header \.controls-bar,\s*#tab-discover \.controls-summary \{\s*display:\s*none;?\s*\}/.test(media(styles, '(min-width: 1024px)')), 'desktop hides the bar (in the header since 2026-12-14) and the row of chips ("Clear" with them — "Clear filters" heads the column there)');
+    ok(/body\.tab-off-discover header \.controls-bar,\s*body\.disc-signed-out header \.controls-bar \{ display: none; \}/.test(redesign), '…and the header draws it on Discover only, never over the signed-out hero');
     ok(/\.disc-clear-btn \{\s*display:\s*none;?\s*\}/.test(small), 'below 1024px "Clear filters" gives way to the row\'s "Clear" (one Clear per screen)');
     // P20 option c: below 1024px the date row is the range button's card — there only while it is open.
     ok(/\.controls:not\(\.dates-open\) > \.controls-dates \{\s*display:\s*none;?\s*\}/.test(small) && /\.controls-dates \.date-quick-btn\.date-pick \{\s*display:\s*none;?\s*\}/.test(small),
@@ -493,19 +503,19 @@ module.exports = function (t) {
     ok(/overflow-x:\s*clip/.test(rule(redesign, '.controls, .controls-body, #tab-discover')), '…the sideways guard stays overflow-x: clip (hidden would make the panel a scroll box that clips it)');
     ok(/display:\s*flex/.test(rule(redesign, '.controls-summary')) && /flex-wrap:\s*wrap/.test(rule(redesign, '.controls-summary')) && /\.controls-summary:empty \{\s*display:\s*none;?\s*\}/.test(redesign),
       'the chips are a row of their own under the bar, wrapping: the results move down by the rows the chips need, and by nothing when none is on (:empty)');
-    ok(/\.controls\.filters-collapsed \.controls-count \{\s*display:\s*none;?\s*\}/.test(redesign) || /\.controls-count\[hidden\],\s*\.controls\.filters-collapsed \.controls-count \{\s*display:\s*none;?\s*\}/.test(redesign),
+    ok(/\.controls-count\[hidden\],\s*\.controls-toggle\[aria-expanded="false"\] \.controls-count \{\s*display:\s*none;?\s*\}/.test(redesign),
       'collapsed, the count on the bar is not drawn: the chips under it ARE the count (it stays in the bar\'s spoken name)');
     const chip = rule(redesign, '.filter-chip'), label = rule(redesign, '.filter-chip-label');
     ok(/max-width:\s*100%/.test(chip) && /min-width:\s*0/.test(chip) && /text-overflow:\s*ellipsis/.test(label) && /overflow:\s*hidden/.test(label) && /white-space:\s*nowrap/.test(label),
       'a long studio name truncates inside its chip; the chip never outgrows the row');
     ok(/flex:\s*none/.test(rule(redesign, '.filter-chip-x')), '…and the × is never squeezed out');
-    ok(/\.controls:not\(\.filters-collapsed\) \.filter-chip \{\s*display:\s*none;?\s*\}/.test(redesign), 'panel open: its own pills say what is on — the chips step aside, the count and "Clear" stay');
+    ok(/\.controls:not\(\.filters-collapsed\) > \.controls-summary \{\s*display:\s*none;?\s*\}/.test(redesign), 'panel open: its own pills say what is on — the row of chips is not drawn at all (no empty band over "Time"); the count and "Clear" stay in the bar');
     const hit = rule(redesign, '.controls-toggle::after, .filter-chip::after, .controls-clear::after');
     ok(/height:\s*var\(--tap-min\)/.test(hit) && /left:\s*0/.test(hit) && /right:\s*0/.test(hit), 'bar, chips and "Clear" each get a --tap-min tall hit area, grown up and down only (never over a neighbour)');
     ok(/outline:\s*2px solid var\(--accent/.test(rule(redesign, '.controls-toggle:focus-visible, .filter-chip:focus-visible, .controls-clear:focus-visible')), 'a keyboard focus ring on all three');
     const crisp = noComments(t.readSource('css/crisp.css'));
-    ok(/\.controls:not\(\.filters-collapsed\) \.controls-toggle \{[^}]*background:\s*var\(--sunken\);[^}]*color:\s*var\(--ink\);[^}]*box-shadow:\s*inset 0 0 0 var\(--hairline\) var\(--ink\);/.test(crisp) &&
-      !/\.controls:not\(\.filters-collapsed\) \.controls-toggle \{[^}]*var\(--accent/.test(crisp),
+    ok(/\.controls-toggle\[aria-expanded="true"\] \{[^}]*background:\s*var\(--sunken\);[^}]*color:\s*var\(--ink\);[^}]*box-shadow:\s*inset 0 0 0 var\(--hairline\) var\(--ink\);/.test(crisp) &&
+      !/\.controls-toggle\[aria-expanded="true"\] \{[^}]*var\(--accent/.test(crisp),
       'the BAR shows the state: open, it is LIT — the sunken well with an ink ring, as a chosen filter pill (2026-12-13, P16: the accent fill is for the chosen day and a primary action only); collapsed it is a quiet surface pill');
     const mine = ['.controls-bar', '.controls-toggle', '.controls-count', '.controls-chevron', '.filter-chip', '.filter-chip-label', '.filter-chip-x', '.controls-clear'].map((s) => rule(redesign, s)).join('\n');
     const literals = mine.replace(/var\(--[a-z0-9-]+,\s*#[0-9a-fA-F]{3,8}\)/g, 'var()').match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) || [];

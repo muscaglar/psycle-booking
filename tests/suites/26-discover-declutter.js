@@ -50,14 +50,14 @@ module.exports = async function (t) {
       let s = { y: 0, anchor: 0, dir: 0, away: false };
       return ys.map((y, i) => { s = step(s, { y, max: max == null ? 2000 : max, dialogOpen: dialogAt === i }); return s.away; });
     };
-    eq([H.HEADER_HIDE_AFTER, H.HEADER_SHOW_AFTER, H.HEADER_EDGE], [24, 8, 24], 'the next-class pill\'s thresholds (js/settings.js pure:pill-scroll): 24px down to go, 8px up to come back, 24px from the top it is always there');
-    eq(walk([10, 20, 24]), [false, false, false], 'within 24px of the top it is always there');
-    eq(walk([10, 30, 34]), [false, false, true], 'down: it goes after 24px of travel in one run (10 → 34) — not on the first nudge past the top');
-    eq(walk([100, 200, 193, 192]), [true, true, true, false], '…then 7px up keeps it away, the 8th brings it back');
-    eq(walk([100, 200, 180, 195, 204]), [true, true, false, false, true], 'a turn starts the run over: back after 20px up, away again only after 24px of the new run down');
+    eq([H.HEADER_HIDE_AFTER, H.HEADER_SHOW_AFTER, H.HEADER_EDGE], [72, 40, 56], 'calmer than the next-class pill (the owner, 2026-12-14: "too responsive"): 72px down to go, 40px up to come back, 56px from the top it is always there');
+    eq(walk([10, 30, 56]), [false, false, false], 'within 56px of the top it is always there');
+    eq(walk([50, 100, 121, 122]), [false, false, false, true], 'down: it goes after 72px of travel in one run (50 → 122) — not on a flick past the top');
+    eq(walk([100, 200, 161, 160]), [true, true, true, false], '…then 39px up keeps it away, the 40th brings it back');
+    eq(walk([100, 300, 250, 300, 322]), [true, true, false, false, true], 'a turn starts the run over: back after 50px up, away again only after 72px of the new run down');
     eq(walk([100, 300, 20]), [true, true, false], 'back near the top: there, however it got there');
-    eq(walk([30, 60], 40), [false, false], 'a list that scrolls by 48px or less never moves it (the header would leave a gap as big as the list\'s travel)');
-    eq(walk([100, 300, 100, 90], 2000, 2), [true, true, true, false], 'a dialog up: the state is held whatever the scroll does behind it (200px up did not bring it back); after, the next run counts from where it was left');
+    eq(walk([30, 100], 100), [false, false], 'a list that scrolls by 112px or less never moves it (the header would leave a gap as big as the list\'s travel)');
+    eq(walk([100, 300, 100, 60], 2000, 2), [true, true, true, false], 'a dialog up: the state is held whatever the scroll does behind it (200px up did not bring it back); after, the next run counts from where it was left');
     eq(walk([100, 300, 600], 2000, 0), [false, true, true], '…and it does not hide behind one either');
     eq(walk([100, 300, 2500]), [true, true, true], 'past the end (iOS rubber band): read as the end, never as a turn');
     eq(walk([100, -40]), [true, false], 'above the top (the rubber band at the top): read as 0 — there');
@@ -87,6 +87,7 @@ module.exports = async function (t) {
         body,
         querySelector: (sel) => (sel === 'header' ? header : sel === '.tab-content' ? scroller : null),
         querySelectorAll: (sel) => (sel === '[aria-modal="true"]' ? w.modals : []),
+        getElementById: (id) => (id === 'controlsPanel' ? o.panel || null : null),
         addEventListener: (type, fn, opts) => w.listeners.push({ type, fn, opts }),
       };
       const ctx = t.vm.createContext({
@@ -112,7 +113,7 @@ module.exports = async function (t) {
     eq(w.frames.length, 1, 'two scroll events, one frame: the work is done once per frame at most');
     w.frame();
     eq([w.away(), w.props['--header-shift']], [true, '72px'], 'down the list: body.header-away, and --header-shift = the header\'s own height (measured as it goes: the safe area differs, an expired session adds a pill)');
-    w.scrollTo(150); w.frame();
+    w.scrollTo(120); w.frame();
     eq(w.away(), false, 'up again: back');
     w.scrollTo(400); w.frame();
     w.header.offsetHeight = 0; // nothing may be measured on the way back
@@ -141,7 +142,24 @@ module.exports = async function (t) {
 
     const wire = inter.slice(inter.indexOf('(function wireHeaderSlide() {'), b);
     ok(!/scrollTop\s*=|scrollTo\(|\.focus\(|setAttribute\('aria-hidden'|inert/.test(wire),
-      'it moves no scroll and no focus, and hides nothing from a screen reader or the keyboard: only what is drawn changes');
+      'it sets no scroll position and no focus, and hides nothing from a screen reader or the keyboard: only what is drawn changes');
+
+    // Discover's range button and Filters are in the header (2026-12-14): what they open is the head of
+    // Discover, brought into view when it is above the fold — a frame after the button's own onclick.
+    const tapped = (expanded, panelTop, onButton) => {
+      const seen = [];
+      const panel = { getBoundingClientRect: () => ({ top: panelTop }), scrollIntoView: (opt) => seen.push(JSON.parse(JSON.stringify(opt))) };
+      const v = world({ panel });
+      v.header.getBoundingClientRect = () => ({ bottom: 72 });
+      const btn = { getAttribute: (n) => (n === 'aria-expanded' ? String(expanded) : null) };
+      v.headerListeners.click({ target: { closest: (sel) => (onButton !== false && sel === '#controlsToggle, #dateRangeBtn' ? btn : null) } });
+      v.frame();
+      return seen;
+    };
+    eq(tapped(true, -300), [{ block: 'start', behavior: 'auto' }], 'Filters or the range opened from further down the list: the head of Discover (what they open) is brought into view — a frame after the button\'s own onclick, so it reads the state that set (no smooth scroll under Reduce Motion)');
+    eq(tapped(true, 90), [], '…at the top of Discover, nothing moves');
+    eq(tapped(false, -300), [], '…closing it, nothing moves');
+    eq(tapped(true, -300, false), [], '…and a tap elsewhere in the header is not theirs');
   }
 
   t.section('Header: the CSS — slid by its height less the status bar, the room given back, no motion when asked');
@@ -152,7 +170,7 @@ module.exports = async function (t) {
     ok(/body\.header-away header > \* \{ opacity: 0; pointer-events: none; \}/.test(phone), '…its content fades and takes no taps');
     ok(/body\.header-away \.tab-content::after \{\s*content: '';\s*display: block;\s*height: calc\(var\(--header-shift\) - env\(safe-area-inset-top\)\);\s*\}/.test(phone),
       'the scroller is given the same room back at its foot: the end of a list never clamps (a clamp would read as a scroll up and bring it straight back)');
-    ok(/header \{ transition: margin-top var\(--transition-base\); \}/.test(phone) && /header > \* \{ transition: opacity var\(--transition-base\); \}/.test(phone), 'it slides on the theme\'s own transition token');
+    ok(/header \{ transition: margin-top var\(--transition-spring\); \}/.test(phone) && /header > \* \{ transition: opacity var\(--transition-spring\); \}/.test(phone), 'it slides on the theme\'s own transition token — the slower, eased one: the whole list moves with it (the owner, 2026-12-14: "too drastic" at the 0.15s step)');
     ok(/@media \(max-width: 640px\) and \(prefers-reduced-motion: reduce\) \{\s*header, header > \* \{ transition: none; \}\s*\}/.test(tabsCss), 'Reduce Motion: no slide, no fade — it is simply there or not');
     const outside = tabsCss.replace(/@media \(max-width: 640px\)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
     ok(!/header-away/.test(outside) && !/header-away/.test(crisp + redesign), 'none of it outside the phone shell');

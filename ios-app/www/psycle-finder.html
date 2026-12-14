@@ -161,6 +161,29 @@ catch (e) { document.documentElement.style.display = 'none'; }
     <h1>Psync</h1>
   </div>
   <div class="header-right">
+  <!-- The Filters bar, in the header beside the wordmark (2026-12-14, the
+       owner: "make use of the header"): on Discover only (body.tab-off-discover
+       hides it elsewhere, body.disc-signed-out over the hero), below 1024px
+       (the filter column carries its own at >=1024px). updateFiltersSummary()
+       (app.js) gives Filters its count and spoken name and shows "Clear";
+       what they open (#dateGroup, #controlsBody) is the head of Discover. -->
+  <div class="controls-bar" id="controlsBar">
+    <!-- The date row, folded into one button that says the range ("7 days",
+         "Next week", "Sat 26 Sept"); _syncDatePills writes the words and the
+         name, _mirrorDatePillAria aria-expanded. -->
+    <button type="button" class="date-range-btn" id="dateRangeBtn" onclick="toggleDatePicker()" aria-expanded="false" aria-controls="dateGroup" aria-label="7 days, date range"><svg class="date-range-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 2.5v4M16 2.5v4" stroke-linecap="round"/></svg><span class="date-range-label" id="dateRangeLabel">7 days</span></button>
+    <!-- No chevron anywhere on Discover (the owner's direction): the bar leads
+         with a sliders mark and, while the panel is open, is lit (crisp.css).
+         On a phone the word gives way to the mark; the name stays "Filters". -->
+    <button type="button" class="controls-toggle" id="controlsToggle" aria-expanded="false" aria-controls="controlsBody" aria-label="Filters" onclick="toggleFilters()">
+      <svg class="controls-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h9"/><path d="M17 8h3"/><circle cx="15" cy="8" r="2"/><path d="M4 16h3"/><path d="M11 16h9"/><circle cx="9" cy="16" r="2"/></svg>
+      <span class="controls-toggle-label">Filters</span>
+      <span class="controls-count" id="controlsCount" aria-hidden="true" hidden></span>
+    </button>
+    <!-- Beside Filters, only where it does more than a chip's x
+         (_summaryWantsClear): updateFiltersSummary sets `hidden`. -->
+    <button type="button" class="controls-clear" id="controlsClear" onclick="clearFilters()" aria-label="Clear all filters" hidden>Clear</button>
+  </div>
   <!-- Empty until a session expires (app.js showSessionExpired puts a
        "Sign in" pill here): signed out, each tab's own hero is the way in. -->
   <div class="auth-pill" id="authPill"></div>
@@ -238,22 +261,6 @@ catch (e) { document.documentElement.style.display = 'none'; }
   <!-- At >=1024px only, and only while a filter is on (updateFiltersSummary
        sets `hidden`): the head of the filter column it acts on. -->
   <button type="button" id="discClearBtn" class="disc-clear-btn" onclick="clearFilters()" hidden>Clear filters</button>
-
-  <!-- The Filters bar. updateFiltersSummary() (app.js) gives the button
-       its count and spoken name, and fills #controlsSummary below. -->
-  <div class="controls-bar" id="controlsBar">
-    <!-- Below 1024px: the date row, folded into one button that says the
-         range ("7 days", "Next week", "Sat 26 Sept"); _syncDatePills writes
-         the words and the name, _mirrorDatePillAria aria-expanded. -->
-    <button type="button" class="date-range-btn" id="dateRangeBtn" onclick="toggleDatePicker()" aria-expanded="false" aria-controls="dateGroup" aria-label="7 days, date range"><svg class="date-range-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 2.5v4M16 2.5v4" stroke-linecap="round"/></svg><span class="date-range-label" id="dateRangeLabel">7 days</span></button>
-    <!-- No chevron anywhere on Discover (the owner's direction): the bar leads
-         with a sliders mark and, while the panel is open, is lit (crisp.css). -->
-    <button type="button" class="controls-toggle" id="controlsToggle" aria-expanded="false" aria-controls="controlsBody" onclick="toggleFilters()">
-      <svg class="controls-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h9"/><path d="M17 8h3"/><circle cx="15" cy="8" r="2"/><path d="M4 16h3"/><path d="M11 16h9"/><circle cx="9" cy="16" r="2"/></svg>
-      <span class="controls-toggle-label">Filters</span>
-      <span class="controls-count" id="controlsCount" aria-hidden="true" hidden></span>
-    </button>
-  </div>
 
   <!-- The date row. No visible "Date" label: the group carries the name.
        Below 1024px it is the card #dateRangeBtn opens (shown while

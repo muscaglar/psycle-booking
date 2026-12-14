@@ -733,14 +733,16 @@
   // sheet or dialog is up: what moves behind one is not the member reading.
   // Only what is DRAWN changes (css/tabs.css, body.header-away): the header
   // stays the same element to a keyboard and a screen reader. The thresholds
-  // are the next-class pill's (js/settings.js pure:pill-scroll). Wider, the
-  // document scrolls and the header simply scrolls with it.
+  // are calmer than the next-class pill's (js/settings.js pure:pill-scroll):
+  // at the pill's 24 / 8px the header came and went on every flick (the owner,
+  // 2026-12-14: "too responsive … too drastic"). Wider, the document scrolls
+  // and the header simply scrolls with it.
   // ═══════════════════════════════════════════════════════════════════
 
   // ── pure:header-scroll:start ── (DOM-free; tests/suites/26-discover-declutter.js evaluates this block)
-  var HEADER_HIDE_AFTER = 24; // px travelled DOWN in one run before it goes
-  var HEADER_SHOW_AFTER = 8;  // px travelled UP before it is back (sooner: the member is looking for it)
-  var HEADER_EDGE = 24;       // this close to the top it is always there; a list this short never moves it
+  var HEADER_HIDE_AFTER = 72; // px travelled DOWN in one run before it goes (more than the header's own height)
+  var HEADER_SHOW_AFTER = 40; // px travelled UP before it is back (sooner: the member is looking for it)
+  var HEADER_EDGE = 56;       // this close to the top it is always there; a list this short never moves it
 
   // One scroll position in, the header's next state out.
   //   prev: { y, anchor, dir, away } — anchor = where the current run in one direction began
@@ -833,6 +835,23 @@
     // Focus entering it (Tab, a screen reader, a Sign-in pill after an expired
     // session): it has to be on screen.
     header.addEventListener('focusin', reveal);
+    // Discover's range button and Filters live in the header (2026-12-14), and
+    // what they open — the range card, the filter panel — is the head of
+    // Discover. Opened from further down the list, that head is brought into
+    // view; a member at the top sees nothing move. After the button's own
+    // onclick (bubble phase, a frame later), so it reads the state it set.
+    header.addEventListener('click', function (e) {
+      const btn = e && e.target && e.target.closest ? e.target.closest('#controlsToggle, #dateRangeBtn') : null;
+      if (!btn) return;
+      requestAnimationFrame(function () {
+        if (btn.getAttribute('aria-expanded') !== 'true') return;
+        const panel = document.getElementById('controlsPanel');
+        if (!panel || typeof panel.getBoundingClientRect !== 'function') return;
+        if (panel.getBoundingClientRect().top >= header.getBoundingClientRect().bottom - 1) return;
+        const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        try { panel.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); } catch (err) { panel.scrollIntoView(true); }
+      });
+    });
     // A phone turned to a width where the document scrolls: drawn as always.
     if (typeof narrow.addEventListener === 'function') narrow.addEventListener('change', reveal);
   })();

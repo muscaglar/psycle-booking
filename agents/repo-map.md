@@ -50,7 +50,7 @@ psycle-booking/
 │   ├── settings.css        # Settings panel, the favourites list, bike prefs, floating pill
 │   ├── explore.css         # Explore cards, sync banner
 │   ├── redesign.css        # "Psync redesign" skin: top bar, Discover cards, pill rows, the Filters bar + chips, day strip + pager (layout + type only; colours from tokens)
-│   ├── discover-layout-fix.css  # Discover's pill rows: one side-scrolling line each below 1024px (the Time row wraps at every width), wrapped at ≥1024px,
+│   ├── discover-layout-fix.css  # Discover's pill rows: one side-scrolling line each below 1024px (the Time row a size smaller, so its four fit one line), wrapped at ≥1024px,
 │   │                       #   where the filter groups also stay in ONE column (the left filter column itself is css/crisp.css 9b.9)
 │   └── crisp.css           # "Crisp Colour" layer, linked LAST: the ONE data-ct → colour mapping block, intensity rules,
 │                           #   shared primitives, then one marked section per component area (tokens only — no hex, no px)

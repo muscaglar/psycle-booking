@@ -148,12 +148,15 @@ module.exports = function (t) {
     const chips = t.loadPure('js/app.js', 'filter-summary');
     eq(chips._filterSummaryChips({ timeBands: ['evening'] }, { timeBands: t.vm.runInContext('TIME_BANDS', D) }).map((x) => x.label), ['After 17:00'], 'the collapsed Filters bar\'s chip follows the label');
 
-    // The longer labels are about 416px in one line: on a 375 / 390 phone the row's
-    // last control ("Available only") sat half off the edge. The Time row wraps.
+    // The longer labels were about 380px in one line at the panel's pill size: on a 375 / 390 phone the row's
+    // last control ("Available only") sat off the edge, then (wrapped) alone on a second line. The owner,
+    // 2026-12-14: one line. A size smaller, a slimmer padding and gap, sharing the line evenly.
     const fix = t.readSource('css/discover-layout-fix.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    const open = fix.indexOf('#tab-discover #timePills {');
+    const open = fix.indexOf('#tab-discover #timePills .cat-pill {');
     const rule = open < 0 ? '' : fix.slice(open, fix.indexOf('}', open) + 1);
-    ok(/flex-wrap:\s*wrap !important;/.test(rule) && /overflow-x:\s*visible;/.test(rule), 'the Time row wraps instead of scrolling sideways (two ids + !important: it has to beat redesign.css\'s `nowrap !important`)');
+    ok(/flex:\s*1 1 auto;/.test(rule) && /padding-inline:\s*var\(--space-2\);/.test(rule) && /font-size:\s*var\(--type-label\);/.test(rule) && /#tab-discover #timePills \{ gap: var\(--space-1\); \}/.test(fix),
+      'the Time row is one line: its four pills a size smaller (the label step), slimmer, sharing the line');
+    ok(!/#timePills \{[^}]*flex-wrap:\s*wrap/.test(fix), '…and it no longer wraps (it scrolls sideways like every other row, should a narrower phone need it)');
     ok(open >= 0 && fix.lastIndexOf('@media', open) < fix.lastIndexOf('\n}\n', open), '…at every width — the rule sits in no media block, so a phone gets it too');
     ok(/<div id="timePills" class="location-chips"><\/div>/.test(t.readSource('psycle-finder.html')), '…and #timePills is still the row it names');
   }

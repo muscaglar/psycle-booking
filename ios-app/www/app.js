@@ -2278,7 +2278,7 @@ function _filtersBarName(count) {
   return count > 0 ? 'Filters, ' + count + ' active' : 'Filters';
 }
 
-// "Clear" in the row of chips says each thing once, too: with ONE chip its ×
+// "Clear" beside Filters says each thing once, too: with ONE chip its ×
 // already lifts that filter, so Clear is there only where it does more — two
 // or more chips; a shortcut's set-aside filters held (window._focusStash: × on
 // the last instructor chip would bring them BACK, Clear forgets them); a date
@@ -2295,9 +2295,9 @@ function _summaryWantsClear(chipCount, o) {
 // The Filters bar's digest: a count on the bar (drawn only while the panel is
 // open — collapsed, the chips ARE the count; it stays in the bar's spoken
 // name) and one removable chip per active filter in #controlsSummary, the row
-// under the bar (the chips show while the panel is collapsed —
+// at the head of Discover (the chips show while the panel is collapsed —
 // css/redesign.css). The date is not repeated here: the range button says it.
-// "Clear" there follows _summaryWantsClear (above).
+// "Clear" (#controlsClear, in the bar beside Filters) follows _summaryWantsClear (above).
 function updateFiltersSummary() {
   _mirrorDatePillAria(); // every date-row change ends up here (triggerAutoSearch, restoreFilters, the presets)
   const el = document.getElementById('controlsSummary');
@@ -2346,15 +2346,24 @@ function updateFiltersSummary() {
   // studios, times and instructors stay neutral.
   const html = chips.map(c =>
     `<button type="button" class="filter-chip" data-kind="${escapeHTML(c.kind)}" data-id="${escapeHTML(c.id)}"${c.kind === 'category' ? ` data-ct="${escapeHTML(String(c.id).toLowerCase())}"` : ''} onclick="removeFilterChip(this)" aria-label="Remove filter: ${escapeHTML(c.name || c.label)}"><span class="filter-chip-label">${escapeHTML(c.label)}</span><span class="filter-chip-x" aria-hidden="true">×</span></button>`
-  ).join('') + (_summaryWantsClear(chips.length, {
-    stash: typeof window !== 'undefined' && !!window._focusStash,
-    mode: typeof _dateQuickMode !== 'undefined' ? _dateQuickMode : 'week',
-    open: !!panel && !!panel.classList && !panel.classList.contains('filters-collapsed'),
-  }) ? '<button type="button" class="controls-clear" onclick="clearFilters()" aria-label="Clear all filters">Clear</button>' : '');
+  ).join('');
+  // "Clear" sits in the bar, in line with Filters (the owner, 2026-12-14). Hiding
+  // the button that holds the focus (Enter on it clears the last filter) would
+  // drop the focus to <body>: it goes to Filters.
+  const clear = document.getElementById('controlsClear');
+  if (clear) {
+    const held = document.activeElement === clear;
+    clear.hidden = !_summaryWantsClear(chips.length, {
+      stash: typeof window !== 'undefined' && !!window._focusStash,
+      mode: typeof _dateQuickMode !== 'undefined' ? _dateQuickMode : 'week',
+      open: !!panel && !!panel.classList && !panel.classList.contains('filters-collapsed'),
+    });
+    if (held && clear.hidden && bar && typeof bar.focus === 'function') { try { bar.focus({ preventScroll: true }); } catch (e) {} }
+  }
   if (el._summaryHtml === html) return; // same chips: nothing to rebuild under a finger or a focus ring
   el._summaryHtml = html;
   // A removed chip takes the focus with it: it goes to the chip now in its
-  // place (then "Clear"), and to the bar once nothing is left to remove.
+  // place, and to the bar once nothing is left to remove.
   const hadFocus = !!document.activeElement && el.contains(document.activeElement);
   _repaintKeepingFocus(el, html, 'button');
   if (hadFocus && !el.contains(document.activeElement) && bar && typeof bar.focus === 'function') {

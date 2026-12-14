@@ -643,7 +643,7 @@ module.exports = function (t) {
     const page = t.readSource('psycle-finder.html');
     const head = page.indexOf('<div class="controls filters-collapsed" id="controlsPanel">');
     const btn = page.indexOf('<button type="button" id="discClearBtn" class="disc-clear-btn" onclick="clearFilters()" hidden>Clear filters</button>');
-    ok(btn !== -1 && head !== -1 && btn > head && btn < page.indexOf('id="controlsBar"', head),
+    ok(btn !== -1 && head !== -1 && btn > head && btn < page.indexOf('id="dateGroup"', head) && !/<(div|button)/.test(page.slice(head + 1, btn).replace(/<!--[\s\S]*?-->/g, '').replace(/^<div class="controls filters-collapsed" id="controlsPanel">/, '')),
       'it is in the page, hidden (nothing is on at the first paint), the FIRST thing in the filter column (2026-12-13: it heads the column it acts on, not the timetable)');
     ok(!/discClearBtn/.test(tabsSrc), 'tabs.js builds it no more: in the markup, the launch-time paint always finds it (it used to be built after it, and had to ask for a repaint)');
     ok(/\.disc-clear-btn\[hidden\] \{ display: none; \}/.test(s9b), '[hidden] is said in CSS too: alone it loses to any display rule');
@@ -657,7 +657,8 @@ module.exports = function (t) {
     const world = (o) => {
       const summary = { _html: '', get innerHTML() { return this._html; }, set innerHTML(v) { this._html = v; }, contains: () => false, querySelectorAll: () => [] };
       const clear = { hidden: 'unset' };
-      const els = { controlsSummary: summary, controlsToggle: { setAttribute() {}, focus() {} }, controlsCount: { textContent: '', hidden: true } };
+      const barClear = { hidden: true };
+      const els = { controlsSummary: summary, controlsToggle: { setAttribute() {}, focus() {} }, controlsCount: { textContent: '', hidden: true }, controlsClear: barClear };
       if (!(o && o.noButton)) els.discClearBtn = clear;
       // The date row, as far as a focus hand-off can see it: the lit range, else the first button of the row.
       const focused = [];
@@ -673,18 +674,18 @@ module.exports = function (t) {
         _mirrorDatePillAria: () => {}, escapeHTML, announce: () => {}, PsycleState: { subscribe: () => {} },
       });
       t.vm.runInContext(repaint + '\n' + chrome, ctx, { filename: 'js/app.js[filter summary]' });
-      return { ctx, clear, summary, doc, focused };
+      return { ctx, clear, barClear, summary, doc, focused };
     };
     let w = world();
     w.ctx.updateFiltersSummary();
     eq(w.clear.hidden, true, 'nothing on → hidden (it used to sit there with nothing to clear)');
     w.ctx.selectedLocations.add('4');
     w.ctx.updateFiltersSummary();
-    eq([w.clear.hidden, /class="controls-clear"/.test(w.summary.innerHTML)], [false, false],
-      'ONE studio chosen → shown at the head of the column (the panel is always open there, and its pills have no ×) — while the row of chips below 1024px leaves its one chip\'s × to say it (_summaryWantsClear)');
+    eq([w.clear.hidden, w.barClear.hidden], [false, true],
+      'ONE studio chosen → shown at the head of the column (the panel is always open there, and its pills have no ×) — while the bar\'s "Clear" below 1024px leaves its one chip\'s × to say it (_summaryWantsClear)');
     w.ctx.selectedTimeBands.add('early');
     w.ctx.updateFiltersSummary();
-    eq([w.clear.hidden, /class="controls-clear"/.test(w.summary.innerHTML)], [false, true], 'two filters → both: the row of chips grows its own "Clear"');
+    eq([w.clear.hidden, w.barClear.hidden, /class="controls-clear"/.test(w.summary.innerHTML)], [false, false, false], 'two filters → both: the bar shows its own "Clear" beside Filters (2026-12-14) — none in the row of chips');
     w.ctx.selectedTimeBands.clear();
     w.ctx.updateFiltersSummary();
     w.clear.hidden = 'stale';

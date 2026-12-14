@@ -267,7 +267,9 @@ module.exports = function (t) {
     ok(/font-family:\s*var\(--font-display\)/.test(rule(mine, 'header h1')) && /font-weight:\s*var\(--weight-wordmark\)/.test(rule(mine, 'header h1')) && /text-transform:\s*none/.test(rule(mine, 'header h1')), 'the wordmark: display face, the wordmark weight (900, the one role the lighter weights left as it was), as written');
     // The wordmark alone (2026-12-13): no theme toggle (Cloud is the one theme) and no initials avatar (the
     // account is the Membership tab, one tap away, and its plan card names the member).
-    ok(!/<button/.test(header) && !/settingsGear|header-avatar|theme-toggle|themeToggle/.test(header), 'the header holds no button: no theme toggle, no avatar');
+    // 2026-12-14: the header holds Discover's Filters bar (the range, Filters, Clear) and nothing else.
+    const hdrButtons = (header.match(/<button[^>]*id="([^"]+)"/g) || []).map((m) => /id="([^"]+)"/.exec(m)[1]);
+    ok(JSON.stringify(hdrButtons) === JSON.stringify(['dateRangeBtn', 'controlsToggle', 'controlsClear']) && !/settingsGear|header-avatar|theme-toggle|themeToggle/.test(header), 'the header holds no theme toggle and no avatar — its only buttons are Discover\'s Filters bar');
     // P8 (2026-12-13): signed out, each tab's own hero is the way in — the header has no Sign in of its own,
     // until a session EXPIRES (showSessionExpired puts one in #authPill: tests/suites/session.js).
     ok(!/<a /.test(header) && /<div class="auth-pill" id="authPill"><\/div>/.test(header), '…and no link: #authPill is empty in the markup (signed out, each tab\'s hero offers Sign in)');

@@ -393,7 +393,6 @@ header {
 }
 
 header h1 { color: var(--text-heading); font-family: var(--font-display); }
-header span { color: var(--text-faint); }
 
 /* Display font applied to key typographic elements.
    Deliberately NOT on small UI labels (tab buttons, etc.) — display

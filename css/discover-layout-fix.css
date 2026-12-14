@@ -71,13 +71,17 @@
   }
 }
 
-/* The Time row wraps at EVERY width. It is four controls — three bands and
-   "Available only" — and in 24-hour words ("9:00–17:00") one line of them is
-   about 416px: on a phone the last one, a primary toggle, sat half off the edge
-   of a row nobody expects to scroll. Wrapped, all four are on screen at 375 and
-   390, inside a panel that is collapsed by default. Two ids, so it outranks the
-   row rules above and redesign.css's; !important for the same reason as above. */
-#tab-discover #timePills {
-  flex-wrap: wrap !important;
-  overflow-x: visible;
+/* The Time row is ONE line, its three bands and "Available only" together (the
+   owner, 2026-12-14: it used to wrap, "Available only" alone on a second line).
+   In 24-hour words ("09:00–17:00") the four at the panel's pill size were about
+   380px, past a phone's edge: here they are a size smaller (the label step),
+   with a slimmer padding and gap — about 330px — and share the line evenly,
+   inside a 375 phone. Two ids: they outrank crisp.css's `.cat-pill` and the
+   row rules above. */
+#tab-discover #timePills { gap: var(--space-1); }
+#tab-discover #timePills .cat-pill {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-inline: var(--space-2);
+  font-size: var(--type-label);
 }
