@@ -52,7 +52,7 @@ The six biggest files — never read one whole; find the symbol in agents/index/
 | File | Holds |
 |---|---|
 | js/app.js (~14,000 lines) | API, session, search + window cache, Filters bar, day pager, booking, waitlist, My Bookings, class sheet, welcome |
-| js/tabs.js (~4,600) | Tabs, Stats sub-pages, share card, Membership (with Support Psync, the tip jar), the Class colours control, the usual-week card + review sheet |
+| js/tabs.js (~4,600) | Tabs, Stats sub-pages, share card, Membership (with Support Psync, the tip jar), the usual-week card + review sheet |
 | css/crisp.css (~4,200) | The Crisp Colour layer, in marked sections `crisp:9a-foundation` … `crisp:9e-stats-membership` |
 | css/styles.css (~2,900) | Core layout, the older class-card / booking UI rules, desktop layout, the first-run welcome (`.onboard-*`) |
 | ios-app/www/native-bridge.js (~2,650) | The native bridge, loaded by the iPhone AND the Android app: storage mirror, haptics, calendar, notifications, widget snapshot |
@@ -94,7 +94,7 @@ One row per file; the generated index is one row, and agents/index/README.md lis
 | class history, its sync, the notify bell | history-and-notify.md | 350 |
 | any CSS: tokens, type sizes and weights by role, one surface, the three button looks, the Crisp Colour layer's rules, the z-index ladder and overlay frames, the header that steps aside on a phone | design-system.md | 3,900 |
 | the theme (Cloud, the only one), `themeBoot`, retired theme ids, a rule that "does not take" on Cloud | theming.md | 1,150 |
-| class-type colours, `data-ct`, pictograms, the Class colours control | class-type-colours.md | 1,200 |
+| class-type colours (fixed since 2026-12-14), `data-ct`, pictograms | class-type-colours.md | 1,200 |
 | the class card (Discover and My Bookings wear the same one) | class-card.md | 1,100 |
 | an overlay (checklist: playbooks P5), a toast, focus, a control that is not a `<button>` | accessibility.md | 1,150 |
 | sw.js or the update banner | pwa-shell.md | 450 |

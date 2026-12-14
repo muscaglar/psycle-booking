@@ -28,9 +28,17 @@ module.exports = async function (t) {
   const DEFAULTS = cc.CLASS_COLOUR_DEFAULTS;
   const KEYS = Array.from(cc.CLASS_COLOUR_KEYS);
 
-  // window.PsycleClassColours, as js/theme.js builds it: get() is _ccClean of
-  // whatever is stored.
-  const engineFor = (stored) => ({ PALETTE: PALETTE, DEFAULTS: DEFAULTS, DEFAULT_INTENSITY: cc.CLASS_COLOUR_DEFAULT_INTENSITY, get: () => cc._ccClean(stored) });
+  // The state the engine hands the bridge: { v, intensity, map }. The app's own engine is fixed since
+  // 2026-12-14 (the defaults at "off": js/theme.js _ccState), but the bridge reads whatever state it is
+  // given, so these tests hand it others too — a stored-style { intensity, map } over the defaults.
+  const _stateOf = (stored) => {
+    const s = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    const map = Object.assign({}, cc.CLASS_COLOUR_DEFAULTS);
+    Object.keys(s.map || {}).forEach((k) => { if (k in map && Object.prototype.hasOwnProperty.call(cc.CLASS_COLOUR_PALETTE, s.map[k])) map[k] = s.map[k]; });
+    return { v: 1, intensity: ['off', 'soft', 'bold'].indexOf(s.intensity) !== -1 ? s.intensity : 'off', map };
+  };
+  // window.PsycleClassColours, as the bridge sees it: get() → that state.
+  const engineFor = (stored) => ({ PALETTE: PALETTE, DEFAULTS: DEFAULTS, DEFAULT_INTENSITY: cc.CLASS_COLOUR_DEFAULT_INTENSITY, get: () => _stateOf(stored) });
   const COLOUR_FIELDS = ['ctIntensity', 'ctBase', 'ctTint', 'ctDeep', 'ctWash', 'ctBaseDark', 'ctTintDark', 'ctDeepDark', 'ctWashDark'];
   const ORIGINAL_FIELDS = ['eventId', 'startAt', 'instrName', 'typeName', 'studioName', 'locName', 'slots'];
   const colourKeysOf = (o) => Object.keys(o || {}).filter((k) => k === 'ct' || /^ct[A-Z]/.test(k)).sort();
@@ -87,7 +95,7 @@ module.exports = async function (t) {
       [{}, {}, {}, {}, {}], 'no key, an unknown key, or a prototype name → nothing (own properties only)');
     const broken = JSON.parse(JSON.stringify(PALETTE));
     broken.cobalt.dark.deep = 'rgba(0, 0, 0, 0.5)';
-    t.eq(p._snapClassColourFields('ride', { PALETTE: broken, DEFAULTS: DEFAULTS, get: () => cc._ccClean(null) }), {},
+    t.eq(p._snapClassColourFields('ride', { PALETTE: broken, DEFAULTS: DEFAULTS, get: () => _stateOf(null) }), {},
       'all or nothing: ONE value that is not a colour and no colour field is written — the widget never mixes the member\'s colours with the defaults');
     t.eq([p._snapClassColourFields('ride', { PALETTE: PALETTE, DEFAULTS: DEFAULTS, get: () => ({ intensity: 'neon', map: {} }) }).ctIntensity,
       p._snapClassColourFields('ride', { PALETTE: PALETTE, DEFAULTS: DEFAULTS, DEFAULT_INTENSITY: 'bold', get: () => ({ intensity: 'neon', map: {} }) }).ctIntensity,
@@ -150,7 +158,7 @@ module.exports = async function (t) {
     };
     if (opts.classTypeKey !== false) ctx.classTypeKey = opts.classTypeKey || classType.classTypeKey;
     let stored = opts.stored === undefined ? null : opts.stored;
-    if (opts.engine !== false) ctx.PsycleClassColours = opts.engine || { PALETTE: PALETTE, DEFAULTS: DEFAULTS, get: () => cc._ccClean(stored) };
+    if (opts.engine !== false) ctx.PsycleClassColours = opts.engine || { PALETTE: PALETTE, DEFAULTS: DEFAULTS, get: () => _stateOf(stored) };
     ctx.window = ctx;
     ctx.self = ctx;
     t.vm.createContext(ctx);

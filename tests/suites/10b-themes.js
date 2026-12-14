@@ -261,10 +261,7 @@ module.exports = async function (t) {
       'js/: no picker, no toggle, no theme:changed (nothing emits or hears it)');
     eq(['.theme-chip', '.theme-swatch', '.theme-toggle'].filter((n) => allCss.indexOf(n) !== -1), [], 'css/: their rules went with them');
     ok(!/toggleTheme|theme_toggle/.test(t.readSource('js/reliability.js')), 'reliability.js: the action-log wrapper of toggleTheme went with the function it wrapped');
-    const panel = (/membershipPanel\.innerHTML =([\s\S]*?);\n/.exec(tabsJs) || [])[1] || '';
-    ok(/<div class="ms-section-title" role="heading" aria-level="3">Appearance<\/div>' \+[\s\S]*?id="classColoursTitle"[\s\S]*?<div id="classColours" class="cc-control" role="group" aria-labelledby="classColoursTitle"><\/div>/.test(panel),
-      'Membership → Appearance still holds the Class colours control');
-    ok(/function renderMembershipInfo\(\) \{[\s\S]*?if \(typeof renderClassColours === 'function'\) renderClassColours\(\);/.test(tabsJs), 'renderMembershipInfo draws the class colours (the picker used to, on its way)');
+ok(!/>Appearance</.test(tabsJs) && !/renderClassColours/.test(tabsJs), 'Membership has no Appearance section any more: the theme picker went (2026-12-13), then the class colours control (2026-12-14, fixed at "off")');
   }
 
   {

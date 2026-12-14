@@ -35,7 +35,7 @@ psycle-booking/
 │   ├── performance.js      # Debounce, 24h cache for /instructors, /locations, /event-types
 │   ├── calendar.js         # ICS generation / share, Google Calendar links
 │   ├── features.js         # Class history, instructor profiles, "notify me" watchlist
-│   ├── tabs.js             # 4-tab navigation, Stats sub-pages + insights rendering, share card, Membership (incl. the Class colours control), "Your usual week" card + confirm sheet
+│   ├── tabs.js             # 4-tab navigation, Stats sub-pages + insights rendering, share card, Membership, "Your usual week" card + confirm sheet
 │   ├── settings.js         # Settings panel, favourite instructors, bike prefs, next-class pill, calendar-sync UI, export/import, bug report, diagnostics
 │   ├── explore.js          # Instructor suggestions, history sync + weekly top-up, instructor map
 │   ├── api-client.js       # window.PsycleAPI — response schemas (the drift baseline), error categorisation
@@ -187,7 +187,7 @@ if tests/smoke.html's list drifts from the page's.
 | Change "Find similar" rebook          | js/app.js (`findSimilar`, `_focusSearch`) |
 | Change share card rendering           | js/tabs.js (`shareInsights`, canvas code; class-type bars through `_shareClassColour` → `PsycleClassColours.resolve`) |
 | Change a Stats chart (streak bars, "When you train", class types) | js/tabs.js (`pure:stats-charts` + the section's render function) + css/crisp.css (`crisp:9e-stats-membership`) |
-| Change the Class colours control      | js/tabs.js (`pure:class-colour-control`, `renderClassColours`) + css/crisp.css (9e: `.cc-control`, `.cc-row*`, `.cc-swatch*`, `.cc-preview` — the preview is a real `.class-card` built from `eventCard`'s anatomy, so 9b.7 styles it; `.cc-preview` only takes it out of the pointer's reach — `.cc-reset`, `.cc-note`) — the choices themselves live in js/theme.js (`PsycleClassColours`). NB `.cc-` here means class COLOURS; the class CARD's parts (`.cc-time`, `.cc-sub`, `.cc-name` …, 9b.7 — several also styled bare by css/redesign.css) share the prefix. The two sets are disjoint and tests/suites/9f-one-card.js keeps them so: never give the control a name the card uses |
+| Change a class type's colour              | js/theme.js (`CLASS_COLOUR_DEFAULTS`, `pure:class-colours`: fixed since 2026-12-14 — no control, nothing stored) + css/theme.css's matching `html { --ct-* }` block (9a-foundation.js holds the two together) |
 | Change the favourite star            | css/crisp.css (`.favs-star`, in `crisp:9e-stats-membership`): ONE look for Membership's rows and the instructor profile; its colour is `--fav` (css/theme.css) |
 | Change calendar export (web)          | js/calendar.js (`renderCalendarActions`: the footer's one "Add to calendar" menu, driven by app.js `toggleBookingMore`; its look in css/crisp.css 9d §5) |
 | Change iOS calendar sync (what is written, when, the hand-over) | ios-app/www/native-bridge.js ("Native Calendar Integration": `_buildCalEventData`, `syncAllBookingsToCalendar`, `_scheduleCalReconcile` / `_runCalSync`, `psycleSetCalendarConfig`, `psycleResyncCalendar`; pure `_calForeignEvents` / `_calSweepVictimIds` / `_calAckCovers`) + js/settings.js (`pure:calendar-sync`, `_confirmCalendarOwnership`); tests/suites/calendar-safety.js. NOT js/calendar.js — that is the web ICS / Google Calendar export |

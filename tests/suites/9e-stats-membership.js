@@ -1,14 +1,12 @@
 'use strict';
-// Wave 9e — Crisp Colour on Stats, Membership, the Class colours control, the
-// share images and the sign-in page.
+// Wave 9e — Crisp Colour on Stats, Membership, the share images and the
+// sign-in page.
 //
 //   1. pure:stats-charts (js/tabs.js): the numbers behind the streak's weekly
 //      bars, "When you train" and the class-type bar — read off wall-clock
 //      DIGITS, so a device abroad draws the same grid (this run is pinned to
 //      America/New_York).
-//   2. pure:class-colour-control (js/tabs.js): what the control draws, from the
-//      REAL engine's palette (js/theme.js pure:class-colours), and the radio
-//      groups' keys. Then the shipped markup builder against that model.
+//   2. The Class colours control is gone (2026-12-14: the colours are fixed).
 //   3. Colour means class type: no class colour is named in tabs.js /
 //      explore.js any more — components say WHICH type (data-ct) and
 //      css/crisp.css colours them; the heatmap stays neutral.
@@ -81,121 +79,13 @@ module.exports = function (t) {
   ok(/_takenRows\(history, Date\.now\(\), _historyStartMs\(\)\)\.forEach/.test(grab(tabsSrc, '  function renderClassTypeDistribution() {', '  }')),
     'the class-type bar counts classes TAKEN — the same rows as "All time" above it, so the two add up');
 
-  // ── 2. The Class colours control ─────────────────────────────────────────
-  t.section('Class colours control: the model (pure:class-colour-control, on the real palette)');
-  const engine = t.loadPure('js/theme.js', 'class-colours');
-  const ctl = t.loadPure('js/tabs.js', 'class-colour-control');
-  const CATS = [['RIDE', 'Ride'], ['STRENGTH', 'Strength'], ['YOGA', 'Yoga'], ['HIIT', 'HIIT'], ['PILATES', 'Pilates'], ['LAGREE', 'Lagree'], ['BARRE', 'Barre'], ['OTHER', 'Other']]
-    .map((p) => ({ key: p[0], label: p[1] }));
-  const apiWith = (stored) => ({
-    KEYS: engine.CLASS_COLOUR_KEYS, INTENSITIES: engine.CLASS_COLOUR_INTENSITIES, PALETTE: engine.CLASS_COLOUR_PALETTE,
-    DEFAULTS: engine.CLASS_COLOUR_DEFAULTS, DEFAULT_INTENSITY: engine.CLASS_COLOUR_DEFAULT_INTENSITY,
-    get: () => engine._ccClean(stored),
-  });
-  const swatchIds = Object.keys(engine.CLASS_COLOUR_PALETTE);
+  // ── 2. The Class colours control: gone (2026-12-14) ──────────────────────
+  t.section('Class colours: fixed, so Membership has no control (the owner, 2026-12-14)');
   {
-    const m = plain(ctl._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''));
-    eq(m.rows.map((r) => r.key), plain(engine.CLASS_COLOUR_KEYS), 'one row per class type the member could meet — all eight, in the engine\'s order');
-    eq(m.rows.map((r) => r.label), CATS.map((x) => x.label), '…named as the Discover pills name them');
-    eq(m.rows.map((r) => r.swatch), engine.CLASS_COLOUR_KEYS.map((k) => engine.CLASS_COLOUR_DEFAULTS[k]), 'nothing stored → every type wears its default');
-    eq([m.intensity, m.intensities.map((i) => i.label + (i.checked ? '*' : ''))], ['off', ['Off*', 'Soft', 'Bold']], 'Off · Soft · Bold, Off chosen: the default since 2026-12-13 (the owner\'s P22 option c) — Soft and Bold one tap away');
-    eq([m.canReset, 'muted' in m, m.preview.key, m.rows.some((r) => r.open)], [false, false, 'ride', false], 'at the defaults there is nothing to reset; the preview shows the first type; every row is closed (and no "muted" state is left: no theme hides the colours)');
-    ok(m.rows.every((r) => r.swatches.length === swatchIds.length && r.swatches.map((s) => s.id).join() === swatchIds.join()), 'every row offers the ONE curated palette, in its own order');
-    ok(m.rows.every((r) => r.swatches.filter((s) => s.checked).length === 1 && r.swatches.filter((s) => s.checked)[0].id === r.swatch), 'exactly one swatch is checked per row: the one in effect');
-    ok(m.rows.every((r) => r.swatchName && r.swatchColour === r.swatches.filter((s) => s.checked)[0].colour), 'the row names its swatch ("Cobalt") and carries its colour for the dot');
-    ok(m.rows[0].swatches.every((s) => /^#[0-9a-f]{6}$/i.test(s.colour) && s.colour === engine.CLASS_COLOUR_PALETTE[s.id].light.base), 'a swatch shows the palette\'s own base colour for a light theme');
-  }
-  {
-    const stored = { v: 1, intensity: 'bold', map: { ride: 'rose', yoga: 'constructor', lagree: 'nope' } };
-    const m = plain(ctl._ccControlModel(apiWith(stored), CATS, { base: 'dark' }, 'yoga'));
-    eq([m.rows[0].swatch, m.rows[0].swatchName, m.rows[2].swatch, m.rows[5].swatch], ['rose', 'Rose', 'jade', 'teal'], 'a stored choice shows; a swatch the palette does not own ("constructor", "nope") falls back to the default');
-    eq(m.rows[0].swatchColour, engine.CLASS_COLOUR_PALETTE.rose.dark.base, 'given a dark base the swatches show the palette\'s dark side (no theme is dark now; the model still follows the base it is handed)');
-    eq([m.canReset, m.preview.key, m.preview.name, m.rows.filter((r) => r.open).map((r) => r.key)], [true, 'yoga', 'Yoga Flow', ['yoga']],
-      'something to reset; the open row is the one previewed');
-    const soft = plain(ctl._ccControlModel(apiWith({ v: 1, intensity: 'soft', map: {} }), CATS, { base: 'light' }, '__proto__'));
-    eq([soft.rows.some((r) => r.open), soft.preview.key], [false, 'ride'], 'an unknown row key opens nothing');
-    eq([soft.intensity, soft.intensities.filter((i) => i.checked).map((i) => i.label), soft.canReset], ['soft', ['Soft'], true],
-      'a member who chose Soft keeps it, checked — and, Soft no longer being the default, Reset colours is offered (it goes back to Off)');
-    eq(ctl._ccControlModel(null, CATS, {}, ''), null, 'no engine (theme.js missing) → no control, nothing thrown');
-    const odd = { KEYS: ['ride'], INTENSITIES: ['soft'], DEFAULT_INTENSITY: 'soft', DEFAULTS: { ride: 'x' }, PALETTE: { x: { name: 'X', light: { base: 'url(javascript:1)' }, dark: {} } }, get: () => ({ intensity: 'soft', map: {} }) };
-    eq(plain(ctl._ccControlModel(odd, [], { base: 'light' }, '')).rows[0].swatches[0].colour, '', 'only a plain hex colour may reach a style attribute');
-  }
-  eq([['ArrowRight', 0], ['ArrowDown', 10], ['ArrowLeft', 0], ['ArrowUp', 3], ['Home', 7], ['End', 2], ['Enter', 2], ['a', 2]].map((p) => ctl._ccRadioTarget(11, p[1], p[0])),
-    [1, 0, 10, 2, 0, 10, -1, -1], 'radio keys: Right / Down next, Left / Up previous — both wrap; Home / End jump; anything else is not the group\'s');
-  eq(ctl._ccRadioTarget(0, 0, 'ArrowRight'), -1, 'an empty group moves nowhere');
-
-  t.section('Class colours control: the shipped markup');
-  {
-    const from = tabsSrc.indexOf('  var CC_TICK = ');
-    const to = tabsSrc.indexOf('  // Rebuilt whole on every change');
-    ok(from !== -1 && to > from, 'the markup builder can be sliced (anchors moved? update tests/suites/9e-stats-membership.js)');
-    const pureSrc = tabsSrc.slice(tabsSrc.indexOf('  // ── pure:class-colour-control:start'), tabsSrc.indexOf('  // ── pure:class-colour-control:end'));
-    const ctx = t.vm.createContext({
-      escapeHTML: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
-      classPictogram: (key, size) => '<svg data-pic="' + key + '" width="' + size + '"></svg>',
-    });
-    t.vm.runInContext(pureSrc + '\n' + tabsSrc.slice(from, to), ctx, { filename: 'js/tabs.js[class-colours]' });
-    const html = ctx._ccControlHtml(ctx._ccControlModel(apiWith({ v: 1, intensity: 'bold', map: { strength: 'sky' } }), CATS, { base: 'light' }, 'strength'));
-    const tags = (re) => html.match(re) || [];
-    const groups = tags(/<div class="[^"]*" (?:id="[^"]*" )?role="radiogroup" aria-label="[^"]+"/g);
-    eq(groups.length, 9, 'nine named radio groups: the strength, and one per class type');
-    ok(/role="radiogroup" aria-label="Colour strength"/.test(html) && /role="radiogroup" aria-label="Strength colour"/.test(html), '…named for what they choose');
-    const intensity = tags(/<button type="button" class="seg-btn" role="radio"[^>]*>/g);
-    eq(intensity.map((b) => [/aria-checked="true"/.test(b), /tabindex="0"/.test(b)]), [[false, false], [false, false], [true, true]], 'Off · Soft · Bold are radios; only the chosen one is checked and is the group\'s one tab stop');
-    const swatches = tags(/<button type="button" class="cc-swatch" role="radio"[^>]*>/g);
-    eq(swatches.length, swatchIds.length, 'only the OPEN row\'s swatches are in the DOM (one palette, not eight)');
-    eq(swatches.filter((b) => /aria-checked="true"/.test(b)).map((b) => (/aria-label="([^"]+)"/.exec(b) || [])[1]), ['Sky'], 'the chosen swatch is checked, and every swatch is named by its colour name');
-    ok(swatches.every((b) => /aria-label="[A-Z][a-z]+"/.test(b) && /style="--cc-sw:#[0-9A-Fa-f]{6};--cc-sw-ink:#FFFFFF"/.test(b)), 'its colour reaches the stylesheet as a custom property — no fill is written here');
-    ok(/class="cc-swatch-tick"/.test(html) && /\.cc-swatch\[aria-checked="true"\] \.cc-swatch-tick \{ display: block; \}/.test(crispCss) && /\.cc-swatch\[aria-checked="true"\]::before \{ box-shadow:/.test(crispCss),
-      'the chosen one is marked by a tick and a ring — not by colour alone');
-    const rows = tags(/<button type="button" class="cc-row-btn"[^>]*>/g);
-    eq([rows.length, rows.filter((b) => /aria-expanded="true"/.test(b)).length, rows.every((b) => /aria-controls="ccSwatches-[a-z]+"/.test(b))], [8, 1, true],
-      'eight rows, each a real disclosure button naming the panel it opens; one is open');
-    eq((html.match(/id="ccSwatches-[a-z]+" role="radiogroup" aria-label="[^"]+" hidden/g) || []).length, 7, 'the seven closed panels are hidden');
-    ok(/<div class="cc-preview class-card ct-card" data-ct="strength" aria-hidden="true">/.test(html) && /<span class="cc-head"><span class="ct-tile"><svg data-pic="strength" width="18">/.test(html) &&
-      /<span class="cc-sub"><span class="cc-who">Maya<\/span><span class="cc-loc">Shoreditch<\/span><\/span><span class="cc-spots">25 spots left<\/span>/.test(html) && /<div class="cc-action"><span class="book-btn">Book<\/span><\/div>/.test(html),
-      'the live preview IS the class card (.class-card.ct-card + data-ct, eventCard\'s own anatomy: .cc-head, .cc-sub, .cc-spots, the Book pill), so 9b.7 styles it — not a look-alike with rules of its own');
-    ok(!/<button|role="button"|tabindex|onclick|data-id|data-event-id/.test((/<div class="cc-preview[\s\S]*?<\/div><\/div>/.exec(html) || [''])[0]) && /\.cc-preview \{\s*pointer-events: none;/.test(crispCss),
-      '…decoration, with nothing to press: no button, no id the booking code could find, out of the pointer\'s reach');
-    // The time block is the shared builder's (js/app.js _ccTimeHTML) — typeof-guarded, as the pictogram is.
-    ok(html.indexOf('cc-time') === -1 && /typeof _ccTimeHTML === 'function' \? _ccTimeHTML\(\{ hours: 18, mins: 30, duration: 45 \}\) : ''/.test(tabsSrc), 'evaluated without app.js the time block is absent; in the app it is _ccTimeHTML\'s');
-    const withTime = t.vm.createContext({ escapeHTML: (x) => String(x), classPictogram: () => '', _ccTimeHTML: t.loadPure('js/app.js', 'class-type', { getCategory: () => null })._ccTimeHTML });
-    t.vm.runInContext(pureSrc + '\n' + tabsSrc.slice(from, to), withTime, { filename: 'js/tabs.js[class-colours + time]' });
-    ok(/<div class="cc-time"><span class="cc-time-h">18:30<\/span><span class="cc-dur">45 min<\/span><\/div><div class="cc-info">/.test(
-      withTime._ccControlHtml(withTime._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''))), '…the very block a Discover card prints: "18:30" over "45 min"');
-    ok(/<button type="button" class="pill-btn pill-quiet cc-reset" data-cc-reset="1" data-cc-focus="reset">Reset colours<\/button>/.test(html), '"Reset colours" is offered while something differs from the defaults');
-    // 2026-12-13 (P13): the eight rows and Reset fold behind ONE disclosure, "Colour per class
-    // type"; the preview and Off · Soft · Bold stay out of it.
-    const toggles = tags(/<button type="button" class="cc-rows-toggle"[^>]*>/g);
-    eq([toggles.length, /aria-expanded="false"/.test(toggles[0] || ''), /aria-controls="ccRowsFold"/.test(toggles[0] || '')], [1, true, true],
-      'one disclosure button, closed by default, naming the wrapper it opens');
-    ok(/>Colour per class type<\/span><span class="cc-rows-toggle-chev" aria-hidden="true">›<\/span><\/button><div class="cc-rows-fold" id="ccRowsFold" hidden><div class="cc-rows">/.test(html),
-      '…"Colour per class type", then the hidden wrapper with the rows in it');
-    const foldAt = html.indexOf('id="ccRowsFold"');
-    ok(html.indexOf('cc-preview') < foldAt && html.indexOf('aria-label="Colour strength"') < foldAt && html.indexOf('class="cc-row"') > foldAt && html.indexOf('data-cc-reset') > foldAt && /Reset colours<\/button><\/div>$/.test(html),
-      '…the preview and the strength before it; every row and Reset inside it');
-    const open = ctx._ccControlHtml(ctx._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''), true);
-    ok(/class="cc-rows-toggle" aria-expanded="true"/.test(open) && /<div class="cc-rows-fold" id="ccRowsFold">/.test(open), 'open: aria-expanded="true" and the wrapper shown');
-    ok(/var _ccFoldOpen = false;/.test(tabsSrc) && /if \(held && \/\^\(row:\|sw:\|reset\$\)\/\.test\(held\)\) _ccFoldOpen = true;/.test(tabsSrc),
-      'closed at every launch (memory only), and opened whenever focus is put back on a row, a swatch or Reset — never into a hidden part');
-    ok(/if \(t\.hasAttribute\('data-cc-fold'\)\) \{\s*\/\/[^\n]*\n\s*_ccFoldOpen = !_ccFoldOpen;\s*if \(!_ccFoldOpen\) _ccOpenKey = '';\s*renderClassColours\(\);/.test(tabsSrc),
-      'a tap on it opens or folds it; folding it away closes a row left open inside');
-    ok(/\.cc-rows-fold\[hidden\] \{ display: none; \}/.test(crispCss) && /\.cc-rows-toggle\[aria-expanded="true"\] \.cc-rows-toggle-chev \{ transform: rotate\(90deg\); \}/.test(crispCss),
-      'the stylesheet keeps the folded wrapper hidden, and turns the chevron when it is open');
-    const atDefault = ctx._ccControlHtml(ctx._ccControlModel(apiWith(null), CATS, { base: 'light' }, ''));
-    ok(/data-cc-focus="reset" disabled>Reset colours/.test(atDefault) && !/cc-note/.test(atDefault), '…and disabled at the defaults');
-    ok(!/cc-note|Shown at Bold only/.test(tabsSrc), 'no "Shown at Bold only in this theme" note is left (it was for Terminal / Handheld)');
-  }
-  {
-    const wiring = tabsSrc.slice(tabsSrc.indexOf('  function _ccSet('), tabsSrc.indexOf('  // The engine changed something'));
-    ok(/api\.set\(partial\);/.test(wiring) && /window\.PsycleClassColours\.reset\(\);/.test(wiring), 'every change goes through PsycleClassColours.set() / reset()');
-    ok(!/psycle_class_colours|localStorage/.test(tabsSrc.slice(tabsSrc.indexOf('  // ── Class colours (Membership'), tabsSrc.indexOf('  // ── Weekly reminder row'))),
-      'the control keeps no copy of the choices and never touches storage itself');
-    ok(/radios\[to\]\.focus\(\);\s*radios\[to\]\.click\(\);/.test(wiring), 'arrow keys move AND choose (selection follows focus), through the same click path');
-    ok(/PsycleEvents\.on\('classcolours:changed'/.test(tabsSrc) && !/theme:changed/.test(tabsSrc),
-      'it follows the engine (an import, the iOS restore); there is no theme change to follow');
-    ok(/id="classColours" class="cc-control" role="group" aria-labelledby="classColoursTitle"/.test(tabsSrc) &&
-      !/themePicker/.test(tabsSrc), 'it sits in Membership → Appearance as a named group — the theme picker above it is gone (Cloud is the one theme)');
+    ok(!/class-colour-control|renderClassColours|_ccControlModel|_ccFoldOpen|_ccOpenKey|id="classColours"|classColoursTitle/.test(tabsSrc),
+      'no control, no model, no markup: "Class Colours will be set to "Off" by default and not customisable. And colour per class not customisable."');
+    ok(!/>Appearance</.test(tabsSrc), '…and no Appearance section: it held only the class colours (the theme picker went on 2026-12-13)');
+    ok(!/\.cc-(control|preview|note|rows|row|row-btn|swatch|swatches|reset)\b/.test(noComments(crispCss)), 'css/crisp.css: the control\'s rules went with it (the class CARD keeps its own .cc- parts)');
   }
 
   // ── 3. Colour means class type ───────────────────────────────────────────
@@ -292,22 +182,20 @@ module.exports = function (t) {
   {
     const section = noComments(crispCss.slice(crispCss.indexOf('/* == crisp:9e-stats-membership == */')));
     const body = (sel) => { const at = section.indexOf('\n' + sel + ' {'); return at === -1 ? '' : section.slice(section.indexOf('{', at) + 1, section.indexOf('}', at)); };
-    ok(/width: var\(--tap-min\);\s*height: var\(--tap-min\);/.test(body('.cc-swatch')), 'a swatch is a fingertip-sized radio (the colour is a disc inside it)');
-    ok(/min-height: var\(--tap-lg\)/.test(body('.cc-row-btn')) && /min-height: var\(--tap-lg\)/.test(body('.ms-signout')) && /min-height: var\(--tap-min\)/.test(body('.explore-sync-btn')) &&
+    ok(/min-height: var\(--tap-lg\)/.test(body('.ms-signout')) && /min-height: var\(--tap-min\)/.test(body('.explore-sync-btn')) &&
       /min-height: var\(--tap-min\)/.test(body('.habit-card .habit-find-btn')) && /min-height: var\(--tap-min\)/.test(body('.explore-card-action')) && /min-height: var\(--tap-min\)/.test(body('.share-insights-btn')),
       'rows, Sign out and every pill are at least a fingertip tall');
-    ok(/min-height: var\(--tap-lg\)/.test(body('.cc-rows-toggle')) && /min-height: var\(--tap-min\)/.test(body('.history-sync-btn')),
-      '…and the two added 2026-12-13: "Colour per class type" (a row) and the foot line\'s Re-sync (a text action, a fingertip tall)');
-    ['.cc-swatch', '.cc-row-btn', '.cc-rows-toggle', '.year-review-btn', '.share-insights-btn', '.explore-sync-btn', '.history-sync-btn', '.stats-switcher-tab'].forEach((sel) => {
+    ok(/min-height: var\(--tap-min\)/.test(body('.history-sync-btn')),
+      '…and the one added 2026-12-13: the foot line\'s Re-sync (a text action, a fingertip tall)');
+    ['.year-review-btn', '.share-insights-btn', '.explore-sync-btn', '.history-sync-btn', '.stats-switcher-tab'].forEach((sel) => {
       ok(new RegExp(sel.replace(/[.#[\]]/g, '\\$&') + ':focus-visible \\{ outline: var\\(--focus-ring\\)').test(section), sel + ' shows the body-ink focus ring');
     });
-    ok(/\.cc-swatches\[hidden\] \{ display: none; \}/.test(section), 'a closed swatch panel stays closed (a display rule would beat the attribute)');
     // Settings' × is the quiet icon button of the sheets (2026-12-13): a 44px target, the sunken disc drawn
     // inside it by background-clip, the line × at --tile-sm.
     ok(/width: var\(--tap-min\);\s*height: var\(--tap-min\);\s*padding: calc\(var\(--space-3\) \/ 2\);[\s\S]*?background: var\(--sunken\);\s*background-clip: content-box;\s*box-shadow: none;/.test(body('.settings-panel .settings-close')) &&
       /\.settings-panel \.settings-close svg \{[^}]*width: var\(--tile-sm\);/.test(section),
       'Settings\' ×: a fingertip target with a smaller sunken disc inside it, and the line ×');
-    ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.cc-swatch::before \{ transition: none; \}/.test(section), 'reduced motion is respected');
+    ok(!/transition:/.test(section.replace(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g, '')), 'nothing in 9e animates (the swatches that did went with the class colours control, 2026-12-14), so Reduce Motion has nothing to stop');
     ok(/\.year-review-modal \{[^}]*backdrop-filter: none;/.test(section) && /\.settings-overlay \{[^}]*backdrop-filter: none;/.test(section), 'no glass behind the wrap or the Settings panel: a plain scrim');
     ok(/\.streak-card\.streak-main,\s*\.streak-card\.streak-main\.streak-live \{[^}]*box-shadow: var\(--shadow-surface\);[^}]*\}/.test(section) && !/streak[^{}]*\{[^}]*glow/.test(section),
       'the live streak has no glow — the glow is for what is selected or yours');
@@ -410,8 +298,8 @@ module.exports = function (t) {
   {
     // The tab's order (P14): what is the member's first, then the settings, then the tip jar, Sign out and the about block.
     const panel = (/membershipPanel\.innerHTML =([\s\S]*?);\n/.exec(tabsSrc) || [])[1] || '';
-    const at = ['id="membershipInfo"', 'id="costSection"', '>Favourite instructors<', '>Appearance<', 'openSettings(\\\'bike\\\')', 'id="supportPsync"', 'id="signOutRow"', 'class="about-block"'].map((k) => panel.indexOf(k));
-    ok(at.every((n, i) => n !== -1 && (i === 0 || n > at[i - 1])), 'Membership: the plan, its cost, favourite instructors, Appearance, the settings rows, Support Psync, Sign out, the about block (' + at.join(' < ') + ')');
+    const at = ['id="membershipInfo"', 'id="costSection"', '>Favourite instructors<', 'openSettings(\\\'bike\\\')', 'id="supportPsync"', 'id="signOutRow"', 'class="about-block"'].map((k) => panel.indexOf(k));
+    ok(at.every((n, i) => n !== -1 && (i === 0 || n > at[i - 1])), 'Membership: the plan, its cost, favourite instructors, the settings rows, Support Psync, Sign out, the about block (' + at.join(' < ') + ') — Appearance went with the class colours control (2026-12-14)');
   }
 
   // ── 2026-12-13: each count once, lists as rows (P15, P10) ────────────────
@@ -471,7 +359,7 @@ module.exports = function (t) {
       t.vm.runInContext(helper, ctx);
       return ctx._shareClassColour(cat, { accent: '#111111' });
     };
-    eq(run({ PsycleClassColours: { resolve: (k) => ({ base: k === 'RIDE' ? '#C62C58' : '' }) } }, { key: 'RIDE', color: '#2D5FD6' }), '#C62C58', 'a bar is drawn in the member\'s OWN swatch (the engine reads it back off the page)');
+    eq(run({ PsycleClassColours: { resolve: (k) => ({ base: k === 'RIDE' ? '#C62C58' : '' }) } }, { key: 'RIDE', color: '#2D5FD6' }), '#C62C58', 'a bar is drawn in the colour on the page (the engine reads it back)');
     eq(run({}, { key: 'RIDE', color: '#2D5FD6' }), '#2D5FD6', 'no engine → the category\'s own colour');
     eq(run({ PsycleClassColours: { resolve: () => { throw new Error('x'); } } }, { key: 'RIDE', color: 'var(--ct-ride-base)' }), '#111111', 'a var() is never handed to a canvas (it would keep the previous fill): the theme accent instead');
     ok(/var SHARE_WORDMARK_FONT = "900 \d+px 'Sofia Sans Condensed'";/.test(tabsSrc) && !/Bricolage/.test(tabsSrc + themeCss), 'the wordmark is Sofia Sans Condensed 900; the Bricolage face is gone from the app');

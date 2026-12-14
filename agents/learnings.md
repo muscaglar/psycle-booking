@@ -146,7 +146,7 @@ Purpose: the mistakes this repository has already paid for, most expensive first
 
 **D5. The focus ring is the body ink — invisible on an accent fill in Cloud,** where `--accent` IS `--text`. A control that draws its ring inside itself switches to `--accent-ink` when accent-filled. Guard: 9a-foundation.js.
 
-**D6. One prefix, two meanings.** `.cc-` is the class CARD's parts and also the class-COLOURS control; `.usual-week-seats` is the card's label and the sheet's control. The sets are kept disjoint (9f-one-card.js) or rooted at their own id. Never reuse a name across them.
+**D6. One prefix, two meanings.** `.cc-` was the class CARD's parts and also the class-COLOURS control (gone 2026-12-14: the card has the prefix alone now); `.usual-week-seats` is the card's label and the sheet's control. The sets are kept disjoint (9f-one-card.js) or rooted at their own id. Never reuse a name across them.
 
 **D7. Two themes changed the metrics — until they were retired (2026-12-13).** Terminal and Handheld used a wider monospace body face; Handheld zeroed every radius token and had no shadows. Cloud is the one theme now, but a short phone still tests a layout: check a change at 375 × 667. Sticky action bars (`.cds-actions`, `#bikeModal .modal-actions`) are what keep the primary on screen there. Guard: 9c-sheets.js (the sticky bars); 10b-themes.js holds the retired themes gone.
 

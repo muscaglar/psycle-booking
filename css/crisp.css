@@ -123,7 +123,7 @@ html[data-ct-intensity="off"] [data-ct] .pill-secondary { --pill-fill: var(--sur
 .ct-tile.is-lg { --tile: var(--tile-lg); border-radius: var(--radius-2xl); }
 .ct-tile.is-xl { --tile: var(--tile-xl); border-radius: var(--radius-5xl); }
 /* is-solid: always the base fill with the white mark, whatever the intensity
-   (a legend, the Class colours control, a lit chip). */
+   (a legend, a lit chip). */
 .ct-tile.is-solid { background: var(--ct-base); color: var(--ct-on-base); }
 .ct-tile svg, .ct-pic { display: block; flex: none; }
 
@@ -3416,8 +3416,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 
 /* == crisp:9e-stats-membership == */
 
-/* Stats (js/tabs.js, js/explore.js), Membership + the Class colours control
-   (js/tabs.js), the Settings panel chrome (js/settings.js), and the
+/* Stats (js/tabs.js, js/explore.js), Membership (js/tabs.js), the Settings panel chrome (js/settings.js), and the
    first-run welcome's look (js/app.js _onboard*). The Stats board is the spec
    for Overview; Habits, Instructors and Membership carry the same language:
    surface cards on the ground with the ONE soft shadow and no outline,
@@ -3444,7 +3443,7 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
    case, the ink. ONE rule for a section's title on Stats and Membership
    (2026-12-13, P21): it sits on the PAGE, above its content, and the content
    is ONE surface under it (.section-card, below); the 13.5 caption is only
-   for a group INSIDE a section ("Class colours", "Taken a class with"). */
+   for a group INSIDE a section ("Taken a class with"). */
 #tab-stats .insights-title, #tab-stats .explore-title,
 #tab-stats .heatmap-title, #tab-stats .habit-title,
 #tab-membership .insights-title, #tab-membership .cost-title {
@@ -4038,7 +4037,7 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
 #tab-membership .forecast-verdict { margin-top: var(--space-2); font-size: var(--type-meta); color: var(--text); }
 
 .ms-section-title { font-size: var(--type-meta); font-weight: var(--weight-strong); letter-spacing: 0; text-transform: none; color: var(--text-ghost); }
-/* A section's own title ("Appearance", "Support Psync") is a page title in the
+/* A section's own title ("Support Psync") is a page title in the
    shared display style; the caption stays for the groups inside it. */
 #tab-membership .ms-section > .ms-section-title:not(.ms-section-title-sub) {
   margin: var(--space-3) 0 var(--space-4);
@@ -4048,116 +4047,7 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   line-height: 1.15;
   color: var(--text-heading);
 }
-.ms-section-title-sub { margin-top: var(--space-8); }
 
-/* Class colours: strength, one row per class type, a live preview. */
-.cc-control { display: grid; gap: var(--space-4); }
-/* The preview is a real class card (js/tabs.js builds eventCard's anatomy), so
-   its look is 9b.7's, not a copy of it. Only this is its own: it is a picture. */
-.cc-preview {
-  pointer-events: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-/* (Its Book is a <span>, not a <button>: a span does not centre its own label.) */
-.cc-preview .book-btn { display: inline-flex; align-items: center; justify-content: center; }
-.cc-note { margin: 0; font-size: var(--type-meta); color: var(--text-muted); }
-/* "Colour per class type" (P13): ONE row-shaped disclosure over the eight
-   rows and Reset. Open, it is the head of the rows' own card. */
-.cc-rows-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  width: 100%;
-  min-height: var(--tap-lg);
-  padding: var(--space-3) var(--space-7);
-  border: 0;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-surface);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--type-body);
-  font-weight: var(--weight-strong);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.cc-rows-toggle:active { background: var(--surface-2); }
-.cc-rows-toggle:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-.cc-rows-toggle-label { flex: 1 1 auto; min-width: 0; }
-.cc-rows-toggle-chev { flex: none; color: var(--text-ghost); font-size: var(--type-heading); font-weight: var(--weight-copy); line-height: 1; transition: transform var(--transition-base); }
-.cc-rows-toggle[aria-expanded="true"] .cc-rows-toggle-chev { transform: rotate(90deg); }
-.cc-rows-toggle[aria-expanded="true"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.cc-rows-fold { display: grid; gap: var(--space-4); }
-.cc-rows-fold[hidden] { display: none; }
-.cc-rows-toggle[aria-expanded="true"] + .cc-rows-fold { margin-top: calc(var(--space-4) * -1); }
-.cc-rows-fold > .cc-rows { border-top: var(--hairline) solid var(--line); border-top-left-radius: 0; border-top-right-radius: 0; }
-.cc-rows { border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-surface); overflow: hidden; }
-.cc-row + .cc-row { border-top: var(--hairline) solid var(--line); }
-.cc-row-btn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  width: 100%;
-  min-height: var(--tap-lg);
-  padding: var(--space-3) var(--space-7);
-  border: 0;
-  background: none;
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--type-body);
-  font-weight: var(--weight-strong);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.cc-row-btn:active { background: var(--surface-2); }
-.cc-row-btn:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -2); }
-.cc-row-name { flex: 1 1 auto; min-width: 0; }
-.cc-row-swatch { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--type-meta); font-weight: var(--weight-label); color: var(--text-muted); }
-.cc-row-dot { --cc-sw: var(--text-off); flex: none; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-full); background: var(--cc-sw); }
-.cc-swatches {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--tap-min), 1fr));
-  justify-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-5) var(--space-5);
-}
-.cc-swatches[hidden] { display: none; }
-/* A swatch: a fingertip-sized radio, the colour a disc inside it. The chosen
-   one carries a tick and an ink ring — never the colour alone. --cc-sw and
-   --cc-sw-ink are handed over by js/tabs.js from the engine's palette. */
-.cc-swatch {
-  --cc-sw: var(--text-off);
-  --cc-sw-ink: var(--accent-ink);
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--cc-sw-ink);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.cc-swatch::before {
-  content: '';
-  position: absolute;
-  inset: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--cc-sw);
-  transition: box-shadow var(--transition-base);
-}
-.cc-swatch[aria-checked="true"]::before { box-shadow: 0 0 0 calc(var(--space-1) / 2) var(--surface), 0 0 0 var(--space-1) var(--text); }
-.cc-swatch-tick { position: relative; display: none; }
-.cc-swatch[aria-checked="true"] .cc-swatch-tick { display: block; }
-.cc-swatch:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -1); }
-.cc-reset { justify-self: start; }
 
 /* Settings rows, sign out, favourite instructors. */
 /* Two controls that fell back to the browser's 13.33px: the page's type,
@@ -4484,9 +4374,4 @@ html[data-ct-intensity="off"] .habit-card .habit-find-btn { background: var(--su
   .onboard-note { margin-top: var(--space-4); }
   .onboard-title { margin-top: var(--space-8); }
   .onboard-dots { margin-bottom: var(--space-6); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cc-swatch::before { transition: none; }
-  .cc-rows-toggle-chev { transition: none; }
 }

@@ -1319,7 +1319,6 @@
     'psycle_fav_instructors',
     'psycle_saved_filters',
     'psycle_theme',
-    'psycle_class_colours',
     'psycle_class_history',
     'psycle_history_synced',
     'psycle_notify_watchlist',
@@ -1414,14 +1413,16 @@
   // JSON has that key's shape (cleaned by app.js's pure:stored-data helpers,
   // handed in as `clean`). And the file only ever ADDS: classes this device has
   // no record of, bike prefs for studios it has none
-  // for, favourites and spot alerts it lacks; theme, class colours, filters and
+  // for, favourites and spot alerts it lacks; theme, filters and
   // the sync stamp only where the device has none. Nothing the member already
   // has is replaced.
   var IMPORT_MAX_FILE = 5242880;  // bytes — a full 2,000-class export is under 1 MB
   var IMPORT_MAX_VALUE = 1048576; // chars per key
 
   // data: the parsed file. deviceGet(key) → this device's raw stored string.
-  // opts: { clean: {history, idList, bikePrefs, classColours}, themes: [ids], retiredThemes: {oldId: id}, historyMax }
+  // opts: { clean: {history, idList, bikePrefs}, themes: [ids], retiredThemes: {oldId: id}, historyMax }
+  // A file from before 2026-12-14 may hold psycle_class_colours: the class
+  // colours are fixed now (js/theme.js), so it is not read — ignored, unreported.
   // → { writes: {key: string}, added: {…counts}, accepted (keys that passed), skipped: [{key, reason}],
   //     exportedAt, deviceHasData }
   function _planSettingsImport(data, deviceGet, opts) {
@@ -1537,23 +1538,6 @@
         if ((opts.themes || []).indexOf(themeNow(deviceRaw('psycle_theme'))) === -1) { plan.writes.psycle_theme = theme; plan.added.theme = 1; }
       }
     }
-    // Class colours — like the theme: only where this device has no choice of
-    // its own. clean.classColours (js/theme.js PsycleClassColours.clean) keeps
-    // known class types, known swatches and a known intensity, and answers null
-    // for anything that is not a class-colours object at all.
-    var colours = jsonOf('psycle_class_colours');
-    if (colours !== undefined) {
-      var cleanColours = typeof clean.classColours === 'function' ? clean.classColours : function () { return null; };
-      var pickedColours = cleanColours(colours);
-      if (!pickedColours) skip('psycle_class_colours', 'wrong shape');
-      else {
-        plan.accepted++;
-        if (!cleanColours(deviceJson('psycle_class_colours', null))) {
-          plan.writes.psycle_class_colours = JSON.stringify(pickedColours);
-          plan.added.colours = 1;
-        }
-      }
-    }
     var filters = jsonOf('psycle_saved_filters');
     if (filters !== undefined) {
       if (!isMap(filters)) skip('psycle_saved_filters', 'wrong shape');
@@ -1592,7 +1576,6 @@
     if (added.bikeStudios) parts.push('bike preferences for ' + n(added.bikeStudios, 'studio', 'studios'));
     if (added.alerts) parts.push(n(added.alerts, 'spot alert', 'spot alerts'));
     if (added.theme) parts.push('your theme');
-    if (added.colours) parts.push('your class colours');
     if (added.filters) parts.push('your last search filters');
     if (parts.length < 2) return parts.join('');
     return parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
@@ -1638,7 +1621,6 @@
         var plan = _planSettingsImport(data, function (key) { return localStorage.getItem(key); }, {
           clean: {
             history: _cleanStoredHistory, idList: _cleanStoredIdList, bikePrefs: _cleanStoredBikePrefs,
-            classColours: window.PsycleClassColours ? window.PsycleClassColours.clean : null,
           },
           themes: (window.APP_THEMES || []).map(function (t) { return t.id; }),
           retiredThemes: window.RETIRED_THEMES || null,

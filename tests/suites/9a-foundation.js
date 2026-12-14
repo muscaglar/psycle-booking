@@ -168,7 +168,7 @@ module.exports = function (t) {
     eq(JSON.parse(JSON.stringify(cc.CLASS_COLOUR_DEFAULTS)), { ride: 'cobalt', strength: 'ember', yoga: 'jade', hiit: 'sun', pilates: 'violet', lagree: 'teal', barre: 'orchid', other: 'slate' },
       'DEFAULTS: ride cobalt · strength ember · yoga jade · hiit sun · pilates violet · lagree teal · barre orchid · other slate');
     eq(new Set(KEYS.map((k) => cc.CLASS_COLOUR_DEFAULTS[k])).size, KEYS.length, '…eight different swatches, so no two class types look alike out of the box');
-    eq([cc.CLASS_COLOUR_DEFAULT_INTENSITY, Array.from(cc.CLASS_COLOUR_INTENSITIES), cc.CLASS_COLOUR_KEY], ['off', ['off', 'soft', 'bold'], 'psycle_class_colours'], 'three intensities, "off" by default (2026-12-13, the owner\'s P22 option c), stored as psycle_class_colours');
+    eq([cc.CLASS_COLOUR_DEFAULT_INTENSITY, typeof cc.CLASS_COLOUR_KEY], ['off', 'undefined'], 'ONE intensity, "off" (the owner, 2026-12-14: "set to Off by default and not customisable") — and no storage key: nothing is stored');
     // The boards, value for value.
     const BOARD = { cobalt: ['#D6E2FF', '#2D5FD6', '#1A3785'], ember: ['#FFD8D0', '#CC3A1F', '#7A1E0C'], violet: ['#E6DCFF', '#7045D0', '#42238C'], jade: ['#C4EBDF', '#0A7A64', '#064A3C'], orchid: ['#FAD6F2', '#B82A8E', '#6E1454'] };
     Object.keys(BOARD).forEach((n) => eq([PALETTE[n].light.tintBold, PALETTE[n].light.base, PALETTE[n].light.deep], BOARD[n], n + ': "bold" is the approved board (tint / base / deep)'));
@@ -240,30 +240,14 @@ module.exports = function (t) {
     ok(pairs >= NAMES.length * 18, pairs + ' ink / ground pairs checked — every swatch, role, base, Cloud and the widgets at night; the tightest is ' + worst.what + ' at ' + worst.v.toFixed(2) + ':1');
   }
 
-  t.section('Class colours: stored data is untrusted');
+  t.section('Class colours: fixed — the defaults at "off", nothing read from storage');
   {
     const j = (v) => JSON.parse(JSON.stringify(v));
-    const DEF = { v: 1, intensity: 'off', map: j(cc.CLASS_COLOUR_DEFAULTS) };
-    [null, undefined, 0, 'soft', [], [1], {}, { v: 2, intensity: 'bold' }, { v: '1', intensity: 'bold' }, { v: 1 }, { v: 1, intensity: 'loud' }, { v: 1, map: 'cobalt' }, { v: 1, map: ['cobalt'] }].forEach((junk) => {
-      eq(j(cc._ccClean(junk)), DEF, JSON.stringify(junk) + ' → the defaults');
-    });
-    eq(j(cc._ccClean({ v: 1, intensity: 'bold', map: { ride: 'sky', yoga: 'hotpink', pilates: 7, spin: 'ember' } })),
-      { v: 1, intensity: 'bold', map: Object.assign({}, DEF.map, { ride: 'sky' }) }, 'a known swatch on a known key is kept; an unknown swatch, a non-string and an unknown key are dropped');
-    const proto = JSON.parse('{"v":1,"map":{"ride":"constructor","strength":"__proto__","yoga":"toString","__proto__":{"hiit":"rose"}}}');
-    eq(j(cc._ccClean(proto)), DEF, '"constructor" / "__proto__" / "toString" are not swatches, and a "__proto__" member is not read as choices');
-    eq(cc._ccStorable(proto), null, '…and such a file has nothing worth storing');
-    const inherited = Object.assign(Object.create({ intensity: 'bold', map: { ride: 'sky' } }), { v: 1 });
-    eq([cc._ccChoices(inherited), cc._ccChoices(Object.create({ v: 1, intensity: 'bold' }))], [null, null], 'own members only — nothing is read off a prototype');
-    eq(j(cc._ccStorable({ v: 1, intensity: 'off', map: { ride: 'sky', junk: 'x' }, extra: '<img onerror=1>' })), { v: 1, intensity: 'off', map: { ride: 'sky' } }, 'what is stored is REBUILT from known keys — nothing else of the file survives');
-    eq(j(cc._ccStorable({ v: 1, map: { barre: 'rose' } })), { v: 1, intensity: 'off', map: { barre: 'rose' } }, 'choices without an intensity store the default, "off"');
-    // set(partial) merges
-    eq(j(cc._ccMerge(null, { intensity: 'bold' })), { v: 1, intensity: 'bold', map: {} }, 'merge: an intensity alone keeps the map empty (the types follow DEFAULTS, even if they change later)');
-    eq(j(cc._ccMerge({ v: 1, intensity: 'bold', map: { ride: 'sky' } }, { map: { yoga: 'moss' } })), { v: 1, intensity: 'bold', map: { ride: 'sky', yoga: 'moss' } }, 'merge: earlier choices are kept');
-    eq(j(cc._ccMerge({ v: 1, intensity: 'bold', map: { ride: 'sky' } }, { intensity: 'neon', map: { ride: 'nope', yoga: 'moss' } })), { v: 1, intensity: 'bold', map: { ride: 'sky', yoga: 'moss' } },
-      'merge: an invalid intensity or swatch changes nothing');
-    eq(j(cc._ccMerge('garbage', undefined)), { v: 1, intensity: 'off', map: {} }, 'merge: garbage in storage and no partial → an empty, valid object');
-    eq(j(cc._ccMerge({ v: 1, intensity: 'soft', map: { ride: 'sky' } }, { map: { yoga: 'moss' } })), { v: 1, intensity: 'soft', map: { ride: 'sky', yoga: 'moss' } },
-      'merge: an intensity saved while "soft" was the default is the member\'s and is kept — the new default never overwrites a stored choice');
+    eq(j(cc._ccState()), { v: 1, intensity: 'off', map: j(cc.CLASS_COLOUR_DEFAULTS) }, 'the one state in effect: every class type on its default swatch, at "off" (2026-12-14: neither the intensity nor a type\'s colour is the member\'s to change)');
+    const a1 = cc._ccState(); a1.map.ride = 'rose';
+    eq(cc._ccState().map.ride, 'cobalt', '…a fresh object each time: a caller cannot change it for the next');
+    ok(typeof cc._ccClean === 'undefined' && typeof cc._ccMerge === 'undefined' && typeof cc._ccStorable === 'undefined' && typeof cc._ccChoices === 'undefined',
+      'the stored-choice helpers are gone with the control (decisions §7: no caller, no code)');
     eq([cc._ccKey('RIDE'), cc._ccKey('ride'), cc._ccKey('Pilates'), cc._ccKey('spin'), cc._ccKey(null), cc._ccKey('constructor')], ['ride', 'ride', 'pilates', 'other', 'other', 'other'], '_ccKey: either case; anything unknown is "other"');
   }
 
@@ -272,9 +256,10 @@ module.exports = function (t) {
     const j = (v) => JSON.parse(JSON.stringify(v));
     const names = Array.from(cc._ccPropNames());
     eq(names.length, KEYS.length * 6 + 1, 'six roles per class type + --ct-on-base (' + names.length + ' properties)');
-    const def = cc._ccClean(null);
+    const def = cc._ccState();
+    const at = (intensity) => Object.assign(cc._ccState(), { intensity });
     const dflt = cc._ccPlan(def, 'light');
-    const soft = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'soft' }), 'light'), bold = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold' }), 'light'), off = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'off' }), 'light');
+    const soft = cc._ccPlan(at('soft'), 'light'), bold = cc._ccPlan(at('bold'), 'light'), off = cc._ccPlan(at('off'), 'light');
     eq(Object.keys(j(soft.props)).sort(), names.slice().sort(), 'a plan sets every managed property — nothing is left over from the plan before');
     eq([soft.props['--ct-ride-tint'], bold.props['--ct-ride-tint'], off.props['--ct-ride-tint']], [PALETTE.cobalt.light.tintSoft, PALETTE.cobalt.light.tintBold, PALETTE.cobalt.light.tintSoft],
       'tint: pale at "soft", the boards\' at "bold"; "off" keeps the pale one for chips and seats (the CARD goes neutral in css/crisp.css)');
@@ -285,8 +270,6 @@ module.exports = function (t) {
     const dark = cc._ccPlan(def, 'dark');
     eq([dark.props['--ct-strength-base'], dark.props['--ct-strength-deep'], dark.props['--ct-on-base']], [PALETTE.ember.dark.base, PALETTE.ember.dark.deep, '#FFFFFF'], 'a dark base takes the dark side of the same swatch');
     eq(cc._ccPlan(def, 'sepia').base, 'light', 'an unknown base reads as light');
-    const custom = cc._ccPlan(cc._ccClean({ v: 1, intensity: 'bold', map: { hiit: 'rose' } }), 'light');
-    eq([custom.props['--ct-hiit-base'], custom.props['--ct-ride-base']], [PALETTE.rose.light.base, PALETTE.cobalt.light.base], 'a chosen swatch moves that class type only');
     const forged = cc._ccPlan({ intensity: 'loud', map: { ride: 'constructor' } }, 'light');
     eq([forged.intensity, forged.props['--ct-ride-base']], ['off', PALETTE.cobalt.light.base], 'a state that skipped the cleaner still cannot name a non-swatch (nor a non-intensity: the default)');
     // The stylesheet's defaults ARE the default plan (what paints before theme.js has run).
@@ -330,53 +313,28 @@ module.exports = function (t) {
     };
     let w = boot();
     const api = w.api;
-    eq(Object.keys(api).sort(), ['DEFAULTS', 'DEFAULT_INTENSITY', 'INTENSITIES', 'KEY', 'KEYS', 'PALETTE', 'apply', 'clean', 'get', 'reset', 'resolve', 'set'].sort(), 'window.PsycleClassColours = { PALETTE, DEFAULTS, get, set, reset, apply } (+ KEY, KEYS, INTENSITIES, DEFAULT_INTENSITY, clean, resolve)');
+    eq(Object.keys(api).sort(), ['DEFAULTS', 'DEFAULT_INTENSITY', 'KEYS', 'PALETTE', 'apply', 'get', 'resolve'].sort(), 'window.PsycleClassColours = { PALETTE, DEFAULTS, KEYS, DEFAULT_INTENSITY, get, apply, resolve } — no set, reset or clean: nothing is the member\'s to change (2026-12-14)');
     t.vm.runInContext('_applyTheme("cloud")', w.ctx);
     eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-tint'], w.style.props['--ct-on-base'], Object.keys(w.style.props).length], ['off', PALETTE.cobalt.light.tintSoft, '#FFFFFF', 49],
-      'applying a theme applies the class colours: html[data-ct-intensity] ("off", the default: neutral cards) + 49 custom properties');
-    eq(w.log.events.map((e) => e[0]), ['classcolours:changed'], 'classcolours:changed is emitted');
+      'applying a theme applies the class colours: html[data-ct-intensity] ("off": neutral cards) + 49 custom properties');
+    eq(w.log.events.map((e) => e[0]), ['classcolours:changed'], 'classcolours:changed is emitted (the widget snapshot listens)');
     const before = w.log.writes;
     api.apply(); api.apply();
     eq([w.log.writes, w.log.events.length], [before, 1], 'apply() again with nothing changed: no writes, no second event');
-    // set
-    const state = api.set({ intensity: 'bold', map: { ride: 'sky', yoga: 'nope' } });
-    eq([state.intensity, state.map.ride, state.map.yoga], ['bold', 'sky', 'jade'], 'set() returns the state in effect (the invalid swatch ignored)');
-    eq(JSON.parse(w.store.psycle_class_colours), { v: 1, intensity: 'bold', map: { ride: 'sky' } }, '…stores ONLY the member\'s own choices');
-    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-tint'], w.style.props['--ct-yoga-tint']], ['bold', PALETTE.sky.light.tintBold, PALETTE.jade.light.tintBold], '…and repaints at once');
-    eq([w.log.events.length, w.log.events[1][1].intensity, w.log.events[1][1].map.ride, w.log.events[1][1].base], [2, 'bold', 'sky', 'light'], '…announcing { intensity, map, base }');
-    eq(JSON.parse(JSON.stringify(api.get())).map.ride, 'sky', 'get() reads it back');
-    eq(JSON.parse(JSON.stringify(api.resolve('RIDE'))), { key: 'ride', swatch: 'sky', tint: PALETTE.sky.light.tintBold, base: PALETTE.sky.light.base, deep: PALETTE.sky.light.deep, onBase: '#FFFFFF' },
+    eq(JSON.parse(JSON.stringify(api.get())), { v: 1, intensity: 'off', map: JSON.parse(JSON.stringify(cc.CLASS_COLOUR_DEFAULTS)) }, 'get() → the defaults at "off"');
+    eq(JSON.parse(JSON.stringify(api.resolve('RIDE'))), { key: 'ride', swatch: 'cobalt', tint: PALETTE.cobalt.light.tintSoft, base: PALETTE.cobalt.light.base, deep: PALETTE.cobalt.light.deep, onBase: '#FFFFFF' },
       'resolve("RIDE") → the literal colours on the page (trimmed), for a canvas');
     // a retired theme's id on <html> (a page painted before the change): Cloud's side, nothing to repaint
     t.vm.runInContext('_applyTheme("graphite")', w.ctx);
-    eq([w.style.props['--ct-ride-base'], w.log.events.length], [PALETTE.sky.light.base, 2], 'an id that is no theme any more paints Cloud\'s (light) side — nothing changes, nothing is announced');
-    eq(api.resolve('ride').base, PALETTE.sky.light.base, '…and resolve() answers the light side');
-    // reset
+    eq([w.style.props['--ct-ride-base'], w.log.events.length], [PALETTE.cobalt.light.base, 1], 'an id that is no theme any more paints Cloud\'s (light) side — nothing changes, nothing is announced');
+    // A member's choices of before 2026-12-14 are not read, and the stored value goes.
+    w = boot({ store: { psycle_class_colours: '{"v":1,"intensity":"bold","map":{"ride":"sky"}}' } });
     t.vm.runInContext('_applyTheme("cloud")', w.ctx);
-    const kept = api.reset({ keepIntensity: true });
-    eq([kept.intensity, kept.map.ride, JSON.parse(w.store.psycle_class_colours)], ['bold', 'cobalt', { v: 1, intensity: 'bold', map: {} }], 'reset({ keepIntensity }) forgets the per-type choices only');
-    const fresh = api.reset();
-    eq([fresh.intensity, fresh.map.ride, 'psycle_class_colours' in w.store, w.style.props['--ct-ride-tint']], ['off', 'cobalt', false, PALETTE.cobalt.light.tintSoft], 'reset() → DEFAULTS at "off", the key removed, the page repainted');
-    // a full localStorage
-    w = boot({ full: true });
-    let threw = false, shown = null;
-    try { shown = w.api.set({ intensity: 'off', map: { barre: 'rose' } }); } catch (e) { threw = true; }
-    eq([threw, shown && shown.intensity, w.attrs['data-ct-intensity'], w.style.props['--ct-barre-base'], 'psycle_class_colours' in w.store], [false, 'off', 'off', PALETTE.rose.light.base, false],
-      'storage full: set() does not throw and the choice is still shown for this page');
-    // garbage in storage
-    w = boot({ store: { psycle_class_colours: '{"v":1,"intensity":"bold","map":{"ride":"<script>"}' } });
-    t.vm.runInContext('_applyTheme("cloud")', w.ctx);
-    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-base']], ['off', PALETTE.cobalt.light.base], 'unparseable JSON in the key → the defaults, no throw');
-    // A choice saved before Off became the default (2026-12-13) is the member's: Soft or Bold stays.
-    w = boot({ store: { psycle_class_colours: '{"v":1,"intensity":"soft","map":{"ride":"sky"}}' } });
-    t.vm.runInContext('_applyTheme("cloud")', w.ctx);
-    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-tint'], w.api.get().intensity], ['soft', PALETTE.sky.light.tintSoft, 'soft'], 'a stored "soft" is kept: Off is the default only for a member who never chose');
-    w = boot({ store: { psycle_class_colours: '{"v":1,"intensity":"bold","map":{}}' } });
-    t.vm.runInContext('_applyTheme("cloud")', w.ctx);
-    eq(w.attrs['data-ct-intensity'], 'bold', '…and so is a stored "bold"');
+    eq([w.attrs['data-ct-intensity'], w.style.props['--ct-ride-base'], w.api.get().intensity, 'psycle_class_colours' in w.store], ['off', PALETTE.cobalt.light.base, 'off', false],
+      'a stored "bold" + a sky Ride (saved before 2026-12-14) → ignored, and the key removed at launch: the defaults at "off"');
     // wiring
     ok(/function _applyTheme\(id\) \{[\s\S]*?_applyClassColours\(\);\n\}/.test(themeJs), '_applyTheme ends by applying the class colours');
-    ok(/_psycleNativeRestoreReady\.then\(function \(\) \{ _applyClassColours\(\); \}\);/.test(themeJs), 'iOS: re-applied once the Preferences → localStorage restore has settled');
+    ok(!/_applyClassColours\(\); \}\);/.test(themeJs.slice(themeJs.indexOf('_psycleNativeRestoreReady'))), 'iOS: nothing to re-apply after the Preferences restore — nothing is stored');
     eq((themeJs.match(/\{\s*id:\s*'/g) || []).length, 1, 'theme.js has exactly one "{ id: \'…\' }" literal — Cloud\'s (a dozen suites read the registry with that pattern)');
   }
 
@@ -605,28 +563,15 @@ module.exports = function (t) {
   }
 
   // ── Export / import / iOS mirror ─────────────────────────────────────────
-  t.section('psycle_class_colours: exported, imported like the theme, mirrored on iOS');
+  t.section('psycle_class_colours: retired (2026-12-14) — not exported, not imported, not mirrored on iOS');
   {
-    ok(/var EXPORT_KEYS = \[[^\]]*'psycle_theme',\s*'psycle_class_colours',/.test(settingsJs), 'settings export carries the key');
-    ok(/classColours: window\.PsycleClassColours \? window\.PsycleClassColours\.clean : null/.test(settingsJs), 'importSettings hands the engine\'s cleaner to the planner');
+    ok(!/'psycle_class_colours'/.test((/var EXPORT_KEYS = \[([^\]]*)\]/.exec(settingsJs) || [])[1] || ''), 'settings export no longer carries the key');
+    ok(!/classColours/.test(settingsJs), 'importSettings hands no colour cleaner to the planner');
     const imp = t.loadPure('js/settings.js', 'import-validate');
-    const clean = { history: (v) => (Array.isArray(v) ? v : []), idList: (v) => (Array.isArray(v) ? v : []), bikePrefs: (v) => v || {}, classColours: cc._ccStorable };
-    const plan = (file, device) => imp._planSettingsImport(file, (k) => (device || {})[k] || '', { clean, themes: ['cloud'], historyMax: 2000 });
-    const GOOD = JSON.stringify({ v: 1, intensity: 'bold', map: { ride: 'sky', yoga: 'hotpink' }, extra: '<b>' });
-    let pl = plan({ psycle_class_colours: GOOD });
-    eq([JSON.parse(pl.writes.psycle_class_colours), pl.added.colours, pl.accepted, pl.skipped], [{ v: 1, intensity: 'bold', map: { ride: 'sky' } }, 1, 1, []], 'an empty device takes the CLEANED choices (unknown swatch and stray members dropped)');
-    eq(imp._importSummary(pl.added), 'your class colours', 'the summary names them');
-    pl = plan({ psycle_class_colours: GOOD }, { psycle_class_colours: JSON.stringify({ v: 1, intensity: 'off', map: {} }) });
-    eq([pl.writes.psycle_class_colours, pl.accepted, imp._importSummary(pl.added)], [undefined, 1, ''], 'a device with its own valid choice keeps it (accepted, nothing written)');
-    pl = plan({ psycle_class_colours: GOOD }, { psycle_class_colours: '{"v":9}' });
-    eq(!!pl.writes.psycle_class_colours, true, 'a device holding something unusable under the key counts as having none');
-    [['"soft"', 'wrong shape'], ['[1,2]', 'wrong shape'], ['{"v":2,"intensity":"bold"}', 'wrong shape'], ['{"v":1,"map":{"ride":"constructor"}}', 'wrong shape'], ['{not json', 'unreadable'], ['', 'not text']].forEach((row) => {
-      pl = plan({ psycle_class_colours: row[0] });
-      eq([pl.writes.psycle_class_colours, pl.skipped.map((s) => s.key + ':' + s.reason)], [undefined, ['psycle_class_colours:' + row[1]]], JSON.stringify(row[0]) + ' → skipped (' + row[1] + ')');
-    });
-    pl = imp._planSettingsImport({ psycle_class_colours: GOOD }, () => '', { clean: { history: clean.history, idList: clean.idList, bikePrefs: clean.bikePrefs }, themes: [] });
-    eq([pl.writes.psycle_class_colours, pl.skipped.length], [undefined, 1], 'no cleaner handed in → the key is refused, never copied raw');
+    const clean = { history: (v) => (Array.isArray(v) ? v : []), idList: (v) => (Array.isArray(v) ? v : []), bikePrefs: (v) => v || {} };
+    const pl = imp._planSettingsImport({ psycle_class_colours: JSON.stringify({ v: 1, intensity: 'bold', map: { ride: 'sky' } }) }, () => '', { clean, themes: ['cloud'], historyMax: 2000 });
+    eq([pl.writes.psycle_class_colours, pl.accepted, pl.skipped.length, imp._importSummary(pl.added)], [undefined, 0, 0, ''], 'an older file that holds the key: not read — nothing written, nothing reported (the colours are fixed now)');
     const syncKeys = (/var SYNC_KEYS = \[([\s\S]*?)\n  \];/.exec(bridge) || [])[1] || '';
-    ok(/'psycle_class_colours'/.test(syncKeys.replace(/\/\/.*$/gm, '')), 'native-bridge.js SYNC_KEYS mirrors it to Preferences');
+    ok(!/'psycle_class_colours'/.test(syncKeys.replace(/\/\/.*$/gm, '')), 'native-bridge.js SYNC_KEYS no longer mirrors it (a storage purge cannot bring an old choice back)');
   }
 };

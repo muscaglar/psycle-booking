@@ -21,7 +21,7 @@ Purpose: the exact files, functions, commands and suites for the changes this re
 | P10 | Ship — and what to do when no TestFlight build arrives | 450 |
 | P11 | Find out how Psycle behaves — safely | 350 |
 | P12 | Triage a member report about a cancel | 300 |
-| P13 | Add a Membership → Appearance (or Settings) control | 350 |
+| P13 | Add a Membership (or Settings) control | 350 |
 | P14 | Change the Android native project — and prove it | 2,500 |
 | P15 | Prepare an Android release — the owner cuts it | 600 |
 | P16 | Remove dead code or dead CSS — and prove nothing moved | 650 |
@@ -131,7 +131,7 @@ sessionStorage keys need only the read-defensively rule and a row in the same do
 
 One component, several wearers — change it once, look everywhere.
 
-1. **Builders** (js/app.js): `eventCard` (Discover), `renderMyBookings`, `_savedBookingsHTML` (the read-only saved copy), and the Class colours preview in js/tabs.js. The time block comes from ONE function, `_ccTimeHTML` (`pure:class-type`). Compact wearers — usual-week rows, instructor-profile rows, the welcome's minis — are one line each.
+1. **Builders** (js/app.js): `eventCard` (Discover), `renderMyBookings`, and `_savedBookingsHTML` (the read-only saved copy). The time block comes from ONE function, `_ccTimeHTML` (`pure:class-type`). Compact wearers — usual-week rows, instructor-profile rows, the welcome's minis — are one line each.
 2. **Look**: everything shared hangs off `.class-card[data-ct]` in css/crisp.css 9b.7; `crisp:9d-bookings` adds only what a held class needs and may not name `.class-card`. No older sheet may outrank that root (D1).
 3. **Do not**: put a styling class on `.book-btn` (A3); rename the hooks the flows, the swipe and the suites read (`.book-btn.booked.mb-primary-btn`, `.booking-action-btn`, `.find-similar-btn`, `.up-seat-chip`, `.mb-countdown` + `data-start`, `.my-booking-card` last in the class list with `data-id` first); move anything between `renderMyBookings` and `pure:render-perf`, or make `_commitBookingsHtml` anything but its last statement (E2); reuse a `.cc-` name from the Class colours control (D6).
 4. **Text on the tint**: `--ct-ink`, `--ct-ink-2`, `--ct-deep` only (D4). The glow means "selected, or yours" and nothing else.
@@ -241,13 +241,12 @@ Whole-app load check without any of this: open `http://127.0.0.1:8080/tests/smok
 4. **Check the control map** in booking.md → "Which control cancels what". A two-seat My Bookings card's primary is "Cancel all N" and the swipe presses it; a just-booked Discover card is wired to `confirmUnbook` (enabled) until the trailing refetch re-wires it; both whole-cancel dialogs ask "Cancel all N?" / [Cancel all N] for two or more seats and "Cancel this booking?" / [Cancel booking] otherwise, and a one-seat cancel's button names the seat ("Cancel Bike 5").
 5. Only then suspect `_seatCancelId` or API drift (`_recordShape('booking', …)` → `psycle_api_schema_log`; I3). Never test with a live write: reproduce on the fake (P2 step 6).
 
-## P13. Add a Membership → Appearance (or Settings) control
+## P13. Add a Membership (or Settings) control
 
-1. **Markup**: js/tabs.js `membershipPanel.innerHTML`, AFTER `#classColours` — 9e-stats-membership.js pins that element's exact attribute string. Render from `renderMembershipInfo()` (it already calls `renderClassColours()`).
+1. **Markup**: js/tabs.js `membershipPanel.innerHTML` (Membership has had no Appearance section since 2026-12-14: the theme picker went on 2026-12-13, the class colours control on 2026-12-14 — the colours are fixed). Render from `renderMembershipInfo()`.
 2. **Primitives that exist**: `.seg` + `.seg-btn[role=radio]` (one of N; arrows move AND choose) and `<button class="app-row" role="switch" aria-checked>` (on / off, as the reminder rows in js/tabs.js).
-3. **State** lives in an engine object in js/theme.js shaped like `PsycleClassColours` (`get / set / apply / clean`): `set` saves through `_psycleSafeSetItem` and still applies when the save fails; `apply` emits `<name>:changed` only when the outcome changed — emit from `apply`, not only from `set`, or a value the iOS restore or an import brings back never repaints an open control. The control keeps no copy and repaints on that event. B7 is what engine code in js/theme.js must survive.
-4. The js/tabs.js text between `// ── Class colours (Membership` and `// ── Weekly reminder row` may not contain the word `localStorage` (9e-stats-membership.js).
-5. A new `window.*` global → types/globals.d.ts (and tests/smoke.html's list if it is critical). The stored key → P3. Look: css/crisp.css `crisp:9e-stats-membership`; never a `.cc-` name (D6). A control that changes the class card → P6 step 5.
+3. **State** lives in an engine object with `get / set / apply`: `set` saves through `_psycleSafeSetItem` and still applies when the save fails; `apply` emits `<name>:changed` only when the outcome changed — emit from `apply`, not only from `set`, or a value the iOS restore or an import brings back never repaints an open control. The control keeps no copy and repaints on that event. B7 is what engine code in js/theme.js must survive.
+4. A new `window.*` global → types/globals.d.ts (and tests/smoke.html's list if it is critical). The stored key → P3. Look: css/crisp.css `crisp:9e-stats-membership`; never a `.cc-` name (the class card's prefix, D6). A control that changes the class card → P6 step 5.
 
 ## P14. Change the Android native project — and prove it
 

@@ -186,7 +186,7 @@ module.exports = function (t) {
   ok(/<div class="insights-title" role="heading" aria-level="3">Instructors per month<\/div>';\s*html \+= '<div class="section-card"><div class="variety-chart">';/.test(tabs), 'the variety chart\'s heading names its unit');
   // VoiceOver's Headings rotor stops on every Stats and Membership section title (they were plain divs).
   const titles = tabs.match(/<div class="(?:insights-title|ms-section-title)[^>]*>/g) || [];
-  eq([titles.length >= 7, titles.filter((tag) => !/ role="heading" aria-level="[34]"/.test(tag))], [true, []],
+  eq([titles.length >= 4, titles.filter((tag) => !/ role="heading" aria-level="[34]"/.test(tag))], [true, []],
     'every Stats / Membership section title is a heading to a screen reader (role="heading", with its level)');
   ok(/<div class="tab-empty-title">Nothing booked<br>yet<\/div>\s*<button class="tab-empty-btn" onclick="switchTab\('discover'\)">Find a class<\/button>/.test(app),
     'My Bookings, confirmed empty: the title and the one action');

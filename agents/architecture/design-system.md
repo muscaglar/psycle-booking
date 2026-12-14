@@ -37,7 +37,7 @@ tokens instead. ios-app/build.js discovers it and the fonts by itself. Marked se
 - `crisp:9b-discover` — header, tab bar, date row (and the range button that stands for it below 1024px), Filters bar, day strip, and THE CLASS CARD (9b.7 — shared with My
   Bookings; see Key Patterns → The class card). `crisp:9c-sheets` — class sheet, seat picker, dialogs, Booked sheet,
   Find similar, instructor / history modals, banners. `crisp:9d-bookings` — what a held class adds, usage bars, More
-  menu, usual week, next-class pill. `crisp:9e-stats-membership` — Stats, Membership, the Class colours control, the
+  menu, usual week, next-class pill. `crisp:9e-stats-membership` — Stats, Membership, the
   ONE neutral rank recipe (9e.5), Settings panel, welcome — and the TAB HERO ("Nothing booked — yet", Sign in, Can't
   reach Psycle), keyed on its host CLASS `.tab-empty` (`#bookingsEmpty`, `#statsEmpty`, `#membershipSignin`), never on
   a host id: scoped by id, Bookings was missed once (tests/suites/9f-one-card.js).

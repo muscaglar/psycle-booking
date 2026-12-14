@@ -108,9 +108,6 @@ function initTheme() {
       if (document.documentElement.getAttribute('data-theme') === id) return;
       _applyTheme(id);
     });
-    // Same purge, same cure for the class colours (psycle_class_colours is
-    // mirrored too). A no-op when what is on screen is already right.
-    window._psycleNativeRestoreReady.then(function () { _applyClassColours(); });
     // A retired theme id rewritten by the lines above was written before
     // native-bridge had patched setItem, so the Preferences mirror still holds
     // the old one and would hand it back after the next purge. Said again once
@@ -129,22 +126,14 @@ function initTheme() {
 
 // ── A2. Class-type colours ──────────────────────────────────────
 // In Crisp Colour, colour means CLASS TYPE and nothing else. Each of the
-// eight categories of app.js's CATEGORY_MAP (keys lower-cased) wears one
-// swatch of ONE curated palette, at one of three intensities:
-//   off   THE DEFAULT (2026-12-13, the owner's P22 option c) — cards stay the
-//         neutral surface; the colour shows only in the pictogram tile and
-//         small marks (seat chips, the held-day dot, the glow)
-//   soft  a card tint about half-way between the boards' tint and the surface
-//         (the default until 2026-12-13)
-//   bold  the boards as drawn
-// Stored in localStorage psycle_class_colours =
-//   {"v":1,"intensity":"soft","map":{"ride":"cobalt", …}}   (only the member's
-//   own choices are kept in `map`; everything else follows DEFAULTS). A stored
-//   intensity is kept as the member's choice. Every stored value carries one
-//   (set() writes the intensity in effect with a swatch change too), so a
-//   member who changed only a swatch before 2026-12-13 keeps "soft"; one who
-//   never touched the control has nothing stored and gets the default.
-// mirrored on iOS (SYNC_KEYS) and carried by settings export / import.
+// eight categories of app.js's CATEGORY_MAP (keys lower-cased) wears ONE
+// fixed swatch of ONE curated palette (CLASS_COLOUR_DEFAULTS), at ONE
+// intensity, "off": cards stay the neutral surface; the colour shows only in
+// the pictogram tile and small marks (seat chips, the held-day dot, the glow).
+// Not customisable (the owner, 2026-12-14: "Class Colours will be set to
+// "Off" by default and not customisable. And colour per class not
+// customisable."): Membership has no control, nothing is stored, and the
+// psycle_class_colours a member saved before then is removed at launch.
 //
 // apply() writes, on <html>:
 //   data-ct-intensity="off|soft|bold"
@@ -172,7 +161,6 @@ function initTheme() {
 // appearance (ios-app/www/native-bridge.js _snapClassColourFields).
 
 // ── pure:class-colours:start ── (DOM-free; tests/suites/9a-foundation.js evaluates this block)
-var CLASS_COLOUR_KEY = 'psycle_class_colours';
 var CLASS_COLOUR_KEYS = ['ride', 'strength', 'yoga', 'hiit', 'pilates', 'lagree', 'barre', 'other'];
 var CLASS_COLOUR_INTENSITIES = ['off', 'soft', 'bold'];
 var CLASS_COLOUR_ROLES = ['tint', 'wash', 'base', 'deep', 'ring', 'drop'];
@@ -251,58 +239,11 @@ function _ccKey(key) {
   return CLASS_COLOUR_KEYS.indexOf(k) !== -1 ? k : 'other';
 }
 
-// What a stored or imported value may say: { intensity?, map: { key: swatch } }
-// holding ONLY known keys, known swatches and a known intensity — or null when
-// it is not a class-colours object at all (wrong type, wrong version, nothing
-// usable in it). Stored data is untrusted: own properties only, and a swatch
-// name such as "constructor" is not a swatch.
-function _ccChoices(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || !_ccOwn(value, 'v') || value.v !== 1) return null;
-  var out = { map: {} }, any = false;
-  var intensity = _ccOwn(value, 'intensity') ? value.intensity : undefined;
-  if (typeof intensity === 'string' && CLASS_COLOUR_INTENSITIES.indexOf(intensity) !== -1) {
-    out.intensity = intensity;
-    any = true;
-  }
-  var map = _ccOwn(value, 'map') ? value.map : undefined;
-  if (map && typeof map === 'object' && !Array.isArray(map)) {
-    CLASS_COLOUR_KEYS.forEach(function (k) {
-      if (_ccOwn(map, k) && typeof map[k] === 'string' && _ccOwn(CLASS_COLOUR_PALETTE, map[k])) {
-        out.map[k] = map[k];
-        any = true;
-      }
-    });
-  }
-  return any ? out : null;
-}
-
-// For settings import and for storage: a parsed value → the object worth
-// storing ({ v: 1, intensity, map: only the explicit choices }), or null.
-function _ccStorable(value) {
-  var c = _ccChoices(value);
-  return c ? { v: 1, intensity: c.intensity || CLASS_COLOUR_DEFAULT_INTENSITY, map: c.map } : null;
-}
-
-// Any value → the full state in effect: { v, intensity, map: all eight keys }.
-function _ccClean(value) {
-  var c = _ccChoices(value) || { map: {} };
+// The one state in effect: { v, intensity: "off", map: all eight keys → their swatch }.
+function _ccState() {
   var map = {};
-  CLASS_COLOUR_KEYS.forEach(function (k) { map[k] = _ccOwn(c.map, k) ? c.map[k] : CLASS_COLOUR_DEFAULTS[k]; });
-  return { v: 1, intensity: c.intensity || CLASS_COLOUR_DEFAULT_INTENSITY, map: map };
-}
-
-// The object to store after set(partial): what was stored plus the valid
-// parts of `partial` ({ intensity?, map?: { key: swatch } }). Invalid parts
-// are ignored, never stored.
-function _ccMerge(stored, partial) {
-  var cur = _ccChoices(stored) || { map: {} };
-  var inc = _ccChoices({ v: 1, intensity: partial && partial.intensity, map: partial && partial.map }) || { map: {} };
-  var map = {};
-  CLASS_COLOUR_KEYS.forEach(function (k) {
-    if (_ccOwn(inc.map, k)) map[k] = inc.map[k];
-    else if (_ccOwn(cur.map, k)) map[k] = cur.map[k];
-  });
-  return { v: 1, intensity: inc.intensity || cur.intensity || CLASS_COLOUR_DEFAULT_INTENSITY, map: map };
+  CLASS_COLOUR_KEYS.forEach(function (k) { map[k] = CLASS_COLOUR_DEFAULTS[k]; });
+  return { v: 1, intensity: CLASS_COLOUR_DEFAULT_INTENSITY, map: map };
 }
 
 // Every custom property apply() manages.
@@ -315,7 +256,7 @@ function _ccPropNames() {
   return names;
 }
 
-// state (from _ccClean) + the theme's base ('light' | 'dark')
+// state (from _ccState) + the theme's base ('light' | 'dark')
 //   → { intensity, base, props: { '--ct-ride-tint': '#…', … } }.
 // "off" still carries the soft tint: chips and seats keep a pale class ground;
 // only the CARD goes neutral, and that is css/crisp.css's job
@@ -342,18 +283,12 @@ function _ccPlan(state, base) {
 var _ccLastSig = null;
 var _ccResolved = { sig: null, byKey: {} };
 
-function _ccReadStored() {
-  try { return JSON.parse(localStorage.getItem(CLASS_COLOUR_KEY) || 'null'); } catch (e) { return null; }
-}
-
 // Writes the plan for the theme on screen. Cheap to call again: nothing is
 // touched (and nothing is announced) when the outcome is what is there already.
-// `unsaved` = choices that could not be stored (set() with localStorage full):
-// they are shown for this page all the same.
-function _applyClassColours(unsaved) {
+function _applyClassColours() {
   var root = document.documentElement;
   var theme = _themeById(root.getAttribute('data-theme')) || _themeById(DEFAULT_THEME);
-  var state = _ccClean(unsaved || _ccReadStored());
+  var state = _ccState();
   var plan = _ccPlan(state, theme.base);
   if (root.getAttribute('data-ct-intensity') !== plan.intensity) root.setAttribute('data-ct-intensity', plan.intensity);
   var sig = plan.base + '|' + JSON.stringify(state);
@@ -369,53 +304,21 @@ function _applyClassColours(unsaved) {
   return plan;
 }
 
-function _ccSave(choices) {
-  var json = JSON.stringify(choices);
-  try {
-    if (typeof window._psycleSafeSetItem === 'function') return window._psycleSafeSetItem(CLASS_COLOUR_KEY, json) !== false;
-    localStorage.setItem(CLASS_COLOUR_KEY, json);
-    return true;
-  } catch (e) { return false; }
-}
+// The member's choices of before 2026-12-14 are not read any more: the stored
+// value goes, once, at launch (it was mirrored on iOS; the bridge no longer
+// lists it in SYNC_KEYS, so a storage purge cannot bring it back).
+try { localStorage.removeItem('psycle_class_colours'); } catch (e) {}
 
 window.PsycleClassColours = {
-  KEY: CLASS_COLOUR_KEY,
   KEYS: CLASS_COLOUR_KEYS,
-  INTENSITIES: CLASS_COLOUR_INTENSITIES,
   PALETTE: CLASS_COLOUR_PALETTE,
   DEFAULTS: CLASS_COLOUR_DEFAULTS,
   DEFAULT_INTENSITY: CLASS_COLOUR_DEFAULT_INTENSITY,
 
-  // → { v: 1, intensity, map: { ride: 'cobalt', … all eight } } — what is in effect.
-  get: function () { return _ccClean(_ccReadStored()); },
-
-  // partial = { intensity?: 'off'|'soft'|'bold', map?: { ride: 'sky', … } }.
-  // Invalid parts are ignored. Returns the state now in effect. With
-  // localStorage full the choice is still shown for this page; security.js's
-  // setter frees the app's own caches and retries first.
-  set: function (partial) {
-    var next = _ccMerge(_ccReadStored(), partial || {});
-    var saved = _ccSave(next);
-    _applyClassColours(saved ? null : next);
-    return _ccClean(next);
-  },
-
-  // Back to DEFAULTS at the default intensity ("off"). reset({ keepIntensity:
-  // true }) forgets only the per-type choices.
-  reset: function (opts) {
-    var keep = opts && opts.keepIntensity ? _ccClean(_ccReadStored()).intensity : null;
-    try {
-      if (keep && keep !== CLASS_COLOUR_DEFAULT_INTENSITY) _ccSave({ v: 1, intensity: keep, map: {} });
-      else localStorage.removeItem(CLASS_COLOUR_KEY);
-    } catch (e) {}
-    _applyClassColours();
-    return _ccClean(_ccReadStored());
-  },
+  // → { v: 1, intensity: 'off', map: { ride: 'cobalt', … all eight } } — what is in effect.
+  get: function () { return _ccState(); },
 
   apply: function () { return _applyClassColours(); },
-
-  // For settings import: a parsed value → the choices worth storing, or null.
-  clean: function (value) { return _ccStorable(value); },
 
   // The literal colours in effect for one class type, read back from the page
   // (so the CSS defaults answer too) — for a canvas, which
@@ -428,7 +331,7 @@ window.PsycleClassColours = {
     if (_ccResolved.sig !== sig) _ccResolved = { sig: sig, byKey: {} };
     var hit = _ccResolved.byKey[k];
     if (!hit) {
-      hit = { key: k, swatch: _ccClean(_ccReadStored()).map[k], tint: '', base: '', deep: '', onBase: '' };
+      hit = { key: k, swatch: CLASS_COLOUR_DEFAULTS[k], tint: '', base: '', deep: '', onBase: '' };
       try {
         var cs = getComputedStyle(document.documentElement);
         var read = function (name) { return String(cs.getPropertyValue(name) || '').trim(); };

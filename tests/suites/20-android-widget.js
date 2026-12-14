@@ -68,7 +68,16 @@ module.exports = async function (t) {
   const cc = t.loadPure('js/theme.js', 'class-colours');
   const core = t.loadPure('js/app.js', 'core');
   const classType = t.loadPure('js/app.js', 'class-type', { getCategory: core.getCategory });
-  const engineFor = (stored) => ({ PALETTE: cc.CLASS_COLOUR_PALETTE, DEFAULTS: cc.CLASS_COLOUR_DEFAULTS, get: () => cc._ccClean(stored) });
+  // The state the engine hands the bridge: { v, intensity, map }. The app's own engine is fixed since
+  // 2026-12-14 (the defaults at "off": js/theme.js _ccState), but the bridge reads whatever state it is
+  // given, so these tests hand it others too — a stored-style { intensity, map } over the defaults.
+  const _stateOf = (stored) => {
+    const s = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    const map = Object.assign({}, cc.CLASS_COLOUR_DEFAULTS);
+    Object.keys(s.map || {}).forEach((k) => { if (k in map && Object.prototype.hasOwnProperty.call(cc.CLASS_COLOUR_PALETTE, s.map[k])) map[k] = s.map[k]; });
+    return { v: 1, intensity: ['off', 'soft', 'bold'].indexOf(s.intensity) !== -1 ? s.intensity : 'off', map };
+  };
+  const engineFor = (stored) => ({ PALETTE: cc.CLASS_COLOUR_PALETTE, DEFAULTS: cc.CLASS_COLOUR_DEFAULTS, get: () => _stateOf(stored) });
 
   // ════════════════════════════════════════════════════════════════════
   // A. The snapshot reaches the widget's store

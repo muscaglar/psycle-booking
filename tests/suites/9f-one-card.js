@@ -158,17 +158,13 @@ module.exports = function (t) {
     eq(shipped.filter((f) => /tierBadgeHTML|setInstructorTier|getInstructorTier|tier-badge|tier-btn|applyTierFilter|tierBtn|_topTierInstructorIds|explore-unranked|explore-tier|_explore_openSettingsForInstructor|tierColors|tierKeys|instructor-rank/.test(t.readSource(f))), [], '…and nothing shipped prints or sets one');
   }
 
-  t.section('9f: one prefix, two meanings — ".cc-" is the class CARD (9b) and the class COLOURS control (9e)');
+  t.section('9f: ".cc-" is the class CARD alone (the class COLOURS control that shared the prefix went, 2026-12-14)');
   {
-    // Two lanes picked the same prefix in parallel. Nothing collides today; this keeps it so
-    // until one of them is renamed (the older sheets style several bare .cc-* card parts, unscoped).
     const names = (css) => Array.from(new Set(css.match(/\.cc-[\w-]+/g) || [])).sort();
-    const card = names(s9b), control = names(s9e);
-    const older = names(OLDER.map((f) => noComments(t.readSource('css/' + f))).join('\n'));
-    ok(card.indexOf('.cc-sub') !== -1 && control.indexOf('.cc-swatch') !== -1, 'both families were found');
-    eq(control.filter((n) => card.indexOf(n) !== -1), [], 'the control reuses no class-card part name');
-    eq(control.filter((n) => older.indexOf(n) !== -1), [], '…and none the older sheets style (redesign.css paints bare .cc-name / .cc-time / .cc-meta)');
+    ok(names(s9b).indexOf('.cc-sub') !== -1, 'the card\'s family is found');
+    eq(names(s9e), [], 'no .cc- name is left in 9e: the control\'s family is gone');
   }
+
 
   t.section('9f: the two small handoffs taken at integration');
   {
