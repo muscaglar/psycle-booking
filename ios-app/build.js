@@ -103,6 +103,21 @@ function injectNativeBridge(html) {
 }
 
 /**
+ * No page zoom in the native apps. Capacitor's web view (`zoomEnabled` is off,
+ * its default) switches the pinch recogniser OFF the moment any zoom begins
+ * (WebViewDelegationHandler.scrollViewWillBeginZooming) and never back on: a
+ * viewport that still allows zoom could be zoomed in by a stray double tap or
+ * pinch and then not out again, short of killing the app. The web app keeps
+ * pinch zoom: a browser can always undo it. Throws if the tag is not there, so
+ * a rewrite of the page cannot quietly bring the trap back.
+ */
+function lockNativeZoom(html, file) {
+  const out = html.replace(/(<meta name="viewport" content="[^"]*initial-scale=1\.0)/, '$1, maximum-scale=1.0, user-scalable=no');
+  if (out === html) throw new Error(`[build] no viewport tag to lock in ${file}`);
+  return out;
+}
+
+/**
  * Replace the `const CACHE = '...'` version with `const CACHE = 'psycle-<hash>'`.
  * Tolerant of both legacy `'psycle-vNN'` and content-hash `'psycle-<hash>'`
  * forms (and single/double quotes). Returns the content unchanged if no CACHE
@@ -198,15 +213,17 @@ function buildPlan() {
   // 6. Top-level files. psycle-finder.html and sw.js get path-flattening;
   //    psycle-finder.html additionally gets the native-bridge tag injected.
   //    sw.js gets the generated (flat) SHELL list stamped in.
-  //    index.html / login.html / manifest.json are copied verbatim (they carry
-  //    no js//css//fonts/ prefixes — verified — so flattening is a no-op there,
-  //    but we keep them verbatim to avoid surprising rewrites).
+  //    Both it and login.html get their zoom locked (lockNativeZoom); beyond
+  //    that login.html, index.html and manifest.json are copied verbatim (they
+  //    carry no js//css//fonts/ prefixes — verified).
   for (const f of ROOT_TOP_FILES) {
     let buf = fs.readFileSync(path.join(ROOT, f));
     if (f === 'psycle-finder.html') {
       let html = flattenAssetPaths(buf.toString('utf8'));
       html = injectNativeBridge(html);
-      buf = Buffer.from(html, 'utf8');
+      buf = Buffer.from(lockNativeZoom(html, f), 'utf8');
+    } else if (f === 'login.html') {
+      buf = Buffer.from(lockNativeZoom(buf.toString('utf8'), f), 'utf8');
     } else if (f === 'sw.js') {
       let sw = stampShellList(buf.toString('utf8'), wwwShell);
       buf = Buffer.from(flattenAssetPaths(sw), 'utf8');

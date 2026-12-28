@@ -250,7 +250,7 @@
     // resurrected from Preferences.) psycle_waitlist_places IS mirrored: it
     // holds the previous launch's places, without which a place Psycle turned
     // into a chargeable booking while the app was closed can't be announced.
-    'psycle_waitlist_places', 'psycle_weekly_template',
+    'psycle_waitlist_places', 'psycle_weekly_template', 'psycle_usual_week_passed',
     'psycle_bike_history', 'psycle_recent_searches', 'psycle_onboarded_v1',
     'psycle_weekly_reminder', 'psycle_class_reminders',
     // The "Your usual week" card, folded or not (js/tabs.js, '1' | absent): a
@@ -2219,7 +2219,7 @@
   // usual-week sheet too: a run inside it emits booking:complete per seat, and
   // an ask opening over it would sit on top of a run that spends credits.
   var ASK_BLOCKING_IDS = [
-    'bookingConfirmation', 'psycleConfirmOverlay', 'usualWeekSheet', 'classDetailOverlay',
+    'bookingConfirmation', 'psycleConfirmOverlay', 'usualWeekSheet', 'usualWeekEditor', 'classDetailOverlay',
     'syncPromptOverlay', 'onboardOverlay', 'instructorModalOverlay',
     'historyModalOverlay', 'diagOverlay', 'yearReviewOverlay',
   ];

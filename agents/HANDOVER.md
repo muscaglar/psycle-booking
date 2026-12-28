@@ -12,6 +12,11 @@ Newest on top. **Add an entry when you finish a stretch of work; keep the ten mo
 - **Left:** what is unfinished or now the owner's; anything the owner decided → decisions.md, in their words.
 ```
 
+### 2026-12-28 — the usual week follows recent bookings and can be chosen by hand; no page zoom in the apps
+- **State:** `main` at "The usual week follows recent bookings and can be chosen by hand; no page zoom in the apps"; pushed yes, at the owner's request (branch `usual-week-curate`, one commit).
+- **Changed:** habits over the last 8 weeks replace the all-time count (`templateHabits`), the card says when they no longer match, and `editUsualWeek` is the editor ([architecture/usual-week.md](architecture/usual-week.md)); `lockNativeZoom` in ios-app/build.js ([learnings.md](learnings.md) G17). **Verified:** `npm run ci`; the editor in headless Chrome on the fake server at 390 and 320 wide, no write sent; the two viewports in a simulator's WKWebView. **Not verified:** either change on a phone, or the habits on a real member's history.
+- **Left:** the owner's try on the phone: the suggestions (after a history sync), the editor, and a double tap that must not zoom.
+
 ### 2026-12-08 — an audit of the whole app: about 70 fixes in seven areas, one release
 - **State:** `main` at "Docs: the December 2026 audit in the handover, the backlog and the open questions"; pushed yes — ONE push for the eight commits of `release/2026-12-audit`, at the owner's request ("Do a thorough check through for any fixes/enhacements/UI cosnistencies… post a new build both to the repo and to Testflight"); branch ahead of `origin/main` by 0.
 - **Changed:** seventeen readers audited every area and two more judged each finding; about 70 confirmed fixes landed as seven commits by area — spend paths (a 5xx claim settled by re-reading `/bookings`, a cancel that names what it drops, Enter never confirms), Discover (counts that match the list, the seat map's rows, "Sept"), My Bookings, Stats and Membership (classes TAKEN, not booked), Settings (the calendar prompt only from a calendar action; a seat-preference map a keyboard and VoiceOver can use), the shell (a 403's own words, banners), the iPhone (the Live Activity after a class that started with the app open, "Benches", the widget's week). Each commit body lists its fixes.

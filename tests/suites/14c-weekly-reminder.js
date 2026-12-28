@@ -230,7 +230,7 @@ module.exports = async function (t) {
     t.eq(b.bodies(), [BODY_FIND, BODY_WEEK], 'a usual week saved: the eight are re-armed with "Book your usual week…"');
     b.ctx.saveWeeklyTemplate([{ dayOfWeek: 1 }, { dayOfWeek: 3 }]);
     await flush(); await flush();
-    t.eq(b.bodies().length, 2, 'saved again (Update from my bookings, a class removed): the sentence is the same, so nothing is re-armed');
+    t.eq(b.bodies().length, 2, 'saved again (Edit classes, a class removed): the sentence is the same, so nothing is re-armed');
     t.eq(b.ctx.clearWeeklyTemplate(), 'cleared', 'Clear goes through too');
     await flush(); await flush();
     t.eq(b.bodies(), [BODY_FIND, BODY_WEEK, BODY_FIND], '…and the reminder goes back to "Find your classes…"');
@@ -287,9 +287,9 @@ module.exports = async function (t) {
     t.eq(typeof web._offerWeeklyReminder, 'undefined', 'on the web (no Capacitor) the offer does not exist — no reminder UI appears where it cannot work');
     const tabs = t.readSource('js/tabs.js');
     t.eq((tabs.match(/_offerWeeklyReminder/g) || []).length, 4, 'js/tabs.js mentions it on TWO lines, each the typeof guard and the call');
-    const save = tabs.slice(tabs.indexOf('window.saveWeekAsTemplate = async function'), tabs.indexOf('window.clearUsualWeek = async function'));
-    t.ok(/window\.saveWeeklyTemplate\(entries\);[\s\S]*renderUsualWeekCard\(\);[\s\S]*if \(typeof window\._offerWeeklyReminder === 'function'\) window\._offerWeeklyReminder\('usual-week-saved'\);[\s\S]*\} catch \(e\) \{/.test(save),
-      '…inside "Save my usual week", AFTER the save went through, behind a typeof guard');
+    const save = tabs.slice(tabs.indexOf('window.editUsualWeek = function'), tabs.indexOf('// ── pure:usual-week-sheet:start'));
+    t.ok(/window\.saveWeeklyTemplate\(draft\);[\s\S]*renderUsualWeekCard\(\);[\s\S]*shut\(\);[\s\S]*if \(typeof window\._offerWeeklyReminder === 'function'\) window\._offerWeeklyReminder\('usual-week-saved'\);/.test(save),
+      '…at the end of the editor\'s Save, AFTER the save went through and the sheet has gone, behind a typeof guard');
     // …and when the review sheet CLOSES: a usual week saved by an earlier build never meets "Save" again.
     const review = tabs.slice(tabs.indexOf('window.bookTemplateWeek = async function'), tabs.indexOf('function _statsTile('));
     t.ok(/await _runUsualWeekSheet\(\{ range: range \}\);\n(\s*\/\/[^\n]*\n)*\s*if \(typeof window\._offerWeeklyReminder === 'function'\) window\._offerWeeklyReminder\('usual-week-reviewed'\);\n\s*\} catch \(e\) \{/.test(review),

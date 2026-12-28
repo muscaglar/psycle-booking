@@ -20,6 +20,7 @@ module.exports = async function (t) {
     psycle_bike_prefs: '{"4":{"avoid":[1],"prefer":[7]}}',
     psycle_bike_history: '{"4":{"11":{"7":3}}}',
     psycle_weekly_template: '[{"dayOfWeek":1,"hour":7,"minute":0}]',
+    psycle_usual_week_passed: '[{"dayOfWeek":3,"hour":19,"minute":30}]',
     psycle_recent_searches: '[{"instructors":["11"]}]',
     psycle_notify_watchlist: '["901"]',
     psycle_class_history: '[{"eventId":"1","instrName":"Alex","date":"2026-01-05 07:00:00"}]',
@@ -29,7 +30,7 @@ module.exports = async function (t) {
     psycle_offline_queue: '[{"eventId":77,"slots":[7]}]',
   };
   const SMALL = ['psycle_fav_instructors', 'psycle_bike_prefs', 'psycle_bike_history',
-    'psycle_weekly_template', 'psycle_recent_searches', 'psycle_notify_watchlist'];
+    'psycle_weekly_template', 'psycle_usual_week_passed', 'psycle_recent_searches', 'psycle_notify_watchlist'];
   const REBUILDABLE = ['psycle_class_history', 'psycle_history_synced', 'psycle_history_prompt_dismissed', 'psycle_calendar_data', 'psycle_offline_queue', 'psycle_class_history_owner'];
   // features.js's own verdict on the history stamp (what _historyIsMine asks).
   const historyOwnership = t.loadPure('js/features.js', 'history')._historyOwnership;

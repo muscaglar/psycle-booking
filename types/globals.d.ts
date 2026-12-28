@@ -239,12 +239,16 @@ declare global {
   function loadWeeklyTemplate(...args: any[]): any;
   function saveWeeklyTemplate(...args: any[]): any;
   function clearWeeklyTemplate(...args: any[]): any;
-  function saveWeekAsTemplate(...args: any[]): any;
+  /** Opens the usual week's editor (tabs.js): a draft, stored only by its Save; it books nothing. */
+  function editUsualWeek(): void;
+  /** The editor's guarded closer (app.js _OVERLAYS): asks before unsaved edits go. Exists only while it is open. */
+  function closeUsualWeekEditor(): void;
   /** The usual-week invitation's ×: stores psycle_usual_week_invite_dismissed and leaves the quiet "Save my usual week" at the end of the tab (tabs.js). */
   function dismissUsualWeekInvite(): void;
   function bookTemplateWeek(...args: any[]): any;
   function bookWeeklyTemplate(...args: any[]): any;
-  function detectRecurringSlots(...args: any[]): any;
+  function templateHabits(...args: any[]): any;
+  function templateDayClasses(...args: any[]): any;
 
   // Settings / favourites / prefs (settings.js)
   function filterFavList(...args: any[]): any;

@@ -527,7 +527,7 @@ module.exports = async function (t) {
     t.eq(b.calls.modals.length, 1, 'asked two clear polls after the picker closes');
   }
   {
-    const blockers = ['syncPromptOverlay', 'onboardOverlay', 'instructorModalOverlay', 'historyModalOverlay', 'diagOverlay', 'yearReviewOverlay'];
+    const blockers = ['syncPromptOverlay', 'onboardOverlay', 'instructorModalOverlay', 'historyModalOverlay', 'diagOverlay', 'yearReviewOverlay', 'usualWeekEditor'];
     const stacked = [];
     for (const id of blockers) {
       const b = boot({ perm: 'prompt' });

@@ -464,6 +464,7 @@ module.exports = async function (t) {
     };
     eq([dialogOpen({}), dialogOpen({ bikeModal: { style: { display: 'none' } } })], [false, false], 'nothing up (the bike picker sits hidden in the page) → no dialog');
     eq([dialogOpen({ psycleConfirmOverlay: {} }), dialogOpen({ bikeModal: { style: { display: 'flex' } } })], [true, true], 'a confirm dialog or the bike picker → a dialog, as before');
+    eq(dialogOpen({ usualWeekEditor: {} }), true, 'so does its editor: it holds unsaved edits');
     eq(dialogOpen({ usualWeekSheet: {} }), true, 'the usual-week sheet alone counts too: background dialogs wait for it to close');
     ok(/_dialogOpen === 'function' && _dialogOpen\(\)/.test(t.readSource('js/reliability.js')) && /window\._dialogOpen\(\)/.test(t.readSource('js/features.js')),
       'the offline-booking ask (reliability.js) and "Spot opened" (features.js) both go through it');
@@ -743,9 +744,10 @@ module.exports = async function (t) {
   // usual week" sheet (tabs.js; it keeps its own Escape handler and focus trap,
   // so it is not in the key handler's list below). Settings was the eighth
   // panel until 2026-12-14: its sections are on the Membership tab now.
-  eq(dialogs, 10, 'every sheet and panel says it is a modal dialog');
+  // The eleventh: the usual week's editor (tabs.js), an ordinary member of the stack.
+  eq(dialogs, 11, 'every sheet and panel says it is a modal dialog');
   ['bikeModal', 'syncPromptOverlay', 'classDetailOverlay', 'historyModalOverlay', 'instructorModalOverlay',
-    'yearReviewOverlay', 'diagOverlay'].forEach((id) => {
+    'yearReviewOverlay', 'diagOverlay', 'usualWeekEditor'].forEach((id) => {
     ok(ovSrc.indexOf("['" + id + "'") !== -1, 'the key handler knows #' + id);
   });
 

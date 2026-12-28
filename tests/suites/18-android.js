@@ -495,7 +495,7 @@ module.exports = async function (t) {
     // The cancel labels that do not mean "leave it all as it was" are named in
     // agents/architecture/android.md and ios-app/ANDROID.md. A new one fails
     // here until it is written down there too.
-    const PLAIN_NO = ['Not now', 'Keep it', 'Keep booking', 'Stay signed in', 'Stay on it', 'Cancel', 'OK'];
+    const PLAIN_NO = ['Not now', 'Keep it', 'Keep booking', 'Stay signed in', 'Stay on it', 'Cancel', 'OK', 'Keep editing'];
     const labels = [];
     ['js/app.js', 'js/tabs.js', 'js/settings.js', 'js/features.js', 'js/reliability.js', 'js/explore.js', 'js/calendar.js', 'ios-app/www/native-bridge.js'].forEach((f) => {
       t.readSource(f).replace(/cancelText:\s*'([^'\n]*)'/g, (all, label) => { labels.push(label); return all; });

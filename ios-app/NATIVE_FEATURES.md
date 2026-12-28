@@ -475,7 +475,7 @@ reminder fires (it fired at 11:59 and said "opens at 12:00" until September
   tap: the Settings switch ("Monday booking reminder — Mondays at 12:00 — when
   Psycle opens new dates"), or a yes to the in-app offer.
 - **The in-app offer** — `window._offerWeeklyReminder(reason)`, called by
-  `js/tabs.js` right after "Save my usual week" succeeds AND when the review
+  `js/tabs.js` right after the usual week's editor saves AND when the review
   sheet closes — a usual week saved by an earlier build never meets "Save"
   again (behind a `typeof` guard: the function exists only here, so the web
   shows nothing). Offered again while an ask still waits its turn, the give-up

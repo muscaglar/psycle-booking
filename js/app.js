@@ -713,7 +713,7 @@ function _resyncDiscoverButtons(allowRelease) {
 // each of those used to be a chance for "Spot opened", the offline-booking ask
 // or the sync prompt to open over (or, at a lower z-index, UNDER) the run.
 function _dialogOpen() {
-  if (document.getElementById('psycleConfirmOverlay') || document.getElementById('usualWeekSheet')) return true;
+  if (document.getElementById('psycleConfirmOverlay') || document.getElementById('usualWeekSheet') || document.getElementById('usualWeekEditor')) return true;
   const bike = document.getElementById('bikeModal');
   return !!(bike && bike.style.display && bike.style.display !== 'none');
 }
@@ -1383,7 +1383,7 @@ const ACCOUNT_STASH_MAX_OWNERS = 2;
 const ACCOUNT_STASH_MAX_VALUE = 262144; // chars per stashed value — these are small lists
 const ACCOUNT_STASH_KEYS = [
   'psycle_fav_instructors', 'psycle_bike_prefs', 'psycle_bike_history',
-  'psycle_weekly_template', 'psycle_recent_searches', 'psycle_notify_watchlist',
+  'psycle_weekly_template', 'psycle_usual_week_passed', 'psycle_recent_searches', 'psycle_notify_watchlist',
 ];
 // Storage keys this app once wrote and no longer reads. Removed at every launch, so nothing of a retired
 // feature stays on the device (the iPhone and Android apps drop their mirrored copy too: native-bridge.js
@@ -6943,6 +6943,8 @@ const _OVERLAYS = [
   ['instructorModalOverlay', null],
   ['yearReviewOverlay', null],
   ['diagOverlay', () => window.closeDiagnostics()],
+  // Holds unsaved edits (also in _dialogOpen): its closer asks before dropping them.
+  ['usualWeekEditor', () => window.closeUsualWeekEditor()],
 ];
 const _overlayStack = []; // { el, opener, close } in the order they opened — the last is on top
 
@@ -12163,7 +12165,31 @@ function _templatePlanRow(entry, events, ctx) {
   return row;
 }
 
-// "Save my usual week": the REAL seats (never waitlist places) held over the 7
+// A class off the timetable (an _eventCache row) → the template entry that finds
+// it again every week. null when its start time cannot be read.
+function _templateEntryOf(evt, locationId, seats) {
+  const w = _templateWall(evt && evt.start_at);
+  if (!w) return null;
+  return {
+    dayOfWeek: _templateDow(w.date),
+    hour: Math.floor(w.min / 60),
+    minute: w.min % 60,
+    locationId: locationId == null ? null : locationId,
+    eventTypeId: evt.event_type_id != null ? evt.event_type_id : null,
+    instructorId: evt.instructor_id != null ? evt.instructor_id : null,
+    label: (evt._typeName || 'Class') + (evt._instrName ? ' · ' + evt._instrName : ''),
+    locName: evt._locName || '',
+    seats: Math.min(TEMPLATE_MAX_SEATS, Math.max(1, Number(seats) || 1)),
+  };
+}
+
+// Monday first, then by time: the order the card and the editor list a week in.
+function _templateSort(entries) {
+  return entries.slice().sort((a, b) => ((a.dayOfWeek + 6) % 7) - ((b.dayOfWeek + 6) % 7) ||
+    (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+}
+
+// What is booked right now: the REAL seats (never waitlist places) held over the 7
 // London days from today, as template entries, Monday first. `resolveLocationId`
 // turns a cached class into a real location id (or null) — studio ids are a
 // different id space and must never be stored as one. Each entry remembers how
@@ -12180,25 +12206,165 @@ function _templateFromSeats(bookings, cache, now, resolveLocationId) {
     const w = _templateWall(evt.start_at);
     if (!w || w.date < now.date || w.date > last) return;
     const locId = typeof resolveLocationId === 'function' ? resolveLocationId(evt) : null;
-    const entry = {
-      dayOfWeek: _templateDow(w.date),
-      hour: Math.floor(w.min / 60),
-      minute: w.min % 60,
-      locationId: locId == null ? null : locId,
-      eventTypeId: evt.event_type_id != null ? evt.event_type_id : null,
-      instructorId: evt.instructor_id != null ? evt.instructor_id : null,
-      label: (evt._typeName || 'Class') + (evt._instrName ? ' · ' + evt._instrName : ''),
-      locName: evt._locName || '',
-      seats: Math.min(TEMPLATE_MAX_SEATS, _templateSeatsHeld(held)),
-    };
+    const entry = _templateEntryOf(evt, locId, _templateSeatsHeld(held));
     const key = [entry.dayOfWeek, w.min, entry.eventTypeId, entry.instructorId, entry.locationId].join('|');
     // The same slot twice is one entry — wearing the larger seat count.
     if (seen[key]) { seen[key].seats = Math.max(seen[key].seats, entry.seats); return; }
     seen[key] = entry;
     entries.push(entry);
   });
-  return entries.sort((a, b) => ((a.dayOfWeek + 6) % 7) - ((b.dayOfWeek + 6) % 7) ||
-    (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+  return _templateSort(entries);
+}
+
+// ── What the member books NOW (the usual week's suggestions) ──
+// Read over the last TEMPLATE_HABIT_WEEKS weeks plus whatever is booked ahead,
+// never over the whole history: ranked by all-time counts, a class given up a
+// year ago beat the one booked every week since. Inside the window a newer week
+// weighs more (half as much every TEMPLATE_HABIT_HALF_LIFE weeks), and a slot
+// not taken for TEMPLATE_HABIT_STALE_DAYS is over, however often it was.
+const TEMPLATE_HABIT_WEEKS = 8;
+const TEMPLATE_HABIT_HALF_LIFE = 3;
+const TEMPLATE_HABIT_STALE_DAYS = 28;
+const TEMPLATE_HABIT_MAX = 8;
+
+function _templateDaysBetween(from, to) {
+  return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000);
+}
+
+// One record per class taken or booked in the window. `history` is the cleaned
+// psycle_class_history (names, seldom ids); a seat held now is read from its
+// booking instead, which has the ids. Cancelled classes and waitlist places are
+// no habit. ids: { type(name), instructor(name), location(name),
+// locationOf(evt) } → an id or null.
+function _templateHabitRecords(history, bookings, cache, now, ids) {
+  const from = _templateAddDays(now.date, -7 * TEMPLATE_HABIT_WEEKS);
+  const byKey = {};
+  const add = (key, startAt, r) => {
+    const w = _templateWall(startAt);
+    if (!w || w.date < from) return;
+    byKey[key] = Object.assign(r, { date: w.date, min: w.min, dow: _templateDow(w.date) });
+  };
+  (Array.isArray(history) ? history : []).forEach(h => {
+    if (!h || h.cancelledAt || !h.date) return;
+    const typeName = h.typeName || '';
+    if (!typeName) return;
+    add(h.eventId ? 'e' + h.eventId : 'h' + h.date + '|' + typeName, h.date, {
+      typeName, typeId: ids.type(typeName),
+      instrName: h.instrName || '', instrId: h.instrId || ids.instructor(h.instrName || ''),
+      locName: h.locName || '', locId: ids.location(h.locName || ''),
+      seats: (h.slots || []).length,
+    });
+  });
+  Object.keys(bookings || {}).forEach(id => {
+    const held = bookings[id];
+    const evt = (cache || {})[id];
+    if (!held || !evt) return;
+    if (held.waitlisted) { delete byKey['e' + id]; return; }
+    add('e' + id, evt.start_at, {
+      typeName: evt._typeName || 'Class', typeId: evt.event_type_id != null ? evt.event_type_id : null,
+      instrName: evt._instrName || '', instrId: evt.instructor_id != null ? evt.instructor_id : null,
+      locName: evt._locName || '', locId: ids.locationOf(evt),
+      seats: _templateSeatsHeld(held),
+    });
+  });
+  return Object.keys(byKey).map(k => byKey[k]);
+}
+
+// The slots those records repeat: a weekday, a class type and a time (within the
+// matcher's own tolerance), taken in two different weeks or more and not over.
+// Each wears what is usual NOW — time, instructor, studio and spots each by the
+// weighted vote. A slot whose type or studio cannot be found on the timetable
+// again is left out: it could never be booked. Strongest first; each is a
+// template entry plus `past` / `ahead`, the classes behind it.
+function _templateHabits(records, now) {
+  const weight = r => Math.pow(0.5, Math.max(0, _templateDaysBetween(r.date, now.date)) / 7 / TEMPLATE_HABIT_HALF_LIFE);
+  // The value with the most weight behind it; between equals, the latest.
+  const vote = (rows, of) => {
+    const box = {};
+    rows.forEach(r => {
+      const v = of(r);
+      if (v == null || v === '' || v === 0) return;
+      const b = box[String(v)] || (box[String(v)] = { v, r, w: 0 });
+      b.w += weight(r);
+      if (r.date > b.r.date) b.r = r;
+    });
+    return Object.keys(box).map(k => box[k]).sort((a, b) => b.w - a.w || (a.r.date < b.r.date ? 1 : -1))[0] || null;
+  };
+  const groups = {};
+  records.forEach(r => {
+    const key = r.dow + '|' + r.typeName.toLowerCase();
+    (groups[key] || (groups[key] = [])).push(r);
+  });
+  const out = [];
+  Object.keys(groups).forEach(key => {
+    let left = groups[key];
+    while (left.length) {
+      const min = vote(left, r => r.min + 1).v - 1; // (+1: midnight is a time, not "no answer")
+      const rows = left.filter(r => Math.abs(r.min - min) <= TEMPLATE_TOLERANCE_MIN);
+      left = left.filter(r => rows.indexOf(r) === -1);
+      const weeks = {};
+      rows.forEach(r => { weeks[_templateAddDays(r.date, -((r.dow + 6) % 7))] = true; });
+      const last = rows.reduce((d, r) => (r.date > d ? r.date : d), '');
+      if (Object.keys(weeks).length < 2 || _templateDaysBetween(last, now.date) > TEMPLATE_HABIT_STALE_DAYS) continue;
+      const type = vote(rows, r => r.typeId), loc = vote(rows, r => r.locId);
+      if (!type || !loc) continue;
+      // An instructor the lists no longer know cannot be looked for: not named either.
+      // Voted among the classes at THAT studio: two separate votes could name an
+      // instructor never taken there, a class that need not exist.
+      const instr = vote(rows.filter(r => _templateSameId(r.locId, loc.v)), r => r.instrId), seats = vote(rows, r => r.seats);
+      const past = rows.filter(r => r.date < now.date || (r.date === now.date && r.min <= now.min)).length;
+      out.push({
+        dayOfWeek: rows[0].dow, hour: Math.floor(min / 60), minute: min % 60,
+        locationId: loc.v, eventTypeId: type.v, instructorId: instr ? instr.v : null,
+        label: rows[0].typeName + (instr && instr.r.instrName ? ' · ' + instr.r.instrName : ''),
+        locName: loc.r.locName,
+        seats: _templateSeats(seats ? Math.min(TEMPLATE_MAX_SEATS, seats.v) : 1),
+        past, ahead: rows.length - past,
+        score: rows.reduce((n, r) => n + weight(r), 0),
+      });
+    }
+  });
+  return out.sort((a, b) => b.score - a.score).slice(0, TEMPLATE_HABIT_MAX);
+}
+
+function _templateSameId(a, b) { return a != null && b != null && String(a) === String(b); }
+
+// Two entries for one slot of the week: the weekday, the class type, and times
+// the matcher would not tell apart.
+function _templateSameSlot(a, b) {
+  return !!a && !!b && Number(a.dayOfWeek) === Number(b.dayOfWeek) && _templateSameId(a.eventTypeId, b.eventTypeId) &&
+    Math.abs((Number(a.hour) || 0) * 60 + (Number(a.minute) || 0) - (Number(b.hour) || 0) * 60 - (Number(b.minute) || 0)) <= TEMPLATE_TOLERANCE_MIN;
+}
+
+// …and with the same instructor at the same studio (one that names no
+// instructor is not a different one).
+function _templateSameClass(a, b) {
+  return _templateSameSlot(a, b) && _templateSameId(a.locationId, b.locationId) &&
+    (a.instructorId == null || b.instructorId == null || _templateSameId(a.instructorId, b.instructorId));
+}
+
+// A saved (or drafted) week against what the member books now:
+//   add      habits with no entry in the week
+//   change   { index, habit }: an entry whose slot is now taken with someone
+//            else, or at another studio
+//   once     booked in the next 7 days, in neither the week nor the habits
+// `passed`: habits already shown and not taken (psycle_usual_week_passed) —
+// left out of add and change. Suggestions only: nothing here edits the week.
+function _templateSuggestions(week, habits, held, passed) {
+  week = Array.isArray(week) ? week : [];
+  const out = { add: [], change: [], once: [] };
+  // An entry whose studio is not known is not at a different one.
+  const same = (e, h) => _templateSameClass(!!e && e.locationId == null ? Object.assign({}, e, { locationId: h.locationId }) : e, h);
+  habits.forEach(h => {
+    if (week.some(e => same(e, h)) || (passed || []).some(p => _templateSameClass(p, h))) return;
+    const index = week.findIndex(e => _templateSameSlot(e, h));
+    if (index === -1) out.add.push(h);
+    else if (!out.change.some(c => c.index === index)) out.change.push({ index, habit: h });
+  });
+  (held || []).forEach(e => {
+    if (!week.some(x => _templateSameSlot(x, e)) && !habits.some(h => _templateSameSlot(h, e))) out.once.push(e);
+  });
+  return out;
 }
 
 // ONE advisory line when the ticked seats are more than Psycle's own numbers
@@ -12799,71 +12965,47 @@ async function planWeeklyTemplate(weekStart, opts) {
   return plan;
 }
 
-// Analyse psycle_class_history for day-of-week + time + type slots booked
-// 2+ times; return candidate template entries (same shape). Names in history
-// are resolved back to numeric IDs via the loaded instructors/eventTypes.
-function detectRecurringSlots() {
-  let history = [];
-  try { history = JSON.parse(localStorage.getItem('psycle_class_history') || '[]'); } catch { return []; }
-  // Coerced where it is read (pure:stored-data), like every other history reader.
-  if (typeof _cleanStoredHistory === 'function') history = _cleanStoredHistory(history);
-  if (!Array.isArray(history) || !history.length) return [];
-
-  const typeByName = {};
-  if (typeof eventTypes !== 'undefined') {
-    eventTypes.forEach(t => { if (t.name) typeByName[t.name.toLowerCase()] = t.id; });
-  }
-  const instrByName = {};
-  if (typeof instructors !== 'undefined') {
-    instructors.forEach(i => { if (i.full_name) instrByName[i.full_name.toLowerCase()] = i.id; });
-  }
-  // History carries the location's display name ("Bank"), not its id.
-  const locByName = {};
-  if (typeof locations !== 'undefined') {
-    locations.forEach(l => { if (l.name) locByName[l.name.replace('Psycle ', '').toLowerCase()] = l.id; });
-  }
-
-  // Bucket by day-of-week + rounded half-hour + type name.
-  const buckets = {};
-  history.forEach(h => {
-    if (!h || h.cancelledAt || !h.date) return;
-    const dt = new Date(String(h.date).replace(' ', 'T'));
-    if (isNaN(dt.getTime())) return;
-    const dow = dt.getDay();
-    const mins = dt.getHours() * 60 + dt.getMinutes();
-    const halfHour = Math.round(mins / 30) * 30; // cluster nearby times
-    const typeName = h.typeName || 'Class';
-    const key = dow + '|' + halfHour + '|' + typeName.toLowerCase();
-    if (!buckets[key]) {
-      buckets[key] = { dow, mins: [], typeName, instrName: h.instrName || '', locs: {}, count: 0 };
-    }
-    buckets[key].count++;
-    buckets[key].mins.push(mins);
-    if (h.locName) buckets[key].locs[h.locName] = (buckets[key].locs[h.locName] || 0) + 1;
+// What the member books now, for the usual-week card and its editor (tabs.js):
+// { habits, records, held } — pure:template's _templateHabits, the classes they
+// were read from, and the seats held over the next 7 days as entries.
+// `history` is the CLEANED class history (tabs.js getFullHistory, which keeps it
+// parsed): this runs on every repaint of the card. No network.
+function templateHabits(history) {
+  const byName = (list, field, trim) => {
+    const map = {};
+    (list || []).forEach(x => { if (x && x[field]) map[trim(String(x[field])).toLowerCase()] = x.id; });
+    return name => (Object.prototype.hasOwnProperty.call(map, String(name).toLowerCase()) ? map[String(name).toLowerCase()] : null);
+  };
+  const same = v => v;
+  const now = _templateLondonNow(Date.now());
+  const records = _templateHabitRecords(history, _myBookings, _eventCache, now, {
+    type: byName(typeof eventTypes !== 'undefined' ? eventTypes : [], 'name', same),
+    instructor: byName(typeof instructors !== 'undefined' ? instructors : [], 'full_name', same),
+    // History carries the studio's display name ("Bank"), not its id.
+    location: byName(typeof locations !== 'undefined' ? locations : [], 'name', v => v.replace('Psycle ', '')),
+    locationOf: _templateLocationIdFor,
   });
+  return { records, habits: _templateHabits(records, now), held: _templateFromSeats(_myBookings, _eventCache, now, _templateLocationIdFor) };
+}
 
-  const candidates = [];
-  Object.values(buckets).forEach(b => {
-    if (b.count < 2) return; // recurring = booked 2+ times
-    const avg = Math.round(b.mins.reduce((a, c) => a + c, 0) / b.mins.length);
-    const hour = Math.floor(avg / 60), minute = avg % 60;
-    // Where this slot was usually ridden — the timetable is read per location.
-    const locName = Object.keys(b.locs).sort((x, y) => b.locs[y] - b.locs[x])[0] || '';
-    candidates.push({
-      dayOfWeek: b.dow,
-      hour,
-      minute,
-      locationId: locByName[locName.toLowerCase()] ?? null,
-      eventTypeId: typeByName[b.typeName.toLowerCase()] ?? null,
-      instructorId: instrByName[(b.instrName || '').toLowerCase()] ?? null,
-      label: b.typeName + (b.instrName ? ' · ' + b.instrName : ''),
-      locName,
-      _count: b.count,
-    });
+// READ-ONLY: the timetable of one weekday at one studio, for the editor's "Add a
+// class" — the next such day that has not begun, `weeksOn` weeks further on.
+// Resolves { date, entries } with each class as a template entry (once per
+// slot), or entries: null when the timetable could not be read.
+async function templateDayClasses(dayOfWeek, locationId, weeksOn) {
+  const today = _templateLondonNow(Date.now()).date;
+  const ahead = ((Number(dayOfWeek) - _templateDow(today) + 7) % 7) || 7;
+  const date = _templateAddDays(today, ahead + 7 * (Number(weeksOn) || 0));
+  if (!navigator.onLine) return { date, entries: null };
+  const events = await _fetchTemplateDay(date, String(locationId), {});
+  if (!events) return { date, entries: null };
+  const entries = [];
+  events.forEach(e => {
+    const evt = _eventCache[String(e.id)] || e;
+    const entry = _templateEntryOf(evt, locationId, 1);
+    if (entry && entry.eventTypeId != null && !entries.some(x => x.hour === entry.hour && x.minute === entry.minute && _templateSameClass(x, entry))) entries.push(entry);
   });
-
-  // Most-booked slots first.
-  return candidates.sort((a, b) => (b._count || 0) - (a._count || 0));
+  return { date, entries: _templateSort(entries) };
 }
 
 // READ-ONLY: what the sheet needs to show its opinion on the spots of ONE
@@ -12944,7 +13086,8 @@ window.bookWeeklyTemplate = bookWeeklyTemplate;
 window.templateSpotsFor = templateSpotsFor;
 window.templatePlanCaution = templatePlanCaution;
 window._bookingHorizon = _bookingHorizon; // wave 13's shared contract (the Monday reminder reads it too)
-window.detectRecurringSlots = detectRecurringSlots;
+window.templateHabits = templateHabits;
+window.templateDayClasses = templateDayClasses;
 
 // ════════════════════════════════════════════════════════════════
 // Feature: Saved / Recent searches + presets

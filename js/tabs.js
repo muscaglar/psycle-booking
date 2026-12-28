@@ -11,7 +11,7 @@
  *             explore.js (renderExplore), state.js (PsycleEvents)
  * Exposes on window:
  *   switchTab, renderInsights, showStatsPage, weekNav, shareInsights, planDay,
- *   openYearReview, shareYearReview, saveWeekAsTemplate, bookTemplateWeek,
+ *   openYearReview, shareYearReview, editUsualWeek, bookTemplateWeek,
  *   clearUsualWeek, removeUsualWeekEntry, renderUsualWeekCard, toggleUsualWeek
  */
 (function () {
@@ -1195,86 +1195,62 @@
     } catch (e) { return []; }
   }
 
-  // Template entries from the REAL seats held over the next 7 days (it used to
-  // read the week shown in the Discover planner, which is no longer mounted).
-  // Each entry is the booking-independent "shape" of a class: weekday/time +
-  // the IDs needed to find it again. The work is app.js's pure helper.
-  function _collectDisplayedWeekTemplate() {
-    if (typeof _templateFromSeats !== 'function' || typeof _templateLondonNow !== 'function') return [];
-    return _templateFromSeats(_myBookings || {}, _eventCache || {}, _templateLondonNow(Date.now()),
-      typeof _templateLocationIdFor === 'function' ? _templateLocationIdFor : null);
+  // What the member books now (app.js templateHabits: the last 8 weeks and what
+  // is booked ahead): { habits, records, held }. Empty lists where app.js is not
+  // there or its data is not in yet — a suggestion is never worth a throw.
+  function _uwHabits() {
+    try {
+      if (typeof window.templateHabits === 'function') return window.templateHabits(getFullHistory());
+    } catch (e) { console.warn('[template] habits failed:', e); }
+    return { habits: [], records: [], held: [] };
   }
 
-  // Nothing booked this week (a holiday, or the first Monday with the app):
-  // fall back to the slots history shows 2+ times. Only ones that can be found
-  // again — a class type AND a location — and few enough to read at a glance.
-  function _usualWeekFromHistory() {
-    if (typeof window.detectRecurringSlots !== 'function') return [];
-    var out = [];
+  // Habits the member has been shown and did not take, so the card stops
+  // counting them: psycle_usual_week_passed, a list of entries (they may be
+  // stored junk: _templateSameClass reads any object, and answers no).
+  var UW_PASSED_KEY = 'psycle_usual_week_passed';
+  var UW_PASSED_MAX = 40;
+  function _uwPassed() {
     try {
-      window.detectRecurringSlots().forEach(function (c) {
-        if (c.eventTypeId == null || c.locationId == null || out.length >= 6) return;
-        out.push({
-          dayOfWeek: c.dayOfWeek, hour: c.hour, minute: c.minute,
-          locationId: c.locationId, eventTypeId: c.eventTypeId, instructorId: c.instructorId,
-          label: c.label, locName: c.locName || '',
-        });
-      });
+      var arr = JSON.parse(localStorage.getItem(UW_PASSED_KEY) || '[]');
+      return Array.isArray(arr) ? arr.filter(function (e) { return !!e && typeof e === 'object'; }) : [];
     } catch (e) { return []; }
-    return out.sort(function (a, b) {
-      // Monday-first ordering, then time of day.
-      var ai = (a.dayOfWeek + 6) % 7, bi = (b.dayOfWeek + 6) % 7;
-      if (ai !== bi) return ai - bi;
-      return (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute);
+  }
+  function _uwSetPassed(list) {
+    try {
+      if (!list.length) { localStorage.removeItem(UW_PASSED_KEY); return; }
+      var json = JSON.stringify(list.slice(-UW_PASSED_MAX).map(function (e) {
+        return { dayOfWeek: e.dayOfWeek, hour: e.hour, minute: e.minute, locationId: e.locationId, eventTypeId: e.eventTypeId, instructorId: e.instructorId };
+      }));
+      if (typeof window._psycleSafeSetItem === 'function') window._psycleSafeSetItem(UW_PASSED_KEY, json);
+      else localStorage.setItem(UW_PASSED_KEY, json);
+    } catch (e) {}
+  }
+
+  // How many changes the member's recent bookings suggest to a saved week.
+  function _uwDrift(template) {
+    if (!template.length || typeof _templateSuggestions !== 'function') return 0;
+    var sug = _templateSuggestions(_uwPlaced(template), _uwHabits().habits, [], _uwPassed());
+    return sug.add.length + sug.change.length;
+  }
+
+  // Copies of `list` with each studio as a real location id. A week saved in
+  // June 2026 can hold a STUDIO id there (the planner still resolves it): one
+  // not resolved yet (app.js learns studios as it reads) is null here, "not
+  // known" — or keeps what was stored, with `keep`, when the copy is to be saved.
+  function _uwPlaced(list, keep) {
+    return list.map(function (e) {
+      if (!e || typeof e !== 'object' || e.locationId == null) return e;
+      var id = typeof _resolveTemplateLocationId === 'function' ? _resolveTemplateLocationId(e.locationId) : String(e.locationId);
+      var known = (typeof locations !== 'undefined' ? locations : []).some(function (l) { return String(l.id) === id; });
+      if (known ? id === String(e.locationId) : keep) return e;
+      return Object.assign({}, e, { locationId: known ? id : null });
     });
   }
 
   function _uwLog(action) {
     if (typeof pushAction === 'function') { try { pushAction(action); } catch (e) {} }
   }
-
-  window.saveWeekAsTemplate = async function () {
-    if (typeof window.saveWeeklyTemplate !== 'function') {
-      toast('Your usual week can\'t be saved right now', 'info');
-      return;
-    }
-    var entries = _collectDisplayedWeekTemplate();
-    var fromHistory = false;
-    if (entries.length === 0) {
-      entries = _usualWeekFromHistory();
-      fromHistory = entries.length > 0;
-    }
-    if (entries.length === 0) {
-      toast('Book your regular classes first, then save them as your usual week', 'info');
-      return;
-    }
-    // Saving over a list the member built (and pruned) is not a silent act.
-    var existing = _usualWeekTemplate();
-    if (existing.length && typeof confirmModal === 'function') {
-      var ok = await confirmModal({
-        title: 'Replace your usual week?',
-        body: 'Your saved ' + _uwPlural(existing.length, 'class', 'classes') + ' will be replaced by ' +
-          (fromHistory ? 'the ' + _uwPlural(entries.length, 'regular class', 'regular classes') + ' in your history.'
-            : 'the ' + _uwPlural(entries.length, 'class', 'classes') + ' you hold over the next 7 days.'),
-        confirmText: 'Replace',
-        cancelText: 'Keep it',
-      });
-      if (!ok) return;
-    }
-    try {
-      window.saveWeeklyTemplate(entries);
-      _uwLog('usual-week:save');
-      toast(fromHistory
-        ? 'Saved ' + _uwPlural(entries.length, 'regular class', 'regular classes') + ' from your history. Remove any you no longer take.'
-        : 'Saved ' + _uwPlural(entries.length, 'class', 'classes') + ' as your usual week', 'success');
-      renderUsualWeekCard();
-      // [13c] iOS app only (native-bridge.js defines it): offer the Monday 12:00 reminder, once.
-      if (typeof window._offerWeeklyReminder === 'function') window._offerWeeklyReminder('usual-week-saved');
-    } catch (e) {
-      console.error('[template] save failed:', e);
-      toast('Couldn\'t save your usual week', 'error');
-    }
-  };
 
   // The card's own handlers (window.clearWeeklyTemplate is app.js's storage call).
   window.clearUsualWeek = async function () {
@@ -1290,6 +1266,7 @@
       if (!ok) return;
     }
     window.clearWeeklyTemplate();
+    _uwSetPassed([]);
     _uwLog('usual-week:clear');
     toast('Usual week cleared', 'info');
     renderUsualWeekCard();
@@ -1299,7 +1276,13 @@
     if (typeof window.saveWeeklyTemplate !== 'function') return;
     var list = _usualWeekTemplate();
     if (!(idx >= 0 && idx < list.length)) return;
-    list.splice(idx, 1);
+    var gone = list.splice(idx, 1)[0];
+    // Taken out by hand: still a habit, perhaps, but not one to offer again.
+    // That goes for the slot as it is taken lately, too (another instructor or studio).
+    if (gone && typeof gone === 'object') {
+      _uwSetPassed(_uwPassed().concat([gone], typeof _templateSameSlot === 'function'
+        ? _uwHabits().habits.filter(function (h) { return _templateSameSlot(gone, h); }) : []));
+    }
     if (list.length) window.saveWeeklyTemplate(list);
     else if (typeof window.clearWeeklyTemplate === 'function') window.clearWeeklyTemplate();
     renderUsualWeekCard();
@@ -1349,7 +1332,8 @@
   // Hide", with the ONE primary beside it — is the same in both states, so
   // nothing moves under a thumb; collapsed, the head is all there is, and
   // "Review and book" is still one tap away. Below it, #usualWeekBody: the
-  // entries and the two quiet actions (Update from my bookings · Clear).
+  // entries, what recent bookings suggest, and the two quiet actions (Edit
+  // classes · Clear).
 
   var UW_COLLAPSED_KEY = 'psycle_usual_week_collapsed';
   // '1' once the member has put the invitation away with its × (absent: it shows).
@@ -1377,8 +1361,9 @@
   // The whole card for a saved week. The state is said in exactly TWO places —
   // aria-expanded and the Show / Hide word — which is all toggleUsualWeek has to
   // flip in place (plus .is-collapsed on the container, which is not in here).
-  // Every name in it is stored (or API) text: escaped.
-  function _uwCardHtml(template, collapsed) {
+  // Every name in it is stored (or API) text: escaped. `drift`: how many changes
+  // the member's recent bookings suggest (_uwDrift) — said, never applied.
+  function _uwCardHtml(template, collapsed, drift) {
     var rows = template.map(function (en, i) {
       if (!en || typeof en !== 'object') en = {}; // stored junk: a row the member can still remove, never a throw
       var min = (Number(en.hour) || 0) * 60 + (Number(en.minute) || 0);
@@ -1418,11 +1403,12 @@
       '</div>' +
       '<div class="usual-week-body" id="usualWeekBody">' +
         '<ul class="usual-week-list">' + rows + '</ul>' +
+        (drift > 0 ? '<p class="usual-week-drift">Your recent bookings suggest ' + _uwPlural(drift, 'change', 'changes') + '.</p>' : '') +
         // Two quiet actions share a phone's row (a third wrapped onto a line of its
         // own — one more reason the primary lives in the head). "Clear" is named
         // for what it clears: down here the bare word follows a list, not a title.
         '<div class="usual-week-actions">' +
-          '<button type="button" class="week-template-btn pill-btn pill-quiet" onclick="saveWeekAsTemplate()">Update from my bookings</button>' +
+          '<button type="button" class="week-template-btn pill-btn pill-quiet" onclick="editUsualWeek()">Edit classes</button>' +
           '<button type="button" class="week-template-btn pill-btn pill-quiet usual-week-clear" onclick="clearUsualWeek()" aria-label="Clear your usual week">Clear</button>' +
         '</div>' +
       '</div>';
@@ -1436,7 +1422,7 @@
   function _uwInviteHtml(closeMark) {
     return '<div class="usual-week-invite">' +
         '<span class="usual-week-invite-text">Same classes every week? Save them once, then book them together.</span>' +
-        '<button type="button" class="week-template-btn pill-btn pill-outline" onclick="saveWeekAsTemplate()">Save my usual week</button>' +
+        '<button type="button" class="week-template-btn pill-btn pill-outline" onclick="editUsualWeek()">Save my usual week</button>' +
         '<button type="button" class="usual-week-dismiss" onclick="dismissUsualWeekInvite()" aria-label="Dismiss">' + (closeMark || '×') + '</button>' +
       '</div>';
   }
@@ -1444,7 +1430,7 @@
   // Put away, the invitation leaves its way back: the same button, in the text
   // look, at the end of the tab (_placeUsualWeekCard) — never a second notice.
   function _uwLaterHtml() {
-    return '<button type="button" class="week-template-btn pill-btn pill-quiet usual-week-later" onclick="saveWeekAsTemplate()">Save my usual week</button>';
+    return '<button type="button" class="week-template-btn pill-btn pill-quiet usual-week-later" onclick="editUsualWeek()">Save my usual week</button>';
   }
   // ── pure:usual-week-card:end ──
 
@@ -1503,13 +1489,14 @@
     var collapsed = btn.getAttribute('aria-expanded') !== 'false';
     // Was the card showing exactly what the builder prints? Then after the flip
     // it still is, and the next background repaint has nothing to write.
-    var inStep = card._uwHtml === _uwCardHtml(template, !collapsed);
+    var drift = _uwDrift(template);
+    var inStep = card._uwHtml === _uwCardHtml(template, !collapsed, drift);
     _uwRememberCollapsed(collapsed);
     card.classList.toggle('is-collapsed', collapsed);
     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     var word = btn.querySelector('.usual-week-toggle-word');
     if (word) word.textContent = _uwToggleWord(collapsed);
-    card._uwHtml = inStep ? _uwCardHtml(template, collapsed) : null;
+    card._uwHtml = inStep ? _uwCardHtml(template, collapsed, drift) : null;
     _uwLog('usual-week:' + (collapsed ? 'collapse' : 'expand'));
   };
 
@@ -1549,11 +1536,14 @@
 
     if (template.length) {
       // Head (the disclosure + the one primary) over the body it folds away: pure:usual-week-card.
-      html = _uwCardHtml(template, collapsed);
-    } else if (signedIn && (_collectDisplayedWeekTemplate().length || _usualWeekFromHistory().length)) {
-      // Nothing saved yet: the invitation — a notice at the top with its ×,
-      // or, once put away, the quiet button at the end of the tab.
+      html = _uwCardHtml(template, collapsed, _uwDrift(template));
+    } else if (signedIn) {
+      // Nothing saved yet: the invitation — a notice at the top with its ×, or,
+      // once put away, the quiet button at the end of the tab. That button is
+      // also what a member with no bookings to start from gets: a week can be
+      // chosen by hand from the timetable, but nothing says they want one.
       later = _uwInviteDismissed();
+      if (!later) { var now = _uwHabits(); later = !(now.held.length || now.habits.length); }
       invite = !later;
       html = later ? _uwLaterHtml() : _uwInviteHtml(typeof _uiIcon === 'function' ? _uiIcon('close', 18) : '');
     }
@@ -1579,10 +1569,389 @@
   // re-made its node), plus a cancelled seat and the session: the invitation
   // depends on the seats held, the whole card on being signed in.
   if (typeof PsycleEvents !== 'undefined') {
-    ['bookings:loaded', 'booking:complete', 'booking:cancelled', 'seat:cancelled', 'auth:changed'].forEach(function (evt) {
+    ['bookings:loaded', 'booking:complete', 'booking:cancelled', 'seat:cancelled', 'auth:changed', 'history:synced'].forEach(function (evt) {
       PsycleEvents.on(evt, function () { try { renderUsualWeekCard(); } catch (e) {} });
     });
   }
+
+  // ── pure:usual-week-editor:start ── (DOM-free; tests/suites/27-usual-week-editor.js evaluates this block)
+  // One row of the editor: a compact class component like the review sheet's —
+  // the class, then "instructor · studio". `o`:
+  //   index    its place in the list the row belongs to
+  //   note     a quiet line under them ('' for none)
+  //   seats    the spot counts to choose from (the member's own week only)
+  //   action   the closing button: { attr, text, label, cls, pressed? }
+  //   extra    a second button under the note, same shape
+  // Names are stored or API text: escaped. A label's %s is the class in words.
+  function _uwEditRowHtml(en, o) {
+    var min = (Number(en.hour) || 0) * 60 + (Number(en.minute) || 0);
+    var day = UW_DAYS[Number(en.dayOfWeek)] || '';
+    var label = String(en.label || 'Class');
+    var type = _uwTypeOf(label);
+    var mark = _uwMark(type);
+    var name = day + ' ' + _uwTime(min) + ' ' + label;
+    var sub = [label.slice(type.length).replace(/^ · /, ''), en.locName ? String(en.locName) : ''].filter(Boolean).join(' · ');
+    var button = function (b) {
+      return '<button type="button" class="' + b.cls + '" ' + b.attr + '="' + o.index + '"' +
+        (b.pressed == null ? '' : ' aria-pressed="' + b.pressed + '"') + ' aria-label="' + escapeHTML(b.label.split('%s').join(name)) + '">' + b.text + '</button>';
+    };
+    var seats = _uwCardSeats(en.seats);
+    var spots = !o.seats ? '' : '<div class="usual-week-edit-seats"><div class="seg" role="group" aria-label="' + escapeHTML('Spots for ' + name) + '">' + o.seats.map(function (n) {
+      return '<button type="button" class="seg-btn" data-uwe-seats="' + o.index + '" data-uwe-n="' + n + '" aria-pressed="' + (n === seats) + '" aria-label="' + _uwPlural(n, 'spot', 'spots') + '">' + n + '</button>';
+    }).join('') + '</div><span class="usual-week-edit-sub" aria-hidden="true">spots</span></div>';
+    // Three or four choices do not fit beside the time on a small phone: a line of their own.
+    var wide = !!o.seats && o.seats.length > 2;
+    return '<li class="usual-week-edit-row' + (wide ? ' is-wide' : '') + '" data-ct="' + mark.key + '">' + mark.tile +
+      '<span class="usual-week-when"><span class="usual-week-day">' + escapeHTML(day) + '</span>' + _uwTimeHtml(min) + '</span>' +
+      '<div class="usual-week-edit-what">' +
+        '<span class="usual-week-edit-name">' + escapeHTML(type) + '</span>' +
+        (sub ? '<span class="usual-week-edit-sub">' + escapeHTML(sub) + '</span>' : '') +
+        (o.note ? '<span class="usual-week-edit-sub">' + escapeHTML(o.note) + '</span>' : '') +
+        (o.extra ? button(o.extra) : '') +
+        (wide ? '' : spots) +
+      '</div>' + button(o.action) + (wide ? spots : '') +
+    '</li>';
+  }
+
+  // Why a habit is offered: "6 times in the last 8 weeks, 2 booked ahead".
+  function _uwHabitNote(h) {
+    var parts = [];
+    if (h.past > 0) parts.push(h.past === 1 ? 'Once in the last 8 weeks' : h.past + ' times in the last 8 weeks');
+    if (h.ahead > 0) parts.push(h.ahead + ' booked ahead');
+    return parts.join(', ');
+  }
+
+  // "Lately with Bea Collins at Shoreditch": only the parts that changed. Never
+  // empty for a change the card counts, whatever names are missing.
+  function _uwChangeNote(entry, habit) {
+    var who = String(habit.label || '').split(' · ').slice(1).join(' · ');
+    var out = 'Lately';
+    if (habit.instructorId != null && String(habit.instructorId) !== String(entry.instructorId)) out += ' with ' + (who || 'someone else');
+    if (String(habit.locationId) !== String(entry.locationId)) out += ' at ' + (habit.locName || 'another studio');
+    return out;
+  }
+
+  // What the editor starts from. A saved week: itself, junk rows dropped. None
+  // yet: the habits, else the classes held over the next 7 days.
+  function _uwEditorStart(template, now) {
+    var saved = template.filter(function (e) { return !!e && typeof e === 'object' && (e.eventTypeId != null || e.instructorId != null); });
+    return (template.length ? saved : now.habits.length ? now.habits : now.held).map(_uwPlainEntry);
+  }
+
+  // Only the fields a template entry has: a habit's own counts are not stored.
+  function _uwPlainEntry(e) {
+    return {
+      dayOfWeek: e.dayOfWeek, hour: e.hour, minute: e.minute,
+      locationId: e.locationId == null ? null : e.locationId, eventTypeId: e.eventTypeId == null ? null : e.eventTypeId,
+      instructorId: e.instructorId == null ? null : e.instructorId,
+      label: String(e.label || 'Class'), locName: String(e.locName || ''), seats: _uwCardSeats(e.seats),
+    };
+  }
+
+  function _uwSaveLabel(n) { return n ? 'Save ' + _uwPlural(n, 'class', 'classes') : 'Save'; }
+  // ── pure:usual-week-editor:end ──
+
+  // The usual week, chosen by hand: the classes in it (take out, spots), what
+  // recent bookings suggest, and any class off the real timetable. It edits a
+  // DRAFT — nothing is stored before Save — and it only ever reads Psycle:
+  // booking is the review sheet's, below. An ordinary overlay of app.js's stack
+  // (_OVERLAYS: focus, Tab, Escape, Android Back), named in _dialogOpen()
+  // because it holds unsaved edits.
+  window.editUsualWeek = function () {
+    if (document.getElementById('usualWeekEditor')) return;
+    if (typeof window.saveWeeklyTemplate !== 'function' || typeof _templateSuggestions !== 'function') {
+      toast('Your usual week can\'t be changed right now', 'info');
+      return;
+    }
+    var owner = (typeof currentUser !== 'undefined' && currentUser) || null;
+    if (!owner) { toast('Sign in to choose your usual week', 'info'); return; }
+    var stored = _usualWeekTemplate();
+    var now = _uwHabits();
+    var draft = _templateSort(_uwEditorStart(_uwPlaced(stored, true), now));
+    // What is in the week on opening: only these are told "not booked lately".
+    var before = stored.length ? draft.slice() : [];
+    var opened = JSON.stringify(draft);
+    // "Not booked lately" is only said where the app would know: the history has
+    // been synced, and its class names can be looked up.
+    var knows = now.records.length > 0 && !!localStorage.getItem('psycle_history_synced') &&
+      typeof eventTypes !== 'undefined' && eventTypes.length > 0;
+    // The most spots each entry has had while this is open: 4 → 2 can go back to 4.
+    var most = new Map();
+    // view: 'week' | 'add'. day / place / weeksOn: what "Add a class" shows.
+    // found: null while it reads, false when it could not, else the entries.
+    var st = { view: 'week', day: 1, place: '', weeksOn: 0, date: '', found: null, seq: 0, asking: false, closed: false, top: 0, painted: 0 };
+
+    var overlay = document.createElement('div');
+    overlay.id = 'usualWeekEditor';
+    overlay.className = 'confirm-overlay usual-week-overlay';
+    overlay.innerHTML =
+      '<div class="confirm-dialog usual-week-dialog" role="dialog" aria-modal="true" aria-labelledby="usualWeekEditorTitle" tabindex="-1">' +
+        '<div class="confirm-title" id="usualWeekEditorTitle"></div>' +
+        '<div class="usual-week-sheet-body"></div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    requestAnimationFrame(function () { overlay.classList.add('show'); });
+    var dialog = overlay.querySelector('.usual-week-dialog');
+    var title = overlay.querySelector('.confirm-title');
+    var body = overlay.querySelector('.usual-week-sheet-body');
+
+    function shut() {
+      st.closed = true;
+      delete window.closeUsualWeekEditor;
+      overlay.remove(); // at once: what is still in the page still counts as open (_dialogOpen)
+      var back = document.querySelector('#usualWeekCard .week-template-btn:not(.week-template-book)');
+      if (back) { try { back.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    // Cancel, Escape, the backdrop and Android's Back: from "Add a class" back
+    // to the week; from the week out — asking first when edits would be lost.
+    window.closeUsualWeekEditor = function () {
+      if (st.closed || st.asking) return;
+      if (st.view === 'add') { showWeek('[data-uwe-add]'); return; }
+      if (JSON.stringify(draft) === opened || typeof confirmModal !== 'function') { shut(); return; }
+      st.asking = true;
+      confirmModal({
+        title: 'Discard your changes?',
+        body: stored.length ? 'Your usual week stays as it was.' : 'Your usual week won\'t be saved.',
+        confirmText: 'Discard', cancelText: 'Keep editing', danger: true,
+      }).then(function (yes) { st.asking = false; if (yes && !st.closed) shut(); });
+    };
+    overlay.onclick = function (e) { if (e.target === overlay) window.closeUsualWeekEditor(); };
+    // The second tap of a double tap would land on whatever the first one put
+    // there (the next class's ×, "Added", Save): it is dropped. The spot buttons
+    // repaint nothing, and a key press (detail 0) is always meant.
+    overlay.addEventListener('click', function (e) {
+      if (!e.detail || Date.now() - st.painted > 350 || (e.target.closest && e.target.closest('[data-uwe-seats]'))) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+
+    function suggestions() { return _templateSuggestions(_uwPlaced(draft), now.habits, now.held, []); }
+
+    // Every repaint replaces the buttons: focus goes to `sel`, else the panel.
+    function focusOn(sel) {
+      var el = (sel && body.querySelector(sel)) || dialog;
+      try { el.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function each(sel, fn) { Array.prototype.forEach.call(body.querySelectorAll(sel), fn); }
+    function say(text) { if (typeof announce === 'function') announce(text); }
+
+    // One class of one kind at one time and studio is one entry: a second would
+    // find the same class again, and list it twice in the review.
+    function put(entry) {
+      draft = draft.filter(function (e) { return !(_templateSameSlot(e, entry) && _templateSameId(e.locationId, entry.locationId)); });
+      var added = _uwPlainEntry(entry);
+      draft = _templateSort(draft.concat([added]));
+      say('Added ' + entry.label);
+      return added;
+    }
+    function spotsFor(e) {
+      most.set(e, Math.max(most.get(e) || 1, _uwCardSeats(e.seats)));
+      return _uwSeatOptions(most.get(e));
+    }
+
+    function showWeek(focusSel) {
+      // Its own scroll position: the timetable's list wears the same class.
+      var top = st.view === 'add' ? st.top : (body.querySelector('.usual-week-edit') || {}).scrollTop || 0;
+      st.view = 'week';
+      st.seq++;
+      st.painted = Date.now();
+      overlay.classList.remove('is-adding');
+      title.textContent = 'Your usual week';
+      var sug = suggestions();
+      var offers = sug.add.map(function (h) { return { entry: h, note: _uwHabitNote(h) }; })
+        .concat(sug.once.map(function (e) { return { entry: e, note: 'Booked in the next 7 days' }; }));
+      var rows = draft.map(function (e, i) {
+        var change = sug.change.filter(function (c) { return c.index === i; })[0];
+        var note = change ? _uwChangeNote(e, change.habit) : '';
+        var known = knows && before.indexOf(e) !== -1;
+        if (!note && known && !now.records.some(function (r) {
+          return _templateSameSlot(e, { dayOfWeek: r.dow, hour: 0, minute: r.min, eventTypeId: r.typeId });
+        })) note = 'Not booked in the last 8 weeks';
+        return _uwEditRowHtml(e, {
+          index: i, note: note, seats: spotsFor(e),
+          extra: change && note ? { attr: 'data-uwe-change', text: 'Use this', label: 'Use this for %s: ' + note, cls: 'pill-btn pill-quiet usual-week-edit-extra' } : null,
+          action: { attr: 'data-uwe-remove', text: '×', label: 'Remove %s', cls: 'usual-week-remove' },
+        });
+      }).join('');
+      body.innerHTML =
+        '<div class="usual-week-edit">' +
+          (rows ? '<ul class="usual-week-edit-list">' + rows + '</ul>'
+            : '<p class="usual-week-edit-empty">Add the classes you take every week.</p>') +
+          '<button type="button" class="pill-btn pill-outline usual-week-edit-add" data-uwe-add>Add a class</button>' +
+          (offers.length ? '<h3 class="usual-week-edit-head">From your recent bookings</h3><ul class="usual-week-edit-list">' +
+            offers.map(function (o, i) {
+              return _uwEditRowHtml(o.entry, { index: i, note: o.note, action: { attr: 'data-uwe-offer', text: 'Add', label: 'Add %s', cls: 'pill-btn pill-outline' } });
+            }).join('') + '</ul>' : '') +
+        '</div>' +
+        '<div class="confirm-actions">' +
+          '<button type="button" class="confirm-btn confirm-btn-cancel" data-uwe-close>Cancel</button>' +
+          '<button type="button" class="confirm-btn confirm-btn-primary" data-uwe-save' + (draft.length || stored.length ? '' : ' disabled') + '>' + _uwSaveLabel(draft.length) + '</button>' +
+        '</div>';
+      each('[data-uwe-remove]', function (b) {
+        b.onclick = function () {
+          var i = Number(b.getAttribute('data-uwe-remove'));
+          say('Removed ' + draft[i].label);
+          draft.splice(i, 1);
+          showWeek(draft.length ? '[data-uwe-remove="' + Math.min(i, draft.length - 1) + '"]' : '[data-uwe-add]');
+        };
+      });
+      each('[data-uwe-seats]', function (el) {
+        el.onclick = function () { // in place: the row stays the same nodes, focus and all
+          draft[Number(el.getAttribute('data-uwe-seats'))].seats = _uwCardSeats(Number(el.getAttribute('data-uwe-n')));
+          Array.prototype.forEach.call(el.parentNode.children, function (x) { x.setAttribute('aria-pressed', String(x === el)); });
+        };
+      });
+      each('[data-uwe-change]', function (b) {
+        b.onclick = function () {
+          var i = Number(b.getAttribute('data-uwe-change'));
+          var habit = sug.change.filter(function (c) { return c.index === i; })[0].habit;
+          var entry = _uwPlainEntry(habit);
+          entry.seats = draft[i].seats; // the spot count is theirs
+          var had = most.get(draft.splice(i, 1)[0]);
+          most.set(put(entry), had || 1);
+          showWeek('[data-uwe-remove="' + draft.findIndex(function (e) { return _templateSameClass(e, entry); }) + '"]');
+        };
+      });
+      each('[data-uwe-offer]', function (b) {
+        b.onclick = function () {
+          put(offers[Number(b.getAttribute('data-uwe-offer'))].entry);
+          showWeek(offers.length > 1 ? '[data-uwe-offer]' : '[data-uwe-add]');
+        };
+      });
+      body.querySelector('[data-uwe-add]').onclick = function () { showAdd(); };
+      body.querySelector('[data-uwe-close]').onclick = window.closeUsualWeekEditor;
+      body.querySelector('[data-uwe-save]').onclick = save;
+      body.querySelector('.usual-week-edit').scrollTop = top;
+      focusOn(focusSel);
+    }
+
+    // The studios to choose from, the member's own first choice being the one
+    // most of their week — else of their recent classes — is at.
+    function places() {
+      return (typeof locations !== 'undefined' ? locations : []).filter(function (l) { return l && l.id != null && l.name; })
+        .map(function (l) { return { id: String(l.id), name: String(l.name).replace('Psycle ', '') }; })
+        .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    }
+    function usualPlace(list) {
+      var n = {};
+      draft.map(function (e) { return e.locationId; }).concat(now.records.map(function (r) { return r.locId; }))
+        .forEach(function (id) { if (id != null) n[id] = (n[id] || 0) + 1; });
+      return list.map(function (l) { return l.id; }).sort(function (a, b) { return (n[b] || 0) - (n[a] || 0); })[0] || '';
+    }
+
+    function showAdd() {
+      var list = places();
+      if (!list.length) { toast('The studios haven\'t loaded yet. Try again in a moment.', 'info'); return; }
+      if (!st.place) st.place = usualPlace(list);
+      st.top = body.querySelector('.usual-week-edit').scrollTop;
+      st.view = 'add';
+      st.painted = Date.now();
+      overlay.classList.add('is-adding');
+      title.textContent = 'Add a class';
+      body.innerHTML =
+        '<div class="seg usual-week-edit-days" role="group" aria-label="Which day">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) {
+          return '<button type="button" class="seg-btn" data-uwe-day="' + d + '" aria-pressed="' + (d === st.day) + '">' + UW_DAYS[d] + '</button>';
+        }).join('') + '</div>' +
+        '<label class="usual-week-edit-place"><span>Studio</span><select data-uwe-place>' + list.map(function (l) {
+          return '<option value="' + escapeHTML(l.id) + '"' + (l.id === st.place ? ' selected' : '') + '>' + escapeHTML(l.name) + '</option>';
+        }).join('') + '</select></label>' +
+        '<div class="usual-week-edit-date"><strong data-uwe-date></strong>' +
+          '<button type="button" class="pill-btn pill-quiet" data-uwe-week>Another week</button></div>' +
+        '<div class="usual-week-edit" data-uwe-found></div>' +
+        '<div class="confirm-actions"><button type="button" class="confirm-btn confirm-btn-primary" data-uwe-done>Done</button></div>';
+      each('[data-uwe-day]', function (b) {
+        b.onclick = function () {
+          st.day = Number(b.getAttribute('data-uwe-day'));
+          st.weeksOn = 0;
+          each('[data-uwe-day]', function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          find();
+        };
+      });
+      body.querySelector('[data-uwe-place]').onchange = function () { st.place = this.value; find(); };
+      // One odd day (a bank holiday) must not hide a class that is there every
+      // other week. Three weeks: about as far as Psycle lists.
+      body.querySelector('[data-uwe-week]').onclick = function () { st.weeksOn = (st.weeksOn + 1) % 3; find(); };
+      body.querySelector('[data-uwe-done]').onclick = function () { showWeek('[data-uwe-add]'); };
+      focusOn('[data-uwe-day="' + st.day + '"]');
+      find();
+    }
+
+    function find() {
+      var seq = ++st.seq;
+      st.found = null;
+      paintFound();
+      window.templateDayClasses(st.day, st.place, st.weeksOn).then(function (r) { return r; }, function () { return { date: '', entries: null }; }).then(function (r) {
+        if (st.closed || seq !== st.seq) return;
+        st.date = r.date;
+        st.found = r.entries || false;
+        paintFound();
+        say(r.entries ? _uwPlural(r.entries.length, 'class', 'classes') + ' on ' + _uwDateLabel(r.date) : 'Couldn\'t load the timetable');
+      });
+    }
+
+    function paintFound() {
+      var el = body.querySelector('[data-uwe-found]');
+      body.querySelector('[data-uwe-date]').textContent = st.found === null ? 'Checking the timetable…' : _uwDateLabel(st.date);
+      if (!st.found) {
+        el.innerHTML = st.found === null ? '' : '<p class="usual-week-edit-empty">Couldn\'t load the timetable.</p>' +
+          '<button type="button" class="pill-btn pill-outline usual-week-edit-add" data-uwe-retry>Try again</button>';
+        var retry = el.querySelector('[data-uwe-retry]');
+        if (retry) retry.onclick = function () { focusOn('[data-uwe-day="' + st.day + '"]'); find(); };
+        return;
+      }
+      var at = function (x) {
+        return draft.findIndex(function (e) { return e.hour === x.hour && e.minute === x.minute && _templateSameClass(e, x); });
+      };
+      el.innerHTML = st.found.length ? '<ul class="usual-week-edit-list">' + st.found.map(function (x, i) {
+        var on = at(x) !== -1;
+        return _uwEditRowHtml(Object.assign({}, x, { locName: '' }), { index: i, action: { attr: 'data-uwe-pick', text: on ? 'Added' : 'Add', label: 'Add %s', pressed: on, cls: 'pill-btn ' + (on ? 'pill-quiet' : 'pill-outline') } });
+      }).join('') + '</ul>' : '<p class="usual-week-edit-empty">No classes that day. Try another week.</p>';
+      each('[data-uwe-pick]', function (b) {
+        b.onclick = function () {
+          var i = Number(b.getAttribute('data-uwe-pick')), have = at(st.found[i]);
+          if (have !== -1) { say('Removed ' + draft[have].label); draft.splice(have, 1); }
+          else put(st.found[i]);
+          st.painted = Date.now();
+          var top = el.scrollTop;
+          paintFound();
+          el.scrollTop = top;
+          focusOn('[data-uwe-pick="' + i + '"]');
+        };
+      });
+    }
+
+    function save() {
+      var me = (typeof currentUser !== 'undefined' && currentUser) || null;
+      // Someone else signed in under this sheet: the store is theirs. A session
+      // that only ended leaves it this member's, and saving needs no session.
+      var mine = me ? String(me.id) === String(owner.id)
+        : typeof DATA_OWNER_KEY !== 'undefined' && localStorage.getItem(DATA_OWNER_KEY) === String(owner.id);
+      if (!mine) {
+        shut();
+        toast('Your usual week wasn\'t saved. Sign in and try again.', 'error');
+        return;
+      }
+      if (draft.length) window.saveWeeklyTemplate(draft);
+      else window.clearWeeklyTemplate();
+      // The storage call swallows a full or blocked store: read it back.
+      if (JSON.stringify(_usualWeekTemplate()) !== JSON.stringify(draft)) {
+        toast('Couldn\'t save your usual week. This device\'s storage may be full.', 'error');
+        return;
+      }
+      // What was still on offer has been seen and left.
+      var sug = suggestions();
+      _uwSetPassed(draft.length ? sug.add.concat(sug.change.map(function (c) { return c.habit; })) : []);
+      _uwLog(draft.length ? 'usual-week:save' : 'usual-week:clear');
+      renderUsualWeekCard();
+      shut();
+      if (!draft.length) { toast('Usual week cleared', 'info'); return; }
+      toast('Saved ' + _uwPlural(draft.length, 'class', 'classes') + ' as your usual week', 'success');
+      // [13c] iOS app only (native-bridge.js defines it): offer the Monday 12:00 reminder, once.
+      if (typeof window._offerWeeklyReminder === 'function') window._offerWeeklyReminder('usual-week-saved');
+    }
+
+    showWeek();
+  };
 
   // ── pure:usual-week-sheet:start ── (DOM-free; tests/suites/14a-usual-week-sheet.js evaluates this block)
   // What the sheet says about a planned row (state → copy). `pickable` rows get

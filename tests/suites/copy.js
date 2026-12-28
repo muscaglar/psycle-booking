@@ -41,7 +41,7 @@ module.exports = async function (t) {
 
   // ── Vocabulary ─────────────────────────────────────────────────────────
   t.section('Copy: one vocabulary');
-  ok(!/You usually ride|Ride the same classes|no longer ride|on the bike|CLASSES RIDDEN|London riders/.test(tabs) && /Remove any you no longer take\.'/.test(tabs),
+  ok(!/You usually ride|Ride the same classes|no longer ride|on the bike|CLASSES RIDDEN|London riders/.test(tabs) && /' as your usual week', 'success'\)/.test(tabs),
     'tabs.js: no ride-only wording over every class type (the usual-week save toast included: a Reformer-only member rides nothing)');
   // Wave 8 (declutter): the card leads with the slot itself — its heading already
   // says "Your usual slots" — and the button says what it does, so the subtitle

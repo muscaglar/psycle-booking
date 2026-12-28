@@ -49,7 +49,7 @@ The Discover date is NOT saved as the launch default: the hook sets `window._dat
 
 ### Monday reminder offer
 
-*The offer*: `window._offerWeeklyReminder(reason)` exists in the iOS app only (the bridge defines it; js/tabs.js calls it behind a `typeof` guard at TWO moments — right after "Save my usual week" succeeds, and when the review sheet closes (`bookTemplateWeek`, after the `await` on the sheet only: a usual week saved by an earlier build never meets "Save" again) — so on the web no reminder UI appears where it cannot work).
+*The offer*: `window._offerWeeklyReminder(reason)` exists in the iOS app only (the bridge defines it; js/tabs.js calls it behind a `typeof` guard at TWO moments — right after the usual week's editor saves, and when the review sheet closes (`bookTemplateWeek`, after the `await` on the sheet only: a usual week saved by an earlier build never meets "Save" again) — so on the web no reminder UI appears where it cannot work).
 
 Offered again while an ask still waits its turn, the give-up clock starts over (`_weeklyAskSince`) — still ONE ask: saved, then straight into a review longer than 40s, the offer used to give up a moment before the sheet closed.
 

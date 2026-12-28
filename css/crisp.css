@@ -3188,7 +3188,9 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 #usualWeekCard .usual-week-remove { border-radius: var(--radius-full); color: var(--ct-ink-2); }
 #usualWeekCard .usual-week-remove:hover { background: var(--surface); color: var(--ct-ink); }
 #usualWeekCard .usual-week-remove:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -1); }
-/* Update from my bookings · Clear: two quiet words, one at each end of the row. */
+/* "Your recent bookings suggest 2 changes.": a fact over the way to act on it. */
+#usualWeekCard .usual-week-drift { margin: var(--space-3) 0 0; font-size: var(--type-meta); line-height: 1.4; color: var(--text-muted); }
+/* Edit classes · Clear: two quiet words, one at each end of the row. */
 #usualWeekCard .usual-week-actions { align-items: center; justify-content: space-between; gap: 0 var(--space-1); padding-top: var(--space-2); border-top: 0; }
 /* tabs.css paints .week-template-btn (and its :hover) with more weight than a
    primitive: hand the pill its own recipe back. */
@@ -3379,6 +3381,93 @@ html[data-ct-intensity="off"] #usualWeekCard .usual-week-entry { background: var
 #usualWeekSheet .usual-week-plan::before { top: 0; margin-bottom: calc(var(--hairline) * -1); }
 #usualWeekSheet .usual-week-plan::after { bottom: 0; margin-top: calc(var(--hairline) * -1); }
 #usualWeekSheet .usual-week-row:first-child { border-top-color: transparent; }
+
+/* The editor (js/tabs.js editUsualWeek): the same dialog, its rows the same
+   compact component. Only .usual-week-edit scrolls; the buttons stay. */
+#usualWeekEditor .usual-week-edit {
+  min-height: calc(var(--tap-lg) * 3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* room inside the scroller for a focus ring at its edge */
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+}
+#usualWeekEditor .usual-week-dialog { overflow-y: auto; padding-bottom: 0; }
+/* "Add a class" keeps one height: sized by its list, it shrank from under the finger at every change of day. */
+#usualWeekEditor.is-adding .usual-week-dialog { height: min(100%, calc(var(--tap-lg) * 11)); }
+#usualWeekEditor.is-adding .usual-week-sheet-body { flex: 1; min-height: 0; }
+#usualWeekEditor.is-adding .usual-week-edit { flex: 1; }
+#usualWeekEditor .confirm-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: var(--space-4) 0 var(--space-8);
+  background: var(--surface);
+}
+#usualWeekEditor .usual-week-edit-list { margin: 0; padding: 0; list-style: none; }
+#usualWeekEditor .usual-week-edit-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-lg);
+  padding: var(--space-3) 0;
+  border-top: var(--hairline) solid var(--line);
+}
+#usualWeekEditor .usual-week-edit-row:first-child { border-top: 0; }
+#usualWeekEditor .usual-week-when { display: flex; flex: none; flex-direction: column; min-width: calc(var(--space-12) + var(--space-5)); }
+#usualWeekEditor .usual-week-day { font-size: var(--type-label); font-weight: var(--weight-strong); line-height: 1.2; color: var(--text-muted); }
+#usualWeekEditor .usual-week-edit-what { display: flex; flex: 1; flex-direction: column; align-items: flex-start; min-width: 0; }
+#usualWeekEditor .usual-week-edit-name { font-size: var(--type-body); font-weight: var(--weight-strong); line-height: 1.3; color: var(--text-heading); overflow-wrap: anywhere; }
+#usualWeekEditor .usual-week-edit-sub { font-size: var(--type-meta); line-height: 1.4; color: var(--text-muted); }
+#usualWeekEditor .usual-week-edit-row > .pill-btn { flex: none; min-height: var(--tap-min); }
+#usualWeekEditor .usual-week-edit-extra { min-height: var(--tap-min); margin-left: calc(var(--space-5) * -1); }
+#usualWeekEditor .usual-week-edit-seats { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-top: var(--space-2); }
+#usualWeekEditor .usual-week-edit-seats .seg { flex: none; }
+#usualWeekEditor .usual-week-edit-row.is-wide { flex-wrap: wrap; }
+#usualWeekEditor .usual-week-edit-row.is-wide > .usual-week-edit-seats { flex: 0 0 100%; margin-top: 0; }
+#usualWeekEditor .usual-week-edit-seats .seg-btn { min-width: var(--tap-min); }
+#usualWeekEditor .usual-week-remove { flex: none; border-radius: var(--radius-full); }
+#usualWeekEditor .usual-week-remove:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--focus-offset) * -1); }
+#usualWeekEditor .usual-week-edit-head { margin: var(--space-7) 0 var(--space-1); font-size: var(--type-title); font-weight: var(--weight-strong); color: var(--text-heading); }
+#usualWeekEditor .usual-week-edit-empty { margin: var(--space-5) 0; font-size: var(--type-body); color: var(--text-muted); }
+#usualWeekEditor .usual-week-edit-add { min-height: var(--tap-min); margin: var(--space-3) 0; }
+#usualWeekEditor .usual-week-edit-days { flex: none; }
+#usualWeekEditor .usual-week-edit-days .seg-btn { min-width: 0; padding: 0; }
+/* The studio: its name in words, the choice in a pill, and a mark that says it opens (the app's selects draw none). */
+#usualWeekEditor .usual-week-edit-place {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--type-meta);
+  font-weight: var(--weight-strong);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-heading);
+}
+#usualWeekEditor .usual-week-edit-place select {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-10) 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--sunken);
+  color: var(--text);
+}
+#usualWeekEditor .usual-week-edit-place select:focus { box-shadow: inset 0 0 0 var(--hairline) var(--text); }
+#usualWeekEditor .usual-week-edit-place::after {
+  content: "";
+  position: absolute;
+  right: var(--space-6);
+  border: var(--space-2) solid transparent;
+  border-top-color: var(--text-muted);
+  border-bottom: 0;
+  pointer-events: none;
+}
+#usualWeekEditor .usual-week-edit-date { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: var(--tap-min); margin-top: var(--space-2); font-size: var(--type-meta); color: var(--text-heading); }
 
 /* ── 8. The next-class pill: docked over the tab bar, on every tab but My Bookings ── */
 .next-class-pill {

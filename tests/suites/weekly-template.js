@@ -693,7 +693,7 @@ module.exports = async function (t) {
     ok(renderFn.indexOf('_uwRefocusButton(card, focusedIdx);') > renderFn.lastIndexOf('_placeUsualWeekCard(card);'),
       '…and restores it after the card has been re-seated (insertBefore moves the node, which drops focus as well)');
     ok(/class="[^"]*week-template-book/.test(tabs), 'the card still renders a .week-template-book button for it to find');
-    const detect = grab('function detectRecurringSlots(');
-    ok(/locByName/.test(detect) && !/locationId: null,/.test(detect), 'detectRecurringSlots resolves the history\'s location name to a location id');
+    const habits = grab('function templateHabits(');
+    ok(/location: byName\(/.test(habits) && /locationOf: _templateLocationIdFor,/.test(habits), 'templateHabits resolves the history\'s location name to a location id (27-usual-week-editor.js runs the habits)');
   }
 };

@@ -101,6 +101,13 @@ select:focus, input:focus {
   border-color: var(--accent, #e94560);
 }
 
+/* A double tap is two taps, never a zoom (a quick second tap on a button used
+   to be able to zoom the page). Pinch stays, and every narrower touch-action in
+   these stylesheets names pinch-zoom too, so a page zoomed in can be zoomed out
+   from wherever the fingers land. The native apps do not zoom at all: see
+   lockNativeZoom in ios-app/build.js. */
+html { touch-action: manipulation; }
+
 /* iOS Safari auto-zooms into any focused field whose font-size is < 16px and
    frequently won't zoom back out afterwards (worse in standalone PWA mode,
    leaving the app stuck zoomed in). Pin every form control to 16px on mobile so
@@ -1144,7 +1151,7 @@ button.app-banner-action { background: none; border: none; padding: 0; font: inh
    the card's action row and would be clipped. */
 .my-booking-card {
   position: relative;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 /* Danger fill + --danger-ink, like .confirm-btn-danger: each theme's own
@@ -2559,7 +2566,7 @@ label.usual-week-pick { cursor: pointer; }
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 .onboard-track {
   display: flex;
@@ -2574,7 +2581,7 @@ label.usual-week-pick { cursor: pointer; }
   display: flex;
   overflow-y: auto;
   overscroll-behavior: contain; /* never hands the scroll on to the app underneath */
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   padding: 0 var(--space-9);
 }
 /* margin:auto, not justify-content: a page taller than the viewport must

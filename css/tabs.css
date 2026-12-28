@@ -14,7 +14,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: none;
-  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
 }
 
 .tab-btn {

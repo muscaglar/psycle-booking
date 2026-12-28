@@ -378,8 +378,8 @@ module.exports = function (t) {
 
     // Wave 13b: the card's markup is built by _uwCardHtml (pure:usual-week-card — tests/suites/14b-usual-week-card.js RUNS it);
     // renderUsualWeekCard only decides which state to print. The card is a disclosure now, and its primary reads as a review.
-    const card = tabsSrc.slice(tabsSrc.indexOf('  function _uwCardHtml(template, collapsed) {'), tabsSrc.indexOf('  // ── pure:usual-week-card:end ──'));
-    ok(card.length > 0 && /html = _uwCardHtml\(template, collapsed\);/.test(tabsSrc.slice(tabsSrc.indexOf('  function renderUsualWeekCard() {'), tabsSrc.indexOf('  window.renderUsualWeekCard = renderUsualWeekCard;'))),
+    const card = tabsSrc.slice(tabsSrc.indexOf('  function _uwCardHtml(template, collapsed, drift) {'), tabsSrc.indexOf('  // ── pure:usual-week-card:end ──'));
+    ok(card.length > 0 && /html = _uwCardHtml\(template, collapsed, _uwDrift\(template\)\);/.test(tabsSrc.slice(tabsSrc.indexOf('  function renderUsualWeekCard() {'), tabsSrc.indexOf('  window.renderUsualWeekCard = renderUsualWeekCard;'))),
       'the card builder can be sliced, and renderUsualWeekCard prints through it');
     ok(/'<li class="usual-week-entry ct-card" data-ct="' \+ mark\.key \+ '">'/.test(card) && /var mark = _uwMark\(_uwTypeOf\(label\)\);/.test(card), 'each entry is a tinted .ct-card with its data-ct');
     ok(/'<span class="usual-week-when"><span class="usual-week-day">' \+ escapeHTML\(day\) \+ '<\/span>' \+ _uwTimeHtml\(min\) \+ '<\/span>'/.test(card), 'day over the compact time');
@@ -388,8 +388,8 @@ module.exports = function (t) {
       (card.match(/week-template-book/g) || []).length === 1,
       'the ONE primary: the graphite pill (and still .week-template-book — the sheet hands focus back to it), worded as a review');
     ok(/class="week-template-btn pill-btn pill-quiet usual-week-clear" onclick="clearUsualWeek\(\)" aria-label="Clear your usual week">Clear</.test(card) &&
-      card.indexOf('usual-week-clear') > card.indexOf('usual-week-list') && card.indexOf('usual-week-clear') > card.indexOf('>Update from my bookings<'),
-      'Clear sits with "Update from my bookings" under the list (the head holds the primary now) — still named for what it clears (its visible word is part of that name)');
+      card.indexOf('usual-week-clear') > card.indexOf('usual-week-list') && card.indexOf('usual-week-clear') > card.indexOf('>Edit classes<'),
+      'Clear sits with "Edit classes" under the list (the head holds the primary now) — still named for what it clears (its visible word is part of that name)');
     ok(/'<h2 class="usual-week-eyebrow t-heading">' \+\s*'<button type="button" class="usual-week-toggle" aria-expanded="/.test(card) && /<span class="usual-week-title">Your usual week<\/span>/.test(card),
       'a real heading — which is the disclosure button (the accordion pattern)');
     const row = tabsSrc.slice(tabsSrc.indexOf('  function _uwRowHtml('), tabsSrc.indexOf('  // Where focus goes when the sheet closes'));
@@ -643,8 +643,8 @@ module.exports = function (t) {
     flat.replace(/([^{}]+)\{[^{}]*\}/g, (m, sel) => { sel.split(',').forEach((s) => { s = s.trim(); if (s) selectors.push(s); }); return m; });
     ok(selectors.length > 120, 'rules were found (' + selectors.length + ' selectors)');
     // (A theme or intensity prefix narrows a rule; it cannot widen what the rule reaches.)
-    const scoped = /^(html\[data-ct-intensity="off"\] )?(#tab-bookings|#usualWeekCard|#usualWeekSheet|\.next-class-pill)\b/;
-    eq(selectors.filter((s) => !scoped.test(s)), [], 'every selector starts at #tab-bookings / #usualWeekCard / #usualWeekSheet / .next-class-pill — nothing here can restyle a Discover card or a sheet');
+    const scoped = /^(html\[data-ct-intensity="off"\] )?(#tab-bookings|#usualWeekCard|#usualWeekSheet|#usualWeekEditor|\.next-class-pill)\b/;
+    eq(selectors.filter((s) => !scoped.test(s)), [], 'every selector starts at #tab-bookings / #usualWeekCard / #usualWeekSheet / #usualWeekEditor / .next-class-pill — nothing here can restyle a Discover card or a sheet');
     // (Handheld's hairline rings — the pill, the open More menu, the Find similar popup — went with it.)
     ok(!/data-theme/.test(css) && !/data-theme="gameboy"/.test(crispCss), 'no theme-scoped rule is left here (Handheld\'s rings went with Handheld)');
     // The More button is a quiet icon button (2026-12-13, the header's P5 look): open, it is a hairline ring

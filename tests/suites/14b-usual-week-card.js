@@ -124,7 +124,7 @@ module.exports = function (t) {
     eq((open.match(/ id="usualWeekBody"/g) || []).length, 1, 'aria-controls names a region that exists, once');
     ok(open.indexOf('id="usualWeekBody"') > open.indexOf('</h2>') && open.indexOf('id="usualWeekBody"') < open.indexOf('usual-week-list'), '…and it wraps the entries');
     const bodyFrom = open.indexOf('<div class="usual-week-body"');
-    ok(open.indexOf('>Update from my bookings<') > bodyFrom && open.indexOf('usual-week-clear') > bodyFrom, 'the secondary actions (Update from my bookings · Clear) live in the body: folded away with it, there when it is open');
+    ok(open.indexOf('>Edit classes<') > bodyFrom && open.indexOf('usual-week-clear') > bodyFrom, 'the secondary actions (Edit classes · Clear) live in the body: folded away with it, there when it is open');
     eq(text(open.slice(0, open.indexOf('</h2>'))), 'Your usual week4 classes · Hide', 'the heading reads "Your usual week" over "4 classes · Hide"');
     ok(/<span class="usual-week-count">4 classes<\/span> <span class="usual-week-dot" aria-hidden="true">·<\/span> <span class="usual-week-toggle-word">Hide<\/span>/.test(open),
       'the dot is decoration (aria-hidden) and the spaces sit OUTSIDE it — the button\'s name is "Your usual week 4 classes Hide", not "4 classesHide"');
@@ -149,8 +149,8 @@ module.exports = function (t) {
     ok(/onclick="bookTemplateWeek\(\)"/.test(open) && /window\.bookTemplateWeek = async function/.test(tabsSrc), 'it still calls bookTemplateWeek() with no argument (13a keeps that working): the review sheet, where nothing is booked until its own button');
     ok(!/Book my usual week/.test(open + shut), 'the old label is gone from the card');
     ok((open + shut).indexOf('!') === -1, 'no exclamation mark anywhere in what the card prints');
-    ok(/onclick="saveWeekAsTemplate\(\)">Update from my bookings</.test(open) && /usual-week-clear" onclick="clearUsualWeek\(\)" aria-label="Clear your usual week">Clear</.test(open),
-      'Update from my bookings · Clear: same handlers, same names');
+    ok(/onclick="editUsualWeek\(\)">Edit classes</.test(open) && /usual-week-clear" onclick="clearUsualWeek\(\)" aria-label="Clear your usual week">Clear</.test(open),
+      'Edit classes (the editor) · Clear');
     ok(/>Save my usual week<\/button>/.test(tabsSrc) && /Same classes every week\? Save them once, then book them together\./.test(tabsSrc), 'the invitation (nothing saved yet) keeps its words');
   }
 
@@ -224,8 +224,8 @@ module.exports = function (t) {
       document: { activeElement: null, getElementById: (id) => (id === 'usualWeekCard' ? (opts.noCard ? null : card) : null) },
       currentUser: opts.signedOut ? null : { id: 1 },
       _usualWeekTemplate: () => state.template,
-      _collectDisplayedWeekTemplate: () => state.held,
-      _usualWeekFromHistory: () => state.history,
+      _uwHabits: () => ({ held: state.held, habits: state.history, records: [] }),
+      _uwDrift: () => state.drift || 0,
       _uwLog: (a) => state.log.push(a),
       toast: (m) => state.toasts.push(m),
       announce: (m) => state.announces.push(m),
@@ -251,7 +251,20 @@ module.exports = function (t) {
     eq([w.writes.length, /usual-week-invite/.test(w.card.innerHTML), w.classes.has('has-template'), w.card.style.display], [3, true, false, ''], 'nothing saved but classes held → the one-line invitation');
     w.state.held = [];
     w.render();
-    eq([w.card.innerHTML, w.card.style.display], ['', 'none'], 'nothing to offer → empty and hidden');
+    eq([/usual-week-later/.test(w.card.innerHTML), w.classes.has('is-later'), w.classes.has('is-invite'), w.card.style.display], [true, true, false, ''],
+      'no bookings to start from → no notice, but the quiet button: a week can be chosen by hand from the timetable');
+    const d = world();
+    d.state.drift = 2;
+    d.render();
+    ok(/<p class="usual-week-drift">Your recent bookings suggest 2 changes\.<\/p>/.test(d.card.innerHTML), 'recent bookings that no longer match the saved week are SAID on the card (never applied)');
+    d.toggle(); d.render();
+    eq(d.writes.length, 1, '…and folding a card that says so still rewrites nothing');
+    d.state.drift = 1;
+    d.render();
+    ok(/suggest 1 change\./.test(d.card.innerHTML), 'one change is "1 change"');
+    d.state.drift = 0;
+    d.render();
+    ok(!/usual-week-drift/.test(d.card.innerHTML), 'none: not a word');
     const renderFn = tabsSrc.slice(tabsSrc.indexOf('  function renderUsualWeekCard() {'), to);
     ok(renderFn.indexOf('var focusedIdx = _uwFocusedButton(card, document);') < renderFn.indexOf('card.innerHTML = html;') &&
       renderFn.indexOf('_uwRefocusButton(card, focusedIdx);') > renderFn.lastIndexOf('_placeUsualWeekCard(card);'),
@@ -268,14 +281,14 @@ module.exports = function (t) {
     const inv = w.card.innerHTML;
     eq([w.classes.has('is-invite'), w.classes.has('is-later'), w.classes.has('has-template'), w.card.style.display], [true, false, false, ''], 'nothing saved, classes held: the invitation, as a notice (.is-invite)');
     ok(inv.indexOf('<span class="usual-week-invite-text">Same classes every week? Save them once, then book them together.</span>') !== -1 &&
-      /<button type="button" class="week-template-btn pill-btn pill-outline" onclick="saveWeekAsTemplate\(\)">Save my usual week<\/button>/.test(inv),
+      /<button type="button" class="week-template-btn pill-btn pill-outline" onclick="editUsualWeek\(\)">Save my usual week<\/button>/.test(inv),
       'its sentence and its button say what they said, word for word');
     ok(/<button type="button" class="usual-week-dismiss" onclick="dismissUsualWeekInvite\(\)" aria-label="Dismiss">×<\/button><\/div>$/.test(inv),
       'a × LAST in the notice (after the action, as Tab meets it), named "Dismiss" — the line mark where app.js is loaded, the character here');
     w.ctx.window.dismissUsualWeekInvite();
     eq([w.storage.getItem(DISMISS_KEY), w.state.safeSets, w.state.log.slice(-1)[0]], ['1', 1, 'usual-week:invite-dismiss'], 'dismissed: remembered ("1", through the guarded write), and logged');
     eq([w.classes.has('is-invite'), w.classes.has('is-later'), w.card.style.display], [false, true, ''], '…the notice is gone and the card is the way back (.is-later), never hidden outright');
-    ok(/^<button type="button" class="week-template-btn pill-btn pill-quiet usual-week-later" onclick="saveWeekAsTemplate\(\)">Save my usual week<\/button>$/.test(w.card.innerHTML),
+    ok(/^<button type="button" class="week-template-btn pill-btn pill-quiet usual-week-later" onclick="editUsualWeek\(\)">Save my usual week<\/button>$/.test(w.card.innerHTML),
       '…a quiet "Save my usual week" that does exactly what the notice\'s button did: nothing the member could do is gone');
     eq(w.state.toasts, ['You can still save your usual week from the bottom of My Bookings.'], '…and the toast says where it went');
     const again = world({ template: [], held: [{}], storage: w.storage });
@@ -528,7 +541,7 @@ module.exports = function (t) {
     const toggleFn = tabsSrc.slice(tabsSrc.indexOf('  window.toggleUsualWeek = function () {'), tabsSrc.indexOf('  // Which of the card\'s buttons holds focus'));
     ok(toggleFn.length > 0 && !/innerHTML\s*=/.test(toggleFn) && !/renderUsualWeekCard\(\)/.test(toggleFn) && !/toast\(|announce\(|scroll|\.focus\(/.test(toggleFn),
       'the toggle never repaints, toasts, announces, scrolls or moves focus — it flips a class, an attribute and a word');
-    ok(/\['bookings:loaded', 'booking:complete', 'booking:cancelled', 'seat:cancelled', 'auth:changed'\]\.forEach/.test(tabsSrc), 'the events that repaint the card are the ones they were');
+    ok(/\['bookings:loaded', 'booking:complete', 'booking:cancelled', 'seat:cancelled', 'auth:changed', 'history:synced'\]\.forEach/.test(tabsSrc), 'the events that repaint the card are the bookings, the session and a finished history sync');
     ok(/usualWeekCard\.className = 'usual-week';/.test(tabsSrc) && /usualWeekCard\.id = 'usualWeekCard';/.test(tabsSrc), 'initTabs still makes the one #usualWeekCard container');
     // With nothing booked the tall "Nothing booked — yet" hero used to sit ABOVE the card, and pushed
     // "Review and book" — the way to fill the week again — below the fold of a phone.
